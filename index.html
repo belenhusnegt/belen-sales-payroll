@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бэлэн Хүснэгт • Борлуулалт, Тайлан, Урамшуулал, Цалин & Касс</title>
+  <title>Бэлэн Хүснэгт • Салбар, Борлуулалт, Урамшуулал, Цалин & Касс</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -30,7 +30,7 @@
       color: var(--text);
       line-height: 1.45;
     }
-    .container { max-width: 1240px; margin: 20px auto; padding: 0 16px 64px; }
+    .container { max-width: 1260px; margin: 20px auto; padding: 0 16px 64px; }
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 16px;
@@ -64,8 +64,9 @@
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: #e2e8f0; color: var(--text); }
     .btn-secondary:hover { background: #cbd5e1; }
+    .btn-success { background: #0f766e; color: #fff; padding: 5px 9px; font-size: 12px; }
     .btn-danger { background: var(--danger-bg); color: var(--danger); padding: 5px 9px; font-size: 12px; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .tab-btn { background: #e2e8f0; color: var(--text); }
     .tab-btn.active { background: var(--primary); color: #fff; }
@@ -99,7 +100,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Бэлэн Хүснэгт • Борлуулалтын Систем</h1>
-        <p>Борлуулалтын бүртгэл, тайлан мэдээ, шатлалт урамшуулал, цалин ба касс/банк</p>
+        <p>Салбарын үнэлгээ, борлуулалтын тайлан, шатлалт урамшуулал, цалин ба касс/банк</p>
       </div>
       <div id="connStatus" class="status-pill warn">Түр горим • Бэлтгэж байна</div>
     </div>
@@ -135,23 +136,29 @@
     <!-- Үндсэн цэс -->
     <div class="tabs">
       <button id="tabBtnSales" class="tab-btn active" onclick="switchTab('sales')">1. Борлуулалт &amp; Тайлан</button>
-      <button id="tabBtnRules" class="tab-btn" onclick="switchTab('rules')">2. Урамшууллын журам</button>
-      <button id="tabBtnPayroll" class="tab-btn" onclick="switchTab('payroll')">3. Цалин, НДШ &amp; ХХОАТ</button>
-      <button id="tabBtnCash" class="tab-btn" onclick="switchTab('cash')">4. Касс / Банк</button>
+      <button id="tabBtnBranches" class="tab-btn" onclick="switchTab('branches')">2. Салбарын үнэлгээ</button>
+      <button id="tabBtnRules" class="tab-btn" onclick="switchTab('rules')">3. Урамшууллын журам</button>
+      <button id="tabBtnPayroll" class="tab-btn" onclick="switchTab('payroll')">4. Цалин, НДШ &amp; ХХОАТ</button>
+      <button id="tabBtnCash" class="tab-btn" onclick="switchTab('cash')">5. Касс / Банк</button>
     </div>
 
     <!-- TAB 1: Борлуулалт & Тайлан -->
     <div id="tabSales">
-      <!-- Шүүлтүүр ба Тайлангийн самбар -->
       <div class="card">
         <h3>Хяналтын самбар &amp; Тайлангийн шүүлтүүр</h3>
         <div class="grid-4">
           <div>
-            <label>Тайлант сар шүүх</label>
+            <label>Тайлант сар</label>
             <input id="filterMonth" type="month" value="2026-12" onchange="renderAll()" />
           </div>
           <div>
-            <label>Ажилтнаар шүүх</label>
+            <label>Салбар</label>
+            <select id="filterBranch" onchange="renderAll()">
+              <option value="ALL">Бүх салбар</option>
+            </select>
+          </div>
+          <div>
+            <label>Ажилтан</label>
             <select id="filterEmp" onchange="renderAll()">
               <option value="ALL">Бүх ажилтан</option>
             </select>
@@ -165,9 +172,10 @@
               <option value="credit">Зээл / Авлага</option>
             </select>
           </div>
-          <div style="display:flex;align-items:flex-end;">
-            <button class="btn-secondary" style="width:100%;" onclick="exportSalesCsv()">CSV тайлан татах</button>
-          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="exportSalesCsv()">CSV тайлан татах</button>
         </div>
 
         <div class="grid-4" style="margin-top:14px;">
@@ -179,36 +187,44 @@
           <div class="stat-card">
             <div class="label">Нийт урамшуулал</div>
             <div id="statTotalBonus" class="val">0 ₮</div>
-            <div class="sub">Шатлалт &amp; нэмэлт KPI-аар</div>
+            <div id="statMultNote" class="sub">Салбарын үржүүлэгч: Идэвхгүй</div>
           </div>
           <div class="stat-card">
             <div class="label">Бэлэн &amp; Дансны орлого</div>
             <div id="statPaidSales" class="val">0 ₮</div>
-            <div id="statCreditSales" class="sub">Зээл: 0 ₮</div>
+            <div id="statCreditSales" class="sub">Авлага (Төлөгдөөгүй зээл): 0 ₮</div>
           </div>
           <div class="stat-card">
-            <div class="label">Шинэ хэрэглэгчийн гүйцэтгэл</div>
+            <div class="label">Шинэ хэрэглэгч</div>
             <div id="statNewCust" class="val">0</div>
-            <div class="sub">Сонгосон шүүлтүүрээр</div>
+            <div class="sub">Шүүсэн гүйлгээнээс</div>
           </div>
         </div>
       </div>
 
-      <!-- Борлуулалтын гүйлгээ бүртгэх -->
+      <!-- Борлуулалт бүртгэх -->
       <div class="card">
         <h3>Шинэ борлуулалт бүртгэх</h3>
-        <p class="hint">Гүйлгээ бүрийг бүртгэснээр ажилтны борлуулалт, урамшуулал, харилцагч болон төлбөрийн тайлан автоматаар шинэчлэгдэнэ.</p>
         <div class="grid-4">
           <div>
             <label>Огноо</label>
             <input id="sDate" type="date" value="2026-12-15" />
           </div>
           <div>
-            <label>Баримт / Нэхэмжлэх №</label>
+            <label>Салбар</label>
+            <input id="sBranch" type="text" list="branchList" value="Төв салбар" />
+            <datalist id="branchList">
+              <option value="Төв салбар"></option>
+              <option value="Салбар 1"></option>
+              <option value="Салбар 2"></option>
+            </datalist>
+          </div>
+          <div>
+            <label>Баримт №</label>
             <input id="sDocNo" type="text" placeholder="INV-001" />
           </div>
           <div>
-            <label>Харилцагчийн нэр</label>
+            <label>Харилцагч</label>
             <input id="sCustomer" type="text" placeholder="Жишээ: Номин ХХК" />
           </div>
           <div>
@@ -220,7 +236,7 @@
             <input id="sEmployee" type="text" placeholder="Жишээ: Дорж" />
           </div>
           <div>
-            <label>Борлуулалтын дүн (₮)</label>
+            <label>Дүн (₮)</label>
             <input id="sAmount" type="number" value="2500000" />
           </div>
           <div>
@@ -240,15 +256,14 @@
           <button class="btn-primary" onclick="addSaleTx()">+ Борлуулалт бүртгэх</button>
           <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:13px;color:var(--text);">
             <input id="sAutoCash" type="checkbox" checked style="width:auto;" />
-            Бэлэн/Банк бол Касс/Банкны орлогод автоматаар тусгах
+            Бэлэн/Банк бол Касс/Банкны орлогод шууд тусгах
           </label>
         </div>
       </div>
 
-      <!-- Ажилтны борлуулалт & Урамшууллын тайлан -->
+      <!-- Ажилтны тайлан -->
       <div class="card">
         <h3>Ажилтны борлуулалт &amp; урамшууллын тайлан</h3>
-        <p class="hint">Ажилтны сарын төлөвлөгөөг доорх "Төлөвлөгөө (₮)" нүдэнд өөрчлөхөд биелэлт болон урамшуулал шууд шинэчлэгдэнэ.</p>
         <div class="grid-2" style="margin-bottom:12px;">
           <div>
             <label>Ажилтны сарын борлуулалтын төлөвлөгөө (₮)</label>
@@ -264,12 +279,13 @@
             <thead>
               <tr>
                 <th>Ажилтан</th>
+                <th>Салбар</th>
                 <th>Гүйлгээ</th>
-                <th>Борлуулалт (₮)</th>
+                <th>Борлуулалт</th>
                 <th>Биелэлт</th>
-                <th>Шинэ х/у</th>
+                <th>Салбарын үнэлгээ</th>
                 <th>Урамшуулал</th>
-                <th>Үйлдэл</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="empReportBody"></tbody>
@@ -277,24 +293,7 @@
         </div>
       </div>
 
-      <!-- Харилцагчийн тайлан -->
-      <div class="card">
-        <h3>Харилцагчийн борлуулалтын тайлан</h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Харилцагч</th>
-                <th>Гүйлгээний тоо</th>
-                <th>Нийт дүн</th>
-              </tr>
-            </thead>
-            <tbody id="custReportBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Борлуулалтын гүйлгээний дэлгэрэнгүй журналын хүснэгт -->
+      <!-- Гүйлгээний бүртгэл -->
       <div class="card">
         <h3>Борлуулалтын гүйлгээний бүртгэл</h3>
         <div style="overflow-x:auto;">
@@ -302,13 +301,13 @@
             <thead>
               <tr>
                 <th>Огноо</th>
+                <th>Салбар</th>
                 <th>Баримт</th>
                 <th>Харилцагч</th>
-                <th>Бараа / Үйлчилгээ</th>
                 <th>Ажилтан</th>
                 <th>Төлбөр</th>
                 <th>Дүн</th>
-                <th></th>
+                <th>Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="salesTxBody"></tbody>
@@ -317,11 +316,71 @@
       </div>
     </div>
 
-    <!-- TAB 2: Урамшууллын журам -->
+    <!-- TAB 2: Салбарын үнэлгээ -->
+    <div id="tabBranches" class="hidden">
+      <div class="card">
+        <h3>Салбар нэгжийн төлөвлөгөө &amp; биелэлтийн үнэлгээ</h3>
+        <p class="hint">
+          Салбар бүрийн төлөвлөгөөг доорх хүснэгтэд оруулж, салбарын биелэлтээр ажилтны урамшууллыг үржүүлэх эсэхийг сонгоно.
+        </p>
+
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div>
+            <label>Салбарын биелэлтээр урамшуулал үржүүлэх үү?</label>
+            <select id="useBranchMultiplier" onchange="saveBranchSettings();renderAll();">
+              <option value="NO">Үгүй (Зөвхөн салбарын тайлан гаргана)</option>
+              <option value="YES">Тийм (Салбарын үнэлгээгээр үржүүлнэ)</option>
+            </select>
+          </div>
+          <div>
+            <label>Салбар 100%+ биелсэн үед коэффициент</label>
+            <input id="multHigh" type="number" step="0.05" value="1.0" oninput="saveBranchSettings();renderAll();" />
+          </div>
+          <div>
+            <label>Салбар 80%–99.9% үед / 80%-аас доош коэффициент</label>
+            <div style="display:flex;gap:6px;">
+              <input id="multMid" type="number" step="0.05" value="0.8" title="80-99.9%" oninput="saveBranchSettings();renderAll();" />
+              <input id="multLow" type="number" step="0.05" value="0.5" title="80%-аас доош" oninput="saveBranchSettings();renderAll();" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div>
+            <label>Шинэ салбарын нэр</label>
+            <input id="newBranchName" type="text" placeholder="Жишээ: Салбар 3" />
+          </div>
+          <div>
+            <label>Сарын төлөвлөгөө (₮)</label>
+            <input id="newBranchTarget" type="number" value="20000000" />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn-primary" style="width:100%;" onclick="addOrUpdateBranchTarget()">+ Салбар нэмэх / Төлөвлөгөө хадгалах</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Салбар</th>
+                <th>Төлөвлөгөө (₮)</th>
+                <th>Бодит борлуулалт</th>
+                <th>Биелэлт</th>
+                <th>Үнэлгээ / Коэффициент</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="branchReportBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Урамшууллын журам -->
     <div id="tabRules" class="hidden">
       <div class="card">
         <h3>Урамшууллын шатлалт журам</h3>
-        <p class="hint">Байгууллага өөрийн урамшууллын шатлалыг нэмж, засаж хадгална. Биелэлт ≥ Доод ба Биелэлт ≤ Дээд нөхцөлөөр ажиллана.</p>
         <div class="btn-row" style="margin-bottom:12px;">
           <button class="btn-secondary" onclick="applyPreset('simple')">Энгийн: Борлуулалт 5%</button>
           <button class="btn-secondary" onclick="applyPreset('tiered')">Шатлалт: 80%→5%, 100%+→7%</button>
@@ -348,641 +407,10 @@
       </div>
     </div>
 
-    <!-- TAB 3: Цалин -->
+    <!-- TAB 4: Цалин -->
     <div id="tabPayroll" class="hidden">
       <div class="card">
         <h3>Цалин, НДШ &amp; ХХОАТ</h3>
         <div class="grid-4">
           <div>
-            <label>Ажилтны нэр</label>
-            <input id="payEmp" type="text" placeholder="Жишээ: Дорж" />
-          </div>
-          <div>
-            <label>Үндсэн цалин (₮)</label>
-            <input id="payBase" type="number" value="1500000" />
-          </div>
-          <div>
-            <label>Урамшуулал / Нэмэгдэл (₮)</label>
-            <input id="payBonus" type="number" value="0" />
-          </div>
-          <div>
-            <label>НДШ (%) / ХХОАТ (%)</label>
-            <div style="display:flex;gap:6px;">
-              <input id="payNdsRate" type="number" step="0.1" value="11.5" />
-              <input id="payPitRate" type="number" step="0.1" value="10" />
-            </div>
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-primary" onclick="addPayrollRow()">+ Цалингийн мөр нэмэх</button>
-        </div>
-        <div style="overflow-x:auto; margin-top:14px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Ажилтан</th>
-                <th>Нийт цалин</th>
-                <th>НДШ</th>
-                <th>ХХОАТ</th>
-                <th>Гарт олгох</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="payrollBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 4: Касс / Банк -->
-    <div id="tabCash" class="hidden">
-      <div class="card">
-        <h3>Касс / Банкны гүйлгээ &amp; Үлдэгдэл</h3>
-        <div class="grid-4">
-          <div>
-            <label>Огноо</label>
-            <input id="txDate" type="date" value="2026-12-15" />
-          </div>
-          <div>
-            <label>Данс</label>
-            <select id="txAccount">
-              <option value="cash">Бэлэн касс</option>
-              <option value="bank">Банкны данс</option>
-            </select>
-          </div>
-          <div>
-            <label>Төрөл</label>
-            <select id="txType">
-              <option value="income">Орлого</option>
-              <option value="expense">Зарлага</option>
-            </select>
-          </div>
-          <div>
-            <label>Дүн (₮)</label>
-            <input id="txAmount" type="number" value="500000" />
-          </div>
-          <div style="grid-column: span 2;">
-            <label>Тайлбар</label>
-            <input id="txDesc" type="text" placeholder="Гүйлгээний утга" />
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-primary" onclick="addCashTx()">+ Гүйлгээ нэмэх</button>
-        </div>
-        <div class="grid-2" style="margin-top:14px;">
-          <div class="stat-card">
-            <div class="label">Бэлэн кассын цэвэр дүн</div>
-            <div id="cashNet" class="val">0 ₮</div>
-          </div>
-          <div class="stat-card">
-            <div class="label">Банкны дансны цэвэр дүн</div>
-            <div id="bankNet" class="val">0 ₮</div>
-          </div>
-        </div>
-        <div style="overflow-x:auto; margin-top:14px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Огноо</th>
-                <th>Данс</th>
-                <th>Төрөл</th>
-                <th>Тайлбар</th>
-                <th>Дүн</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="cashBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    const PRESETS = {
-      simple: [{ metric: "sales", minPct: 0, maxPct: null, rewardType: "percent", value: 5 }],
-      tiered: [
-        { metric: "sales", minPct: 0, maxPct: 79.9, rewardType: "percent", value: 0 },
-        { metric: "sales", minPct: 80, maxPct: 99.9, rewardType: "percent", value: 5 },
-        { metric: "sales", minPct: 100, maxPct: null, rewardType: "percent", value: 7 }
-      ],
-      mixed: [
-        { metric: "sales", minPct: 0, maxPct: 79.9, rewardType: "percent", value: 0 },
-        { metric: "sales", minPct: 80, maxPct: 99.9, rewardType: "percent", value: 5 },
-        { metric: "sales", minPct: 100, maxPct: null, rewardType: "percent", value: 7 },
-        { metric: "new_customers", minPct: 80, maxPct: 99.9, rewardType: "fixed", value: 150000 },
-        { metric: "new_customers", minPct: 100, maxPct: null, rewardType: "per_unit", value: 15000 }
-      ]
-    };
-
-    let sb = null;
-    let isConnected = false;
-    let state = {
-      tiers: structuredClone(PRESETS.mixed),
-      salesTx: [],
-      payrollRows: [],
-      cashRows: []
-    };
-
-    const fmt = (n) => Math.round(Number(n || 0)).toLocaleString("mn-MN") + " ₮";
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
-    }
-
-    function setStatus(text, warn = false) {
-      const el = document.getElementById("connStatus");
-      el.textContent = text;
-      el.className = warn ? "status-pill warn" : "status-pill";
-    }
-
-    function toggleConnBox() {
-      document.getElementById("connBox").classList.toggle("hidden");
-    }
-
-    function switchTab(tab) {
-      ["sales", "rules", "payroll", "cash"].forEach((t) => {
-        document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
-        document.getElementById("tabBtn" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
-      });
-    }
-
-    function describeRule(r) {
-      const minTxt = `${Number(r.minPct || 0)}%`;
-      const maxTxt = (r.maxPct === null || r.maxPct === undefined) ? "∞" : `${Number(r.maxPct)}%`;
-      const val = Number(r.value || 0);
-      if (r.rewardType === "fixed") return `${minTxt}–${maxTxt} → Тогтмол ${fmt(val)}`;
-      if (r.rewardType === "per_unit") return `${minTxt}–${maxTxt} → Гүйцэтгэл × ${fmt(val)}`;
-      if (r.rewardType === "excess_percent") return `${minTxt}–${maxTxt} → Давсан дүнгийн ${val}%`;
-      return `${minTxt}–${maxTxt} → Гүйцэтгэлийн ${val}%`;
-    }
-
-    function applyPreset(name) {
-      state.tiers = structuredClone(PRESETS[name] || PRESETS.mixed);
-      renderRules();
-      renderAll();
-      showToast("Урамшууллын загвар шинэчлэгдлээ.");
-    }
-
-    function addTierRow() {
-      state.tiers.push({ metric: "sales", minPct: 100, maxPct: null, rewardType: "percent", value: 5 });
-      renderRules();
-    }
-
-    function removeTierRow(idx) {
-      state.tiers.splice(idx, 1);
-      renderRules();
-      renderAll();
-    }
-
-    function syncRulesFromDom() {
-      const rows = document.querySelectorAll("#rulesBody tr");
-      if (!rows.length) return;
-      state.tiers = Array.from(rows).map((tr) => {
-        const maxRaw = tr.querySelector(".t-max").value.trim();
-        return {
-          metric: tr.querySelector(".t-metric").value,
-          minPct: Number(tr.querySelector(".t-min").value || 0),
-          maxPct: maxRaw === "" ? null : Number(maxRaw),
-          rewardType: tr.querySelector(".t-rtype").value,
-          value: Number(tr.querySelector(".t-val").value || 0)
-        };
-      });
-    }
-
-    function renderRules() {
-      const tbody = document.getElementById("rulesBody");
-      tbody.innerHTML = "";
-      state.tiers.forEach((t, i) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>
-            <select class="t-metric" onchange="syncRulesFromDom();renderRules();renderAll();">
-              <option value="sales" ${t.metric === "sales" ? "selected" : ""}>Борлуулалт</option>
-              <option value="new_customers" ${t.metric === "new_customers" ? "selected" : ""}>Шинэ хэрэглэгч</option>
-            </select>
-          </td>
-          <td><input class="t-min" type="number" step="0.1" value="${t.minPct}" oninput="syncRulesFromDom();renderAll();" /></td>
-          <td><input class="t-max" type="number" step="0.1" placeholder="∞" value="${t.maxPct ?? ""}" oninput="syncRulesFromDom();renderAll();" /></td>
-          <td>
-            <select class="t-rtype" onchange="syncRulesFromDom();renderRules();renderAll();">
-              <option value="percent" ${t.rewardType === "percent" ? "selected" : ""}>Хувь (%)</option>
-              <option value="fixed" ${t.rewardType === "fixed" ? "selected" : ""}>Тогтмол (₮)</option>
-              <option value="per_unit" ${t.rewardType === "per_unit" ? "selected" : ""}>Нэгж бүрээр (₮)</option>
-              <option value="excess_percent" ${t.rewardType === "excess_percent" ? "selected" : ""}>Давсан дүнгийн %</option>
-            </select>
-          </td>
-          <td><input class="t-val" type="number" step="0.1" value="${t.value}" oninput="syncRulesFromDom();renderAll();" /></td>
-          <td><span class="rule-text">${describeRule(t)}</span></td>
-          <td><button class="btn-danger" onclick="removeTierRow(${i})">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function calcMetricBonus(metric, target, actual) {
-      const t = Number(target || 0);
-      const a = Number(actual || 0);
-      if (t <= 0 || a <= 0) return { pct: 0, bonus: 0 };
-      const achPct = (a / t) * 100;
-      const candidates = state.tiers.filter((rule) => {
-        if (rule.metric !== metric) return false;
-        const geMin = achPct >= Number(rule.minPct ?? 0);
-        const leMax = rule.maxPct === null || rule.maxPct === undefined || achPct <= Number(rule.maxPct);
-        return geMin && leMax;
-      });
-      if (!candidates.length) return { pct: achPct, bonus: 0 };
-      candidates.sort((x, y) => Number(y.minPct || 0) - Number(x.minPct || 0));
-      const matched = candidates[0];
-      const val = Number(matched.value || 0);
-      let bonus = 0;
-      if (matched.rewardType === "fixed") bonus = val;
-      else if (matched.rewardType === "per_unit") bonus = a * val;
-      else if (matched.rewardType === "excess_percent") bonus = Math.max(0, a - t) * (val / 100);
-      else bonus = a * (val / 100);
-      return { pct: achPct, bonus: Math.round(bonus) };
-    }
-
-    function saveLocalBackup() {
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      localStorage.setItem("belen_sales_sys_" + orgId, JSON.stringify(state));
-    }
-
-    function loadLocalBackup() {
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      const raw = localStorage.getItem("belen_sales_sys_" + orgId);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        state = {
-          tiers: parsed.tiers?.length ? parsed.tiers : structuredClone(PRESETS.mixed),
-          salesTx: parsed.salesTx || [],
-          payrollRows: parsed.payrollRows || [],
-          cashRows: parsed.cashRows || []
-        };
-      }
-    }
-
-    async function saveRules() {
-      syncRulesFromDom();
-      saveLocalBackup();
-      renderAll();
-      if (isConnected && sb) {
-        const orgId = document.getElementById("orgId").value.trim() || "default-org";
-        await sb.from("organizations").upsert({ id: orgId, name: orgId, kpi_rules: state.tiers }, { onConflict: "id" });
-      }
-      showToast("Журам хадгалагдлаа.");
-    }
-
-    async function connectAndLoad() {
-      const url = document.getElementById("sbUrl").value.trim();
-      const key = document.getElementById("sbKey").value.trim();
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      localStorage.setItem("belen_sb_url", url);
-      if (key) localStorage.setItem("belen_sb_key", key);
-      localStorage.setItem("belen_org_id", orgId);
-      if (!url || !key) {
-        loadLocalBackup();
-        renderAll();
-        setStatus("Локал горим", true);
-        return;
-      }
-      try {
-        sb = window.supabase.createClient(url, key);
-        isConnected = true;
-        await loadFromSupabase();
-      } catch (e) {
-        isConnected = false;
-        loadLocalBackup();
-        renderAll();
-        setStatus("Локал горим", true);
-      }
-    }
-
-    async function loadFromSupabase() {
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      loadLocalBackup();
-      if (!isConnected || !sb) {
-        renderAll();
-        return;
-      }
-      try {
-        const { data: orgData } = await sb.from("organizations").select("*").eq("id", orgId).maybeSingle();
-        if (orgData && Array.isArray(orgData.kpi_rules) && orgData.kpi_rules.length > 0) {
-          state.tiers = orgData.kpi_rules;
-        }
-        const { data: salesData, error: sErr } = await sb.from("sales_records").select("*").order("id", { ascending: false });
-        if (!sErr && Array.isArray(salesData) && salesData.length > 0) {
-          state.salesTx = salesData.map((r) => ({
-            id: r.id,
-            date: r.tx_date || (r.report_month ? r.report_month + "-15" : "2026-12-15"),
-            month: r.report_month || "2026-12",
-            docNo: r.doc_no || "-",
-            customer: r.customer_name || "Харилцагч",
-            item: r.item_name || "Борлуулалт",
-            employee: r.employee_name || "",
-            amount: Number(r.actual_amount ?? r.amount ?? 0),
-            payType: r.pay_type || "bank",
-            newCust: Number(r.new_customers ?? 1)
-          }));
-        }
-        const { data: cashData, error: cErr } = await sb.from("cash_transactions").select("*").order("id", { ascending: false });
-        if (!cErr && Array.isArray(cashData)) {
-          state.cashRows = cashData.map((r) => ({
-            id: r.id,
-            txDate: r.tx_date || "2026-12-15",
-            account: r.account_type || "cash",
-            txType: r.tx_type || "income",
-            desc: r.description || "",
-            amount: Number(r.amount || 0)
-          }));
-        }
-        saveLocalBackup();
-        renderAll();
-        setStatus("Supabase холбогдсон", false);
-      } catch (e) {
-        renderAll();
-        setStatus("Түр локал горим", true);
-      }
-    }
-
-    async function addSaleTx() {
-      syncRulesFromDom();
-      const date = document.getElementById("sDate").value || "2026-12-15";
-      const month = date.slice(0, 7);
-      const docNo = document.getElementById("sDocNo").value.trim() || ("INV-" + String(state.salesTx.length + 1).padStart(3, "0"));
-      const customer = document.getElementById("sCustomer").value.trim() || "Энгийн харилцагч";
-      const item = document.getElementById("sItem").value.trim() || "Борлуулалт";
-      const employee = document.getElementById("sEmployee").value.trim();
-      const amount = Number(document.getElementById("sAmount").value || 0);
-      const payType = document.getElementById("sPayType").value;
-      const newCust = Number(document.getElementById("sNewCust").value || 0);
-      const autoCash = document.getElementById("sAutoCash").checked;
-
-      if (!employee || amount <= 0) {
-        showToast("Ажилтан болон борлуулалтын дүнг оруулна уу.");
-        return;
-      }
-
-      const row = { id: Date.now(), date, month, docNo, customer, item, employee, amount, payType, newCust };
-      state.salesTx.unshift(row);
-
-      if (autoCash && (payType === "cash" || payType === "bank")) {
-        state.cashRows.unshift({
-          id: Date.now() + 1,
-          txDate: date,
-          account: payType,
-          txType: "income",
-          desc: `Борлуулалт ${docNo} • ${customer} (${employee})`,
-          amount
-        });
-      }
-
-      saveLocalBackup();
-      renderAll();
-
-      if (isConnected && sb) {
-        const orgId = document.getElementById("orgId").value.trim() || "default-org";
-        await sb.from("sales_records").insert([{
-          org_id: orgId,
-          report_month: month,
-          employee_name: employee,
-          target_amount: Number(document.getElementById("empMonthlyTarget").value || 0),
-          actual_amount: amount,
-          bonus_amount: 0
-        }]);
-      }
-      showToast("Борлуулалт бүртгэгдлээ.");
-    }
-
-    function deleteSaleTx(id) {
-      state.salesTx = state.salesTx.filter((x) => x.id !== id);
-      saveLocalBackup();
-      renderAll();
-      showToast("Гүйлгээ устгагдлаа.");
-    }
-
-    function sendEmpBonusToPayroll(empName, bonusAmount) {
-      document.getElementById("payEmp").value = empName;
-      document.getElementById("payBonus").value = Math.round(bonusAmount);
-      switchTab("payroll");
-      showToast(`${empName}-ийн урамшуулал (${fmt(bonusAmount)}) цалинд шилжлээ.`);
-    }
-
-    function getFilteredSales() {
-      const m = document.getElementById("filterMonth").value;
-      const emp = document.getElementById("filterEmp").value;
-      const pay = document.getElementById("filterPayType").value;
-      return state.salesTx.filter((r) => {
-        if (m && r.month !== m) return false;
-        if (emp !== "ALL" && r.employee !== emp) return false;
-        if (pay !== "ALL" && r.payType !== pay) return false;
-        return true;
-      });
-    }
-
-    function renderSalesAndReports() {
-      syncRulesFromDom();
-      const empSelect = document.getElementById("filterEmp");
-      const currentEmpFilter = empSelect.value;
-      const uniqueEmps = Array.from(new Set(state.salesTx.map((x) => x.employee).filter(Boolean)));
-      empSelect.innerHTML = `<option value="ALL">Бүх ажилтан</option>` +
-        uniqueEmps.map((e) => `<option value="${e}" ${e === currentEmpFilter ? "selected" : ""}>${e}</option>`).join("");
-
-      const filtered = getFilteredSales();
-      const empTarget = Number(document.getElementById("empMonthlyTarget").value || 0);
-      const custTarget = Number(document.getElementById("empCustTarget").value || 0);
-
-      let totalSales = 0, paidSales = 0, creditSales = 0, totalNewCust = 0, totalBonus = 0;
-      const empMap = new Map();
-      const custMap = new Map();
-
-      filtered.forEach((r) => {
-        totalSales += Number(r.amount || 0);
-        if (r.payType === "credit") creditSales += Number(r.amount || 0);
-        else paidSales += Number(r.amount || 0);
-        totalNewCust += Number(r.newCust || 0);
-
-        const ePrev = empMap.get(r.employee) || { employee: r.employee, count: 0, sales: 0, newCust: 0 };
-        ePrev.count += 1;
-        ePrev.sales += Number(r.amount || 0);
-        ePrev.newCust += Number(r.newCust || 0);
-        empMap.set(r.employee, ePrev);
-
-        const cPrev = custMap.get(r.customer) || { customer: r.customer, count: 0, amount: 0 };
-        cPrev.count += 1;
-        cPrev.amount += Number(r.amount || 0);
-        custMap.set(r.customer, cPrev);
-      });
-
-      const empBody = document.getElementById("empReportBody");
-      empBody.innerHTML = "";
-      Array.from(empMap.values()).forEach((e) => {
-        const sCalc = calcMetricBonus("sales", empTarget, e.sales);
-        const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
-        const empBonus = sCalc.bonus + cCalc.bonus;
-        totalBonus += empBonus;
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><b>${e.employee}</b></td>
-          <td>${e.count}</td>
-          <td>${fmt(e.sales)}</td>
-          <td>${sCalc.pct.toFixed(1)}%</td>
-          <td>${e.newCust}</td>
-          <td><b>${fmt(empBonus)}</b></td>
-          <td><button class="btn-secondary" onclick="sendEmpBonusToPayroll('${e.employee.replace(/'/g, "\\'")}', ${empBonus})">Цалинд татах</button></td>
-        `;
-        empBody.appendChild(tr);
-      });
-
-      const custBody = document.getElementById("custReportBody");
-      custBody.innerHTML = "";
-      Array.from(custMap.values()).forEach((c) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td><b>${c.customer}</b></td><td>${c.count}</td><td><b>${fmt(c.amount)}</b></td>`;
-        custBody.appendChild(tr);
-      });
-
-      const txBody = document.getElementById("salesTxBody");
-      txBody.innerHTML = "";
-      const payLabel = { cash: ["Бэлэн", "cash"], bank: ["Банк", "bank"], credit: ["Зээл", "credit"] };
-      filtered.forEach((r) => {
-        const [pTxt, pCls] = payLabel[r.payType] || ["Банк", "bank"];
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${r.date}</td>
-          <td>${r.docNo}</td>
-          <td><b>${r.customer}</b></td>
-          <td>${r.item}</td>
-          <td>${r.employee}</td>
-          <td><span class="badge ${pCls}">${pTxt}</span></td>
-          <td><b>${fmt(r.amount)}</b></td>
-          <td><button class="btn-danger" onclick="deleteSaleTx(${r.id})">Устгах</button></td>
-        `;
-        txBody.appendChild(tr);
-      });
-
-      document.getElementById("statTotalSales").textContent = fmt(totalSales);
-      document.getElementById("statTxCount").textContent = `${filtered.length} гүйлгээ`;
-      document.getElementById("statTotalBonus").textContent = fmt(totalBonus);
-      document.getElementById("statPaidSales").textContent = fmt(paidSales);
-      document.getElementById("statCreditSales").textContent = `Зээл: ${fmt(creditSales)}`;
-      document.getElementById("statNewCust").textContent = totalNewCust.toLocaleString("mn-MN");
-    }
-
-    function exportSalesCsv() {
-      const rows = getFilteredSales();
-      const header = ["Огноо", "Баримт", "Харилцагч", "Бараа/Үйлчилгээ", "Ажилтан", "Төлбөр", "Дүн", "Шинэ хэрэглэгч"];
-      const lines = [header.join(",")].concat(
-        rows.map((r) => [r.date, r.docNo, r.customer, r.item, r.employee, r.payType, r.amount, r.newCust]
-          .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
-      );
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `sales_report_${document.getElementById("filterMonth").value || "all"}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("CSV тайлан татагдлаа.");
-    }
-
-    function addPayrollRow() {
-      const emp = document.getElementById("payEmp").value.trim();
-      const base = Number(document.getElementById("payBase").value || 0);
-      const bonus = Number(document.getElementById("payBonus").value || 0);
-      const ndsRate = Number(document.getElementById("payNdsRate").value || 0) / 100;
-      const pitRate = Number(document.getElementById("payPitRate").value || 0) / 100;
-      if (!emp) { showToast("Ажилтны нэр оруулна уу."); return; }
-      const gross = base + bonus;
-      const nds = Math.round(gross * ndsRate);
-      const pit = Math.round((gross - nds) * pitRate);
-      const net = gross - nds - pit;
-      state.payrollRows.unshift({ emp, gross, nds, pit, net });
-      saveLocalBackup();
-      renderPayroll();
-      showToast("Цалин бүртгэгдлээ.");
-    }
-
-    function renderPayroll() {
-      const tbody = document.getElementById("payrollBody");
-      tbody.innerHTML = "";
-      state.payrollRows.forEach((r, idx) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><b>${r.emp}</b></td>
-          <td>${fmt(r.gross)}</td>
-          <td>${fmt(r.nds)}</td>
-          <td>${fmt(r.pit)}</td>
-          <td><b>${fmt(r.net)}</b></td>
-          <td><button class="btn-danger" onclick="state.payrollRows.splice(${idx},1);saveLocalBackup();renderPayroll();">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    async function addCashTx() {
-      const txDate = document.getElementById("txDate").value || "2026-12-15";
-      const account = document.getElementById("txAccount").value;
-      const txType = document.getElementById("txType").value;
-      const amount = Number(document.getElementById("txAmount").value || 0);
-      const desc = document.getElementById("txDesc").value.trim() || "Гүйлгээ";
-      state.cashRows.unshift({ id: Date.now(), txDate, account, txType, desc, amount });
-      saveLocalBackup();
-      renderCash();
-      if (isConnected && sb) {
-        const orgId = document.getElementById("orgId").value.trim() || "default-org";
-        await sb.from("cash_transactions").insert([{ org_id: orgId, tx_date: txDate, account_type: account, tx_type: txType, description: desc, amount }]);
-      }
-      showToast("Гүйлгээ нэмэгдлээ.");
-    }
-
-    function renderCash() {
-      const tbody = document.getElementById("cashBody");
-      tbody.innerHTML = "";
-      let cashNet = 0, bankNet = 0;
-      state.cashRows.forEach((r, idx) => {
-        const signed = r.txType === "income" ? Number(r.amount) : -Number(r.amount);
-        if (r.account === "cash") cashNet += signed; else bankNet += signed;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${r.txDate}</td>
-          <td>${r.account === "cash" ? "Бэлэн касс" : "Банк"}</td>
-          <td>${r.txType === "income" ? "Орлого" : "Зарлага"}</td>
-          <td>${r.desc}</td>
-          <td><b>${fmt(r.amount)}</b></td>
-          <td><button class="btn-danger" onclick="state.cashRows.splice(${idx},1);saveLocalBackup();renderCash();">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-      document.getElementById("cashNet").textContent = fmt(cashNet);
-      document.getElementById("bankNet").textContent = fmt(bankNet);
-    }
-
-    function renderAll() {
-      renderSalesAndReports();
-      renderPayroll();
-      renderCash();
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const savedUrl = localStorage.getItem("belen_sb_url");
-      const savedKey = localStorage.getItem("belen_sb_key");
-      const savedOrg = localStorage.getItem("belen_org_id");
-      if (savedUrl) document.getElementById("sbUrl").value = savedUrl;
-      if (savedKey) document.getElementById("sbKey").value = savedKey;
-      if (savedOrg) document.getElementById("orgId").value = savedOrg;
-      loadLocalBackup();
-      renderRules();
-      renderAll();
-      if (savedUrl && savedKey) connectAndLoad();
-    });
-  </script>
-</body>
-</html>
+            <label>Ажилтны н
