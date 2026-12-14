@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бэлэн Хүснэгт — Борлуулалт & Цалингийн Систем</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #5e6b7d;
+      --primary: #165dff;
+      --primary-dark: #0f44bd;
+      --accent: #0d9488;
+      --border: #dfe5ee;
+      --danger: #dc2626;
+      --success: #15803d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.2px;
+    }
+
+    header p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .mode-bar label {
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    select, input, button {
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 6px;
+    }
+
+    select, input {
+      border: 1px solid #cbd5e1;
+      padding: 7px 10px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn-primary:hover { background: var(--primary-dark); }
+
+    button.btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+
+    button.btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 8px;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ok { background: #dcfce7; color: var(--success); }
+    .warn { background: #fef3c7; color: #92400e; }
+
+    .hidden { display: none; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .note {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Бэлэн Хүснэгт — Борлуулалт/KPI & Цалингийн Нэгдсэн Систем</h1>
+      <p>Хөтчийн санах ой (localStorage) дээр ажиллах нэгдсэн загвар • Дараагийн шатанд мэдээллийн санд холбоход бэлэн</p>
+    </div>
+    <div class="mode-bar">
+      <label for="orgMode">Байгууллагын горим:</label>
+      <select id="orgMode" onchange="changeMode()">
+        <option value="small">Жижиг (1–10 ажилтан)</option>
+        <option value="medium" selected>Дунд (11–50 ажилтан)</option>
+        <option value="large">Том (50+ ажилтан)</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabSalesBtn" onclick="switchTab('sales')">1. Борлуулалт & Урамшуулал (V3)</button>
+      <button class="tab-btn" id="tabPayrollBtn" onclick="switchTab('payroll')">2. Цалин, НДШ & ХХОАТ (V1)</button>
+    </div>
+
+    <!-- MODULE 1: SALES & KPI -->
+    <section id="salesModule">
+      <div class="card">
+        <h2 class="card-title">
+          <span>Борлуулалтын гүйцэтгэл бүртгэх</span>
+          <div class="toolbar">
+            <button class="btn-accent" onclick="syncBonusToPayroll()">Урамшууллыг Цалин руу дамжуулах</button>
+            <button class="btn-outline" onclick="resetDemoData()">Жишиг өгөгдөл сэргээх</button>
+          </div>
+        </h2>
+
+        <div class="grid-form">
+          <div class="field">
+            <label for="sEmpName">Ажилтны нэр</label>
+            <input id="sEmpName" type="text" placeholder="Жишээ: Б.Дорж" />
+          </div>
+          <div class="field">
+            <label for="sDept">Хэлтэс / Салбар</label>
+            <input id="sDept" type="text" value="Борлуулалт" />
+          </div>
+          <div class="field">
+            <label for="sTarget">Төлөвлөгөө (₮)</label>
+            <input id="sTarget" type="number" value="10000000" min="0" step="100000" />
+          </div>
+          <div class="field">
+            <label for="sActual">Гүйцэтгэл (₮)</label>
+            <input id="sActual" type="number" value="12500000" min="0" step="100000" />
+          </div>
+          <div class="field">
+            <label for="sRate">Урамшууллын хувь (%)</label>
+            <input id="sRate" type="number" value="5" min="0" max="100" step="0.5" />
+          </div>
+          <div class="field">
+            <button class="btn-primary" onclick="addSalesRecord()">+ Бүртгэх</button>
+          </div>
+        </div>
+        <div class="note">
+          Урамшууллын дүрэм: Гүйцэтгэл төлөвлөгөөний ≥100% бол гүйцэтгэлийн дүнгээс заасан хувиар урамшуулал бодно (80%–99.9% бол 50% хувиар, &lt;80% бол 0 ₮).
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт төлөвлөгөө</div>
+          <div class="kpi-val" id="kpiTarget">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт гүйцэтгэл</div>
+          <div class="kpi-val" id="kpiActual">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Дундаж биелэлт</div>
+          <div class="kpi-val" id="kpiAch">0%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт урамшуулал</div>
+          <div class="kpi-val" id="kpiBonus">0 ₮</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Борлуулалт ба KPI жагсаалт</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ажилтан</th>
+                <th class="col-dept">Хэлтэс</th>
+                <th class="num">Төлөвлөгөө</th>
+                <th class="num">Гүйцэтгэл</th>
+                <th class="num">Биелэлт</th>
+                <th class="num">Урамшуулал</th>
+                <th>Төлөв</th>
+                <th>Үйлдэл</th>
+              </tr>
+            </thead>
+            <tbody id="salesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: PAYROLL, NDS & PIT -->
+    <section id="payrollModule" class="hidden">
+      <div class="card">
+        <h2 class="card-title">
+          <span>Цалин, НДШ болон ХХОАТ тооцоолол</span>
+          <div class="toolbar">
+            <button class="btn-accent" onclick="syncBonusToPayroll()">Борлуулалтын урамшуулал татах</button>
+          </div>
+        </h2>
+
+        <div class="grid-form">
+          <div class="field">
+            <label for="pEmpName">Ажилтны нэр</label>
+            <input id="pEmpName" type="text" placeholder="Жишээ: Б.Дорж" />
+          </div>
+          <div class="field">
+            <label for="pBase">Үндсэн цалин (₮)</label>
+            <input id="pBase" type="number" value="1800000" min="0" step="50000" />
+          </div>
+          <div class="field">
+            <label for="pBonus">Урамшуулал / Нэмэгдэл (₮)</label>
+            <input id="pBonus" type="number" value="0" min="0" step="10000" />
+          </div>
+          <div class="field">
+            <label for="pNdsRate">Ажилтны НДШ хувь (%)</label>
+            <input id="pNdsRate" type="number" value="11.5" min="0" max="50" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="pPitRate">ХХОАТ хувь (%)</label>
+            <input id="pPitRate" type="number" value="10" min="0" max="50" step="0.5" />
+          </div>
+          <div class="field">
+            <button class="btn-primary" onclick="addPayrollRecord()">+ Цалин нэмэх</button>
+          </div>
+        </div>
+        <div class="note">
+          Тооцооллын логик: Нийт цалин = Үндсэн цалин + Урамшуулал • НДШ = Нийт цалин × НДШ% • Татвар ногдох орлого = Нийт цалин − НДШ • ХХОАТ = Татвар ногдох орлого × ХХОАТ% • Гарт олгох = Нийт цалин − НДШ − ХХОАТ.
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт бодогдсон цалин</div>
+          <div class="kpi-val" id="payGrossTotal">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт НДШ (ажилтнаас)</div>
+          <div class="kpi-val" id="payNdsTotal">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт ХХОАТ</div>
+          <div class="kpi-val" id="payPitTotal">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт гарт олгох</div>
+          <div class="kpi-val" id="payNetTotal">0 ₮</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Цалингийн нэгдсэн хүснэгт</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ажилтан</th>
+                <th class="num">Үндсэн</th>
+                <th class="num">Урамшуулал</th>
+                <th class="num">Нийт цалин</th>
+                <th class="num">НДШ</th>
+                <th class="num">ХХОАТ</th>
+                <th class="num">Гарт олгох</th>
+                <th>Үйлдэл</th>
+              </tr>
+            </thead>
+            <tbody id="payrollTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "belen_khusnegt_unified_v1";
+
+    const defaultState = {
+      mode: "medium",
+      sales: [
+        { id: 1, name: "Б.Дорж", dept: "Борлуулалт", target: 10000000, actual: 12500000, rate: 5 },
+        { id: 2, name: "С.Сараа", dept: "Борлуулалт", target: 8000000, actual: 7200000, rate: 5 }
+      ],
+      payroll: [
+        { id: 1, name: "Б.Дорж", base: 1800000, bonus: 625000, ndsRate: 11.5, pitRate: 10 },
+        { id: 2, name: "С.Сараа", base: 1600000, bonus: 0, ndsRate: 11.5, pitRate: 10 }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          mode: parsed.mode || "medium",
+          sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+          payroll: Array.isArray(parsed.payroll) ? parsed.payroll : []
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(num) {
+      return Math.round(Number(num) || 0).toLocaleString("en-US") + " ₮";
+    }
+
+    function calcBonus(target, actual, ratePct) {
+      if (!target || target <= 0 || !actual || actual <= 0) return 0;
+      const ach = (actual / target) * 100;
+      const r = (Number(ratePct) || 0) / 100;
+      if (ach >= 100) return actual * r;
+      if (ach >= 80) return actual * r * 0.5;
+      return 0;
+    }
+
+    function calcPayrollRow(row) {
+      const base = Number(row.base) || 0;
+      const bonus = Number(row.bonus) || 0;
+      const gross = base + bonus;
+      const nds = gross * ((Number(row.ndsRate) || 0) / 100);
+      const taxable = Math.max(0, gross - nds);
+      const pit = taxable * ((Number(row.pitRate) || 0) / 100);
+      const net = gross - nds - pit;
+      return { gross, nds, pit, net };
+    }
+
+    function switchTab(tab) {
+      const isSales = tab === "sales";
+      document.getElementById("salesModule").classList.toggle("hidden", !isSales);
+      document.getElementById("payrollModule").classList.toggle("hidden", isSales);
+      document.getElementById("tabSalesBtn").classList.toggle("active", isSales);
+      document.getElementById("tabPayrollBtn").classList.toggle("active", !isSales);
+    }
+
+    function changeMode() {
+      state.mode = document.getElementById("orgMode").value;
+      saveState();
+      applyModeVisibility();
+    }
+
+    function applyModeVisibility() {
+      document.getElementById("orgMode").value = state.mode;
+      const showDept = state.mode !== "small";
+      document.querySelectorAll(".col-dept").forEach(el => {
+        el.style.display = showDept ? "" : "none";
+      });
+    }
+
+    function addSalesRecord() {
+      const name = document.getElementById("sEmpName").value.trim();
+      const dept = document.getElementById("sDept").value.trim() || "Борлуулалт";
+      const target = Number(document.getElementById("sTarget").value) || 0;
+      const actual = Number(document.getElementById("sActual").value) || 0;
+      const rate = Number(document.getElementById("sRate").value) || 0;
+
+      if (!name) {
+        alert("Ажилтны нэрийг оруулна уу.");
+        return;
+      }
+
+      state.sales.push({
+        id: Date.now(),
+        name,
+        dept,
+        target,
+        actual,
+        rate
+      });
+
+      document.getElementById("sEmpName").value = "";
+      saveState();
+      render();
+    }
+
+    function deleteSales(id) {
+      state.sales = state.sales.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function addPayrollRecord() {
+      const name = document.getElementById("pEmpName").value.trim();
+      const base = Number(document.getElementById("pBase").value) || 0;
+      const bonus = Number(document.getElementById("pBonus").value) || 0;
+      const ndsRate = Number(document.getElementById("pNdsRate").value) || 0;
+      const pitRate = Number(document.getElementById("pPitRate").value) || 0;
+
+      if (!name) {
+        alert("Ажилтны нэрийг оруулна уу.");
+        return;
+      }
+
+      state.payroll.push({
+        id: Date.now(),
+        name,
+        base,
+        bonus,
+        ndsRate,
+        pitRate
+      });
+
+      document.getElementById("pEmpName").value = "";
+      saveState();
+      render();
+    }
+
+    function deletePayroll(id) {
+      state.payroll = state.payroll.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function syncBonusToPayroll() {
+      const bonusByEmp = {};
+      for (const s of state.sales) {
+        const b = calcBonus(s.target, s.actual, s.rate);
+        bonusByEmp[s.name] = (bonusByEmp[s.name] || 0) + b;
+      }
+
+      for (const [empName, bonusAmt] of Object.entries(bonusByEmp)) {
+        const existing = state.payroll.find(p => p.name === empName);
+        if (existing) {
+          existing.bonus = Math.round(bonusAmt);
+        } else {
+          state.payroll.push({
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            name: empName,
+            base: 1500000,
+            bonus: Math.round(bonusAmt),
+            ndsRate: 11.5,
+            pitRate: 10
+          });
+        }
+      }
+
+      saveState();
+      render();
+      alert("Борлуулалтын урамшууллын дүнг цалингийн хүснэгтэд шинэчиллээ.");
+    }
+
+    function resetDemoData() {
+      state = structuredClone(defaultState);
+      saveState();
+      render();
+    }
+
+    function render() {
+      applyModeVisibility();
+
+      // Sales render
+      const salesTbody = document.getElementById("salesTbody");
+      salesTbody.innerHTML = "";
+
+      let sumTarget = 0, sumActual = 0, sumBonus = 0;
+
+      for (const s of state.sales) {
+        const ach = s.target > 0 ? (s.actual / s.target) * 100 : 0;
+        const bonus = calcBonus(s.target, s.actual, s.rate);
+        sumTarget += Number(s.target) || 0;
+        sumActual += Number(s.actual) || 0;
+        sumBonus += bonus;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td class="col-dept">${escapeHtml(s.dept)}</td>
+          <td class="num">${fmt(s.target)}</td>
+          <td class="num">${fmt(s.actual)}</td>
+          <td class="num">${ach.toFixed(1)}%</td>
+          <td class="num"><strong>${fmt(bonus)}</strong></td>
+          <td><span class="badge ${ach >= 100 ? "ok" : "warn"}">${ach >= 100 ? "Биелсэн" : "Хэсэгчилсэн/Дутуу"}</span></td>
+          <td><button class="btn-danger" onclick="deleteSales(${s.id})">Устгах</button></td>
+        `;
+        salesTbody.appendChild(tr);
+      }
+
+      const avgAch = sumTarget > 0 ? (sumActual / sumTarget) * 100 : 0;
+      document.getElementById("kpiTarget").textContent = fmt(sumTarget);
+      document.getElementById("kpiActual").textContent = fmt(sumActual);
+      document.getElementById("kpiAch").textContent = avgAch.toFixed(1) + "%";
+      document.getElementById("kpiBonus").textContent = fmt(sumBonus);
+
+      // Payroll render
+      const payrollTbody = document.getElementById("payrollTbody");
+      payrollTbody.innerHTML = "";
+
+      let grossSum = 0, ndsSum = 0, pitSum = 0, netSum = 0;
+
+      for (const p of state.payroll) {
+        const r = calcPayrollRow(p);
+        grossSum += r.gross;
+        ndsSum += r.nds;
+        pitSum += r.pit;
+        netSum += r.net;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td class="num">${fmt(p.base)}</td>
+          <td class="num">${fmt(p.bonus)}</td>
+          <td class="num">${fmt(r.gross)}</td>
+          <td class="num">${fmt(r.nds)}</td>
+          <td class="num">${fmt(r.pit)}</td>
+          <td class="num"><strong>${fmt(r.net)}</strong></td>
+          <td><button class="btn-danger" onclick="deletePayroll(${p.id})">Устгах</button></td>
+        `;
+        payrollTbody.appendChild(tr);
+      }
+
+      document.getElementById("payGrossTotal").textContent = fmt(grossSum);
+      document.getElementById("payNdsTotal").textContent = fmt(ndsSum);
+      document.getElementById("payPitTotal").textContent = fmt(pitSum);
+      document.getElementById("payNetTotal").textContent = fmt(netSum);
+
+      applyModeVisibility();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    render();
+  </script>
+</body>
+</html>
