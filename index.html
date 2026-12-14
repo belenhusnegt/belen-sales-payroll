@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бэлэн Хүснэгт • Энгийн KPI, Цалин, Касс/Банк</title>
+  <title>Бэлэн Хүснэгт • Нэгдсэн KPI, Цалин, Касс/Банк</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -30,7 +30,7 @@
       color: var(--text);
       line-height: 1.45;
     }
-    .container { max-width: 1140px; margin: 24px auto; padding: 0 16px 56px; }
+    .container { max-width: 1180px; margin: 24px auto; padding: 0 16px 56px; }
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 16px;
@@ -51,6 +51,10 @@
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .sub-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-top: 10px;
+    }
+    .sub-title { font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
     input, select {
       width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
@@ -90,8 +94,8 @@
   <div class="container">
     <div class="topbar">
       <div class="brand">
-        <h1>Бэлэн Хүснэгт • Энгийн KPI, Цалин, Касс/Банк</h1>
-        <p>Харилцагчид ойлгомжтой урамшууллын тооцоолуур ба нэгдсэн бүртгэл</p>
+        <h1>Бэлэн Хүснэгт • Нэгдсэн KPI, Цалин, Касс/Банк</h1>
+        <p>Ажилтны борлуулалт ба шинэ хэрэглэгчийн урамшууллыг нэг мөрөнд нийлүүлж бодно</p>
       </div>
       <div id="connStatus" class="status-pill warn">Түр горим • Бэлтгэж байна</div>
     </div>
@@ -133,11 +137,12 @@
 
     <!-- TAB 1: KPI -->
     <div id="tabKpi">
-      <!-- 1-р алхам: Энгийн бүртгэл -->
+      <!-- Нэг мөрөнд бүртгэх хэсэг -->
       <div class="card">
-        <h3>1. Гүйцэтгэл бүртгэх (Өдөр тутмын хамгийн энгийн хэсэг)</h3>
-        <p class="hint">Сар, ажилтан, төлөвлөгөө, гүйцэтгэлээ оруулахад урамшуулал автоматаар бодогдоно.</p>
-        <div class="grid-4">
+        <h3>1. Ажилтны сарын гүйцэтгэл бүртгэх (Ганц мөрөнд бүгд)</h3>
+        <p class="hint">Ажилтныг нэг удаа оруулна. Шинэ хэрэглэгчийн KPI ашиглахгүй бол `0` хэвээр үлдээж болно.</p>
+
+        <div class="grid-2">
           <div>
             <label>Тайлант сар</label>
             <input id="kpiMonth" type="month" value="2026-12" />
@@ -146,33 +151,46 @@
             <label>Ажилтны нэр</label>
             <input id="kpiEmployee" type="text" placeholder="Жишээ: Дорж" />
           </div>
-          <div>
-            <label>Үзүүлэлт</label>
-            <select id="kpiMetric">
-              <option value="sales">Борлуулалт (₮)</option>
-              <option value="new_customers">Шинэ хэрэглэгч (тоо)</option>
-              <option value="custom">Бусад KPI</option>
-            </select>
-          </div>
-          <div>
-            <label>Төлөвлөгөө</label>
-            <input id="kpiTarget" type="number" value="10000000" />
-          </div>
-          <div>
-            <label>Гүйцэтгэл</label>
-            <input id="kpiActual" type="number" value="12000000" />
+        </div>
+
+        <div class="sub-box">
+          <div class="sub-title">А. Борлуулалтын үзүүлэлт (₮)</div>
+          <div class="grid-2">
+            <div>
+              <label>Борлуулалтын төлөвлөгөө (₮)</label>
+              <input id="salesTarget" type="number" value="10000000" />
+            </div>
+            <div>
+              <label>Борлуулалтын гүйцэтгэл (₮)</label>
+              <input id="salesActual" type="number" value="12000000" />
+            </div>
           </div>
         </div>
+
+        <div class="sub-box">
+          <div class="sub-title">Б. Шинэ хэрэглэгчийн үзүүлэлт (тоо)</div>
+          <div class="grid-2">
+            <div>
+              <label>Шинэ хэрэглэгчийн төлөвлөгөө (тоо)</label>
+              <input id="custTarget" type="number" value="20" />
+            </div>
+            <div>
+              <label>Шинэ хэрэглэгчийн гүйцэтгэл (тоо)</label>
+              <input id="custActual" type="number" value="20" />
+            </div>
+          </div>
+        </div>
+
         <div class="btn-row">
-          <button class="btn-primary" onclick="addKpiRecord()">+ Бичлэг нэмэх</button>
+          <button class="btn-primary" onclick="addCombinedKpi()">+ Ажилтны мөр нэмэх</button>
           <button class="btn-secondary" onclick="toggleRulesPanel()">Урамшууллын журам засах</button>
         </div>
       </div>
 
-      <!-- 2-р алхам: Эвхэгддэг журам -->
+      <!-- Эвхэгддэг журам -->
       <div id="rulesPanel" class="card hidden">
         <h3>2. Урамшууллын журам (Байгууллага өөрөө тааруулна)</h3>
-        <p class="hint">Эхлээд бэлэн жишээнээс сонгоод тоог нь өөрчлөхөд хамгийн амар.</p>
+        <p class="hint">Борлуулалт болон Шинэ хэрэглэгчийн шатлалыг тусад нь мөрөөр зааж өгнө.</p>
 
         <div class="btn-row" style="margin-bottom:12px;">
           <button class="btn-secondary" onclick="applyPreset('simple')">Энгийн: Борлуулалт 5%</button>
@@ -200,50 +218,30 @@
         </div>
       </div>
 
-      <!-- Нэгдсэн тоо -->
+      <!-- Нийлбэр самбар -->
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="kpi-box card" style="margin:0;">
           <div class="label">Нийт борлуулалт (₮)</div>
           <div id="sumSalesActual" class="val">0 ₮</div>
         </div>
         <div class="kpi-box card" style="margin:0;">
-          <div class="label">Нийт урамшуулал (Бүх үзүүлэлт нийлбэр)</div>
+          <div class="label">Нийт урамшуулал (Борлуулалт + Шинэ хэрэглэгч)</div>
           <div id="sumBonus" class="val">0 ₮</div>
         </div>
       </div>
 
-      <!-- Ажилтнаар нэгтгэсэн -->
+      <!-- Нэг мөрөнд бүгд харагдах хүснэгт -->
       <div class="card">
-        <h3>Ажилтны нийт урамшуулал</h3>
+        <h3>Ажилтны нэгдсэн урамшууллын жагсаалт (Нэг мөр = Нэг ажилтан)</h3>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>Сар</th>
                 <th>Ажилтан</th>
-                <th>Үзүүлэлтийн тоо</th>
+                <th>Борлуулалт (Биелэлт / Урамшуулал)</th>
+                <th>Шинэ хэрэглэгч (Биелэлт / Урамшуулал)</th>
                 <th>Нийт урамшуулал</th>
-              </tr>
-            </thead>
-            <tbody id="empSummaryBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Дэлгэрэнгүй -->
-      <div class="card">
-        <h3>Бүртгэлийн жагсаалт</h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Сар</th>
-                <th>Ажилтан</th>
-                <th>Үзүүлэлт</th>
-                <th>Төлөвлөгөө</th>
-                <th>Гүйцэтгэл</th>
-                <th>Биелэлт</th>
-                <th>Урамшуулал</th>
                 <th></th>
               </tr>
             </thead>
@@ -388,8 +386,8 @@
     let sb = null;
     let isConnected = false;
     let state = {
-      tiers: structuredClone(PRESETS.tiered),
-      kpiRecords: [],
+      tiers: structuredClone(PRESETS.mixed),
+      combinedRows: [],
       payrollRows: [],
       cashRows: []
     };
@@ -438,9 +436,10 @@
     }
 
     function applyPreset(name) {
-      state.tiers = structuredClone(PRESETS[name] || PRESETS.tiered);
+      state.tiers = structuredClone(PRESETS[name] || PRESETS.mixed);
       renderRules();
-      showToast("Загвар солигдлоо.");
+      recalcAllCombinedRows();
+      showToast("Загвар шинэчлэгдлээ.");
     }
 
     function addTierRow() {
@@ -451,10 +450,12 @@
     function removeTierRow(idx) {
       state.tiers.splice(idx, 1);
       renderRules();
+      recalcAllCombinedRows();
     }
 
     function syncRulesFromDom() {
       const rows = document.querySelectorAll("#rulesBody tr");
+      if (!rows.length) return;
       state.tiers = Array.from(rows).map((tr) => {
         const maxRaw = tr.querySelector(".t-max").value.trim();
         return {
@@ -474,23 +475,22 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>
-            <select class="t-metric" onchange="syncRulesFromDom();renderRules();">
+            <select class="t-metric" onchange="syncRulesFromDom();renderRules();recalcAllCombinedRows();">
               <option value="sales" ${t.metric === "sales" ? "selected" : ""}>Борлуулалт</option>
               <option value="new_customers" ${t.metric === "new_customers" ? "selected" : ""}>Шинэ хэрэглэгч</option>
-              <option value="custom" ${t.metric === "custom" ? "selected" : ""}>Бусад KPI</option>
             </select>
           </td>
-          <td><input class="t-min" type="number" step="0.1" value="${t.minPct}" oninput="syncRulesFromDom();updateRowDesc(this);" /></td>
-          <td><input class="t-max" type="number" step="0.1" placeholder="∞" value="${t.maxPct ?? ""}" oninput="syncRulesFromDom();updateRowDesc(this);" /></td>
+          <td><input class="t-min" type="number" step="0.1" value="${t.minPct}" oninput="syncRulesFromDom();updateRowDesc(this);recalcAllCombinedRows();" /></td>
+          <td><input class="t-max" type="number" step="0.1" placeholder="∞" value="${t.maxPct ?? ""}" oninput="syncRulesFromDom();updateRowDesc(this);recalcAllCombinedRows();" /></td>
           <td>
-            <select class="t-rtype" onchange="syncRulesFromDom();renderRules();">
+            <select class="t-rtype" onchange="syncRulesFromDom();renderRules();recalcAllCombinedRows();">
               <option value="percent" ${t.rewardType === "percent" ? "selected" : ""}>Хувь (%)</option>
               <option value="fixed" ${t.rewardType === "fixed" ? "selected" : ""}>Тогтмол (₮)</option>
               <option value="per_unit" ${t.rewardType === "per_unit" ? "selected" : ""}>Нэгж бүрээр (₮)</option>
               <option value="excess_percent" ${t.rewardType === "excess_percent" ? "selected" : ""}>Давсан дүнгийн %</option>
             </select>
           </td>
-          <td><input class="t-val" type="number" step="0.1" value="${t.value}" oninput="syncRulesFromDom();updateRowDesc(this);" /></td>
+          <td><input class="t-val" type="number" step="0.1" value="${t.value}" oninput="syncRulesFromDom();updateRowDesc(this);recalcAllCombinedRows();" /></td>
           <td><span class="rule-text t-desc">${describeRule(t)}</span></td>
           <td><button class="btn-danger" onclick="removeTierRow(${i})">Устгах</button></td>
         `;
@@ -501,15 +501,13 @@
     function updateRowDesc(inputEl) {
       const tr = inputEl.closest("tr");
       const idx = Array.from(tr.parentElement.children).indexOf(tr);
-      if (state.tiers[idx]) {
-        tr.querySelector(".t-desc").textContent = describeRule(state.tiers[idx]);
-      }
+      if (state.tiers[idx]) tr.querySelector(".t-desc").textContent = describeRule(state.tiers[idx]);
     }
 
-    function calcTierBonus(metric, target, actual) {
+    function calcSingleMetric(metric, target, actual) {
       const t = Number(target || 0);
       const a = Number(actual || 0);
-      if (t <= 0) return { pct: 0, bonus: 0 };
+      if (t <= 0 || a <= 0) return { pct: 0, bonus: 0 };
       const achPct = (a / t) * 100;
 
       const candidates = state.tiers.filter((rule) => {
@@ -530,22 +528,42 @@
       else if (matched.rewardType === "excess_percent") bonus = Math.max(0, a - t) * (val / 100);
       else bonus = a * (val / 100);
 
-      return { pct: achPct, bonus };
+      return { pct: achPct, bonus: Math.round(bonus) };
+    }
+
+    function computeRow(row) {
+      const s = calcSingleMetric("sales", row.salesTarget, row.salesActual);
+      const c = calcSingleMetric("new_customers", row.custTarget, row.custActual);
+      return {
+        ...row,
+        salesPct: s.pct,
+        salesBonus: s.bonus,
+        custPct: c.pct,
+        custBonus: c.bonus,
+        totalBonus: s.bonus + c.bonus
+      };
+    }
+
+    function recalcAllCombinedRows() {
+      syncRulesFromDom();
+      state.combinedRows = state.combinedRows.map(computeRow);
+      saveLocalBackup();
+      renderKpi();
     }
 
     function saveLocalBackup() {
       const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      localStorage.setItem("belen_kpi_state_" + orgId, JSON.stringify(state));
+      localStorage.setItem("belen_kpi_v3_" + orgId, JSON.stringify(state));
     }
 
     function loadLocalBackup() {
       const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      const raw = localStorage.getItem("belen_kpi_state_" + orgId);
+      const raw = localStorage.getItem("belen_kpi_v3_" + orgId);
       if (raw) {
         const parsed = JSON.parse(raw);
         state = {
-          tiers: parsed.tiers?.length ? parsed.tiers : structuredClone(PRESETS.tiered),
-          kpiRecords: parsed.kpiRecords || [],
+          tiers: parsed.tiers?.length ? parsed.tiers : structuredClone(PRESETS.mixed),
+          combinedRows: (parsed.combinedRows || []).map(computeRow),
           payrollRows: parsed.payrollRows || [],
           cashRows: parsed.cashRows || []
         };
@@ -554,12 +572,12 @@
 
     async function saveRules() {
       syncRulesFromDom();
-      saveLocalBackup();
+      recalcAllCombinedRows();
       if (isConnected && sb) {
         const orgId = document.getElementById("orgId").value.trim() || "default-org";
         await sb.from("organizations").upsert({ id: orgId, name: orgId, kpi_rules: state.tiers }, { onConflict: "id" });
       }
-      showToast("Журам хадгалагдлаа.");
+      showToast("Журам хадгалагдаж, хүснэгт шинэчлэгдлээ.");
     }
 
     async function connectAndLoad() {
@@ -601,18 +619,7 @@
         const { data: orgData } = await sb.from("organizations").select("*").eq("id", orgId).maybeSingle();
         if (orgData && Array.isArray(orgData.kpi_rules) && orgData.kpi_rules.length > 0) {
           state.tiers = orgData.kpi_rules;
-        }
-        const { data: salesData, error: sErr } = await sb.from("sales_records").select("*").order("id", { ascending: false });
-        if (!sErr && Array.isArray(salesData)) {
-          state.kpiRecords = salesData.map((r) => ({
-            id: r.id,
-            month: r.report_month || r.month || "2026-12",
-            employee: r.employee_name || r.employee || "",
-            metric: r.metric_type || "sales",
-            target: Number(r.target_amount ?? r.target ?? 0),
-            actual: Number(r.actual_amount ?? r.actual ?? 0),
-            bonus: Number(r.bonus_amount ?? r.bonus ?? 0)
-          }));
+          state.combinedRows = state.combinedRows.map(computeRow);
         }
         const { data: cashData, error: cErr } = await sb.from("cash_transactions").select("*").order("id", { ascending: false });
         if (!cErr && Array.isArray(cashData)) {
@@ -634,22 +641,31 @@
       }
     }
 
-    async function addKpiRecord() {
+    async function addCombinedKpi() {
       syncRulesFromDom();
       const month = document.getElementById("kpiMonth").value || "2026-12";
       const employee = document.getElementById("kpiEmployee").value.trim();
-      const metric = document.getElementById("kpiMetric").value;
-      const target = Number(document.getElementById("kpiTarget").value || 0);
-      const actual = Number(document.getElementById("kpiActual").value || 0);
+      const salesTarget = Number(document.getElementById("salesTarget").value || 0);
+      const salesActual = Number(document.getElementById("salesActual").value || 0);
+      const custTarget = Number(document.getElementById("custTarget").value || 0);
+      const custActual = Number(document.getElementById("custActual").value || 0);
 
       if (!employee) {
         showToast("Ажилтны нэр оруулна уу.");
         return;
       }
 
-      const calc = calcTierBonus(metric, target, actual);
-      const item = { id: Date.now(), month, employee, metric, target, actual, bonus: Math.round(calc.bonus) };
-      state.kpiRecords.unshift(item);
+      const row = computeRow({
+        id: Date.now(),
+        month,
+        employee,
+        salesTarget,
+        salesActual,
+        custTarget,
+        custActual
+      });
+
+      state.combinedRows.unshift(row);
       saveLocalBackup();
       renderKpi();
 
@@ -659,69 +675,52 @@
           org_id: orgId,
           report_month: month,
           employee_name: employee,
-          target_amount: target,
-          actual_amount: actual,
-          bonus_amount: item.bonus
+          target_amount: salesTarget,
+          actual_amount: salesActual,
+          bonus_amount: row.totalBonus
         }]);
       }
-      showToast("Бичлэг нэмэгдлээ.");
+      showToast(`${employee} ажилтны нийт урамшуулал бодогдлоо.`);
     }
 
-    function deleteKpiRecord(idx) {
-      state.kpiRecords.splice(idx, 1);
+    function deleteCombinedRow(idx) {
+      state.combinedRows.splice(idx, 1);
       saveLocalBackup();
       renderKpi();
-      showToast("Устгагдлаа.");
+      showToast("Мөр устгагдлаа.");
     }
 
     function renderKpi() {
       const tbody = document.getElementById("kpiTableBody");
-      const summaryBody = document.getElementById("empSummaryBody");
       tbody.innerHTML = "";
-      summaryBody.innerHTML = "";
-
-      let sumSalesActual = 0;
+      let sumSales = 0;
       let sumBonus = 0;
-      const metricLabel = { sales: "Борлуулалт", new_customers: "Шинэ хэрэглэгч", custom: "Бусад KPI" };
-      const empMap = new Map();
 
-      state.kpiRecords.forEach((r, idx) => {
-        const ach = r.target > 0 ? ((r.actual / r.target) * 100).toFixed(1) : "0.0";
-        if (r.metric === "sales") sumSalesActual += Number(r.actual || 0);
-        sumBonus += Number(r.bonus || 0);
+      state.combinedRows.forEach((r, idx) => {
+        sumSales += Number(r.salesActual || 0);
+        sumBonus += Number(r.totalBonus || 0);
 
-        const key = `${r.month}__${r.employee}`;
-        const prev = empMap.get(key) || { month: r.month, employee: r.employee, count: 0, totalBonus: 0 };
-        prev.count += 1;
-        prev.totalBonus += Number(r.bonus || 0);
-        empMap.set(key, prev);
+        const salesInfo = r.salesActual > 0 || r.salesTarget > 0
+          ? `${r.salesPct.toFixed(1)}% (${fmt(r.salesBonus)})`
+          : `—`;
+
+        const custInfo = r.custActual > 0 || r.custTarget > 0
+          ? `${r.custPct.toFixed(1)}% (${fmt(r.custBonus)})`
+          : `—`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>${r.month}</td>
           <td><b>${r.employee}</b></td>
-          <td>${metricLabel[r.metric] || r.metric}</td>
-          <td>${Number(r.target).toLocaleString("mn-MN")}</td>
-          <td>${Number(r.actual).toLocaleString("mn-MN")}</td>
-          <td>${ach}%</td>
-          <td><b>${fmt(r.bonus)}</b></td>
-          <td><button class="btn-danger" onclick="deleteKpiRecord(${idx})">Устгах</button></td>
+          <td>${salesInfo}</td>
+          <td>${custInfo}</td>
+          <td><b>${fmt(r.totalBonus)}</b></td>
+          <td><button class="btn-danger" onclick="deleteCombinedRow(${idx})">Устгах</button></td>
         `;
         tbody.appendChild(tr);
       });
 
-      Array.from(empMap.values()).forEach((s) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${s.month}</td>
-          <td><b>${s.employee}</b></td>
-          <td>${s.count}</td>
-          <td><b>${fmt(s.totalBonus)}</b></td>
-        `;
-        summaryBody.appendChild(tr);
-      });
-
-      document.getElementById("sumSalesActual").textContent = fmt(sumSalesActual);
+      document.getElementById("sumSalesActual").textContent = fmt(sumSales);
       document.getElementById("sumBonus").textContent = fmt(sumBonus);
     }
 
