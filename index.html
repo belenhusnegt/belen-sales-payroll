@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бэлэн Хүснэгт — Борлуулалт & Цалингийн Систем</title>
+  <title>Бэлэн Хүснэгт — Борлуулалт, Цалин & Касс/Банк</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -256,7 +256,7 @@
 <body>
   <header>
     <div>
-      <h1>Бэлэн Хүснэгт — Борлуулалт/KPI & Цалингийн Нэгдсэн Систем</h1>
+      <h1>Бэлэн Хүснэгт — Борлуулалт, Цалин & Касс/Банк</h1>
       <p>Хөтчийн санах ой (localStorage) дээр ажиллах нэгдсэн загвар • Дараагийн шатанд мэдээллийн санд холбоход бэлэн</p>
     </div>
     <div class="mode-bar">
@@ -273,6 +273,7 @@
     <div class="tabs">
       <button class="tab-btn active" id="tabSalesBtn" onclick="switchTab('sales')">1. Борлуулалт & Урамшуулал (V3)</button>
       <button class="tab-btn" id="tabPayrollBtn" onclick="switchTab('payroll')">2. Цалин, НДШ & ХХОАТ (V1)</button>
+      <button class="tab-btn" id="tabCashBtn" onclick="switchTab('cash')">3. Касс / Банк & Зарлага</button>
     </div>
 
     <!-- MODULE 1: SALES & KPI -->
@@ -437,10 +438,93 @@
         </div>
       </div>
     </section>
+
+    <!-- MODULE 3: CASH, BANK & INCOME/EXPENSE -->
+    <section id="cashModule" class="hidden">
+      <div class="card">
+        <h2 class="card-title">
+          <span>Касс / Банкны орлого, зарлага бүртгэх</span>
+          <div class="toolbar">
+            <button class="btn-accent" onclick="postPayrollNetToCash()">Цалингийн гарт олгох дүнг зарлагаар татах</button>
+          </div>
+        </h2>
+
+        <div class="grid-form">
+          <div class="field">
+            <label for="cDate">Огноо</label>
+            <input id="cDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="cAccount">Данс</label>
+            <select id="cAccount">
+              <option value="cash">Касс (Бэлэн)</option>
+              <option value="bank">Банк (Харилцах)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cType">Төрөл</label>
+            <select id="cType">
+              <option value="income">Орлого (+)</option>
+              <option value="expense">Зарлага (-)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cDesc">Гүйлгээний утга / Ангилал</label>
+            <input id="cDesc" type="text" placeholder="Жишээ: Оффис түрээс эсвэл Борлуулалтын орлого" />
+          </div>
+          <div class="field">
+            <label for="cAmount">Дүн (₮)</label>
+            <input id="cAmount" type="number" value="500000" min="0" step="10000" />
+          </div>
+          <div class="field">
+            <button class="btn-primary" onclick="addCashRecord()">+ Гүйлгээ нэмэх</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-label">Кассын үлдэгдэл</div>
+          <div class="kpi-val" id="cashBalance">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Банкны үлдэгдэл</div>
+          <div class="kpi-val" id="bankBalance">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт орлого</div>
+          <div class="kpi-val" id="totalIncome">0 ₮</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Нийт зарлага</div>
+          <div class="kpi-val" id="totalExpense">0 ₮</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Касс / Банкны гүйлгээний бүртгэл</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Огноо</th>
+                <th>Данс</th>
+                <th>Төрөл</th>
+                <th>Гүйлгээний утга</th>
+                <th class="num">Дүн</th>
+                <th>Үйлдэл</th>
+              </tr>
+            </thead>
+            <tbody id="cashTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
     const STORAGE_KEY = "belen_khusnegt_unified_v1";
+    const todayStr = new Date().toISOString().slice(0, 10);
 
     const defaultState = {
       mode: "medium",
@@ -451,6 +535,10 @@
       payroll: [
         { id: 1, name: "Б.Дорж", base: 1800000, bonus: 625000, ndsRate: 11.5, pitRate: 10 },
         { id: 2, name: "С.Сараа", base: 1600000, bonus: 0, ndsRate: 11.5, pitRate: 10 }
+      ],
+      cashTx: [
+        { id: 1, date: todayStr, account: "bank", type: "income", desc: "Борлуулалтын орлого", amount: 8500000 },
+        { id: 2, date: todayStr, account: "cash", type: "expense", desc: "Оффис хангамж", amount: 250000 }
       ]
     };
 
@@ -464,7 +552,8 @@
         return {
           mode: parsed.mode || "medium",
           sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-          payroll: Array.isArray(parsed.payroll) ? parsed.payroll : []
+          payroll: Array.isArray(parsed.payroll) ? parsed.payroll : [],
+          cashTx: Array.isArray(parsed.cashTx) ? parsed.cashTx : structuredClone(defaultState.cashTx)
         };
       } catch {
         return structuredClone(defaultState);
@@ -500,11 +589,13 @@
     }
 
     function switchTab(tab) {
-      const isSales = tab === "sales";
-      document.getElementById("salesModule").classList.toggle("hidden", !isSales);
-      document.getElementById("payrollModule").classList.toggle("hidden", isSales);
-      document.getElementById("tabSalesBtn").classList.toggle("active", isSales);
-      document.getElementById("tabPayrollBtn").classList.toggle("active", !isSales);
+      document.getElementById("salesModule").classList.toggle("hidden", tab !== "sales");
+      document.getElementById("payrollModule").classList.toggle("hidden", tab !== "payroll");
+      document.getElementById("cashModule").classList.toggle("hidden", tab !== "cash");
+
+      document.getElementById("tabSalesBtn").classList.toggle("active", tab === "sales");
+      document.getElementById("tabPayrollBtn").classList.toggle("active", tab === "payroll");
+      document.getElementById("tabCashBtn").classList.toggle("active", tab === "cash");
     }
 
     function changeMode() {
@@ -613,6 +704,63 @@
       alert("Борлуулалтын урамшууллын дүнг цалингийн хүснэгтэд шинэчиллээ.");
     }
 
+    function addCashRecord() {
+      const date = document.getElementById("cDate").value || todayStr;
+      const account = document.getElementById("cAccount").value;
+      const type = document.getElementById("cType").value;
+      const desc = document.getElementById("cDesc").value.trim() || (type === "income" ? "Орлогын гүйлгээ" : "Зарлагын гүйлгээ");
+      const amount = Number(document.getElementById("cAmount").value) || 0;
+
+      if (amount <= 0) {
+        alert("Гүйлгээний дүнг 0-ээс их оруулна уу.");
+        return;
+      }
+
+      state.cashTx.push({
+        id: Date.now(),
+        date,
+        account,
+        type,
+        desc,
+        amount
+      });
+
+      document.getElementById("cDesc").value = "";
+      saveState();
+      render();
+    }
+
+    function deleteCash(id) {
+      state.cashTx = state.cashTx.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function postPayrollNetToCash() {
+      let netSum = 0;
+      for (const p of state.payroll) {
+        netSum += calcPayrollRow(p).net;
+      }
+      const rounded = Math.round(netSum);
+      if (rounded <= 0) {
+        alert("Цалингийн гарт олгох дүн 0 байна.");
+        return;
+      }
+
+      state.cashTx.push({
+        id: Date.now(),
+        date: document.getElementById("cDate").value || todayStr,
+        account: document.getElementById("cAccount").value || "bank",
+        type: "expense",
+        desc: "Цалингийн гарт олгох дүн",
+        amount: rounded
+      });
+
+      saveState();
+      render();
+      alert("Цалингийн гарт олгох дүнг (" + fmt(rounded) + ") зарлагаар бүртгэлээ.");
+    }
+
     function resetDemoData() {
       state = structuredClone(defaultState);
       saveState();
@@ -621,6 +769,9 @@
 
     function render() {
       applyModeVisibility();
+      if (!document.getElementById("cDate").value) {
+        document.getElementById("cDate").value = todayStr;
+      }
 
       // Sales render
       const salesTbody = document.getElementById("salesTbody");
@@ -686,6 +837,38 @@
       document.getElementById("payNdsTotal").textContent = fmt(ndsSum);
       document.getElementById("payPitTotal").textContent = fmt(pitSum);
       document.getElementById("payNetTotal").textContent = fmt(netSum);
+
+      // Cash / Bank render
+      const cashTbody = document.getElementById("cashTbody");
+      cashTbody.innerHTML = "";
+
+      let cashBal = 0, bankBal = 0, incSum = 0, expSum = 0;
+
+      for (const tx of state.cashTx) {
+        const amt = Number(tx.amount) || 0;
+        const sign = tx.type === "income" ? 1 : -1;
+        if (tx.type === "income") incSum += amt;
+        else expSum += amt;
+
+        if (tx.account === "cash") cashBal += sign * amt;
+        else bankBal += sign * amt;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(tx.date || todayStr)}</td>
+          <td>${tx.account === "cash" ? "Касс (Бэлэн)" : "Банк (Харилцах)"}</td>
+          <td><span class="badge ${tx.type === "income" ? "ok" : "warn"}">${tx.type === "income" ? "Орлого (+)" : "Зарлага (-)"}</span></td>
+          <td>${escapeHtml(tx.desc)}</td>
+          <td class="num"><strong>${tx.type === "income" ? "+" : "-"}${fmt(amt)}</strong></td>
+          <td><button class="btn-danger" onclick="deleteCash(${tx.id})">Устгах</button></td>
+        `;
+        cashTbody.appendChild(tr);
+      }
+
+      document.getElementById("cashBalance").textContent = fmt(cashBal);
+      document.getElementById("bankBalance").textContent = fmt(bankBal);
+      document.getElementById("totalIncome").textContent = fmt(incSum);
+      document.getElementById("totalExpense").textContent = fmt(expSum);
 
       applyModeVisibility();
     }
