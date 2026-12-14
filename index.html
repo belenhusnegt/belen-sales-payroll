@@ -884,3 +884,598 @@
     async function connectAndLoad() {
       const url = document.getElementById("sbUrl").value.trim();
       const key = document.getElementById("sbKey").value.trim();
+      const orgId = document.getElementById("orgId").value.trim() || "default-org";
+      localStorage.setItem("belen_sb_url", url);
+      if (key) localStorage.setItem("belen_sb_key", key);
+      localStorage.setItem("belen_org_id", orgId);
+      if (!url || !key) {
+        loadLocalBackup();
+        renderAll();
+        setStatus("Түр горим • Локал хадгалалт", true);
+        return;
+      }
+      try {
+        sb = window.supabase.createClient(url, key);
+        isConnected = true;
+        await loadFromSupabase();
+      } catch (e) {
+        isConnected = false;
+        loadLocalBackup();
+        renderAll();
+        setStatus("Түр горим • Локал хадгалалт", true);
+      }
+    }
+
+    async function loadFromSupabase() {
+      const orgId = document.getElementById("orgId").value.trim() || "default-org";
+      loadLocalBackup();
+      if (!isConnected || !sb) { renderAll(); return; }
+      try {
+        const { data: orgData } = await sb.from("organizations").select("*").eq("id", orgId).maybeSingle();
+        if (orgData && Array.isArray(orgData.kpi_rules) && orgData.kpi_rules.length > 0) state.tiers = orgData.kpi_rules;
+        const { data: cashData, error: cErr } = await sb.from("cash_transactions").select("*").order("id", { ascending: false });
+        if (!cErr && Array.isArray(cashData)) {
+          state.cashRows = cashData.map((r) => ({
+            id: r.id,
+            txDate: r.tx_date || "2026-12-15",
+            account: r.account_type || "cash",
+            txType: r.tx_type || "income",
+            desc: r.description || "",
+            amount: Number(r.amount || 0)
+          }));
+        }
+        saveLocalBackup();
+        renderAll();
+        setStatus("Supabase холбогдсон", false);
+      } catch (e) {
+        renderAll();
+        setStatus("Түр горим • Локал хадгалалт", true);
+      }
+    }
+
+    function addSampleData() {
+      const samples = [
+        { id: Date.now() + 1, date: "2026-12-05", month: "2026-12", branch: "Төв салбар", docNo: "INV-101", customer: "Номин ХХК", item: "Системийн багц", employee: "Дорж", amount: 6500000, paidAmount: 6500000, payType: "bank", newCust: 3, reconciled: false, reason: "Бусад зөрүү" },
+        { id: Date.now() + 2, date: "2026-12-10", month: "2026-12", branch: "Төв салбар", docNo: "INV-102", customer: "Оргил ХХК", item: "Тайлангийн модуль", employee: "Дорж", amount: 4000000, paidAmount: 4000000, payType: "cash", newCust: 2, reconciled: false, reason: "Бусад зөрүү" },
+        { id: Date.now() + 3, date: "2026-12-12", month: "2026-12", branch: "Салбар 1", docNo: "INV-103", customer: "Мөнх ХХК", item: "Зээлийн гэрээ", employee: "Сараа", amount: 5000000, paidAmount: 2000000, payType: "credit", newCust: 2, reconciled: false, reason: "Хэсэгчилсэн төлөлт" }
+      ];
+      state.salesTx = samples.concat(state.salesTx);
+      state.cashRows.unshift({ id: Date.now() + 10, txDate: "2026-12-12", account: "bank", txType: "income", desc: "Мөнх ХХК хэсэгчилсэн төлөлт INV-103", amount: 2000000 });
+      samples.forEach((s) => {
+        if (s.payType !== "credit") {
+          state.cashRows.unshift({ id: s.id + 100, txDate: s.date, account: s.payType, txType: "income", desc: `Борлуулалт ${s.docNo} • ${s.branch}`, amount: s.amount });
+        }
+      });
+      document.getElementById("stmtBulkInput").value = [
+        "2026-12-05 | 6500000 | Номин ХХК гүйлгээ",
+        "2026-12-10 | 4000000 | Оргил касс орлого",
+        "2026-12-14 | 1500000 | Хуулга дээрх баримтгүй орлого"
+      ].join("\n");
+      runAutoMatchStatement();
+    }
+
+    async function addSaleTx() {
+      syncRulesFromDom();
+      const date = document.getElementById("sDate").value || "2026-12-15";
+      const month = date.slice(0, 7);
+      const branch = document.getElementById("sBranch").value.trim() || "Төв салбар";
+      const docNo = document.getElementById("sDocNo").value.trim() || ("INV-" + String(state.salesTx.length + 1).padStart(3, "0"));
+      const customer = document.getElementById("sCustomer").value.trim() || "Энгийн харилцагч";
+      const item = document.getElementById("sItem").value.trim() || "Борлуулалт";
+      const employee = document.getElementById("sEmployee").value.trim() || "Ажилтан 1";
+      const amount = Number(document.getElementById("sAmount").value || 0);
+      const payType = document.getElementById("sPayType").value;
+      const newCust = Number(document.getElementById("sNewCust").value || 0);
+      const autoCash = document.getElementById("sAutoCash").checked;
+
+      if (amount <= 0) { showToast("Дүнг 0-ээс их оруулна уу."); return; }
+      if (!(branch in state.branchTargets)) state.branchTargets[branch] = 20000000;
+
+      const paidAmount = payType === "credit" ? 0 : amount;
+      const reason = payType === "credit" ? "Зээлийн хугацаа болоогүй" : "Бусад зөрүү";
+      const row = { id: Date.now(), date, month, branch, docNo, customer, item, employee, amount, paidAmount, payType, newCust, reconciled: false, reason };
+      state.salesTx.unshift(row);
+
+      if (autoCash && (payType === "cash" || payType === "bank")) {
+        state.cashRows.unshift({ id: Date.now() + 1, txDate: date, account: payType, txType: "income", desc: `Борлуулалт ${docNo} • ${branch}`, amount });
+      }
+
+      saveLocalBackup();
+      renderAll();
+      showToast("Борлуулалт бүртгэгдлээ.");
+    }
+
+    function applyPartialPayment(id) {
+      const input = document.getElementById("partialInput_" + id);
+      const payNow = Number(input?.value || 0);
+      const tx = state.salesTx.find((x) => x.id === id);
+      if (!tx || payNow <= 0) { showToast("Төлөх дүнг 0-ээс их оруулна уу."); return; }
+
+      const currentPaid = Number(tx.paidAmount || 0);
+      const remaining = Math.max(0, Number(tx.amount || 0) - currentPaid);
+      const actualPay = Math.min(payNow, remaining);
+
+      tx.paidAmount = currentPaid + actualPay;
+      if (tx.paidAmount >= Number(tx.amount || 0)) {
+        tx.paidAmount = Number(tx.amount || 0);
+        tx.payType = "bank";
+        tx.reconciled = true;
+        tx.reason = "Зөрүүгүй / Тулгагдсан";
+      } else {
+        tx.reason = "Хэсэгчилсэн төлөлт";
+      }
+
+      state.cashRows.unshift({
+        id: Date.now(),
+        txDate: new Date().toISOString().slice(0, 10),
+        account: "bank",
+        txType: "income",
+        desc: `Зээлийн төлөлт ${tx.docNo} • ${tx.customer}`,
+        amount: actualPay
+      });
+
+      saveLocalBackup();
+      renderAll();
+      showToast(`${fmt(actualPay)} төлөлт бүртгэгдлээ.`);
+    }
+
+    function toggleReconcile(id) {
+      const tx = state.salesTx.find((x) => x.id === id);
+      if (!tx) return;
+      tx.reconciled = !tx.reconciled;
+      if (tx.reconciled) tx.reason = "Зөрүүгүй / Тулгагдсан";
+      else if (tx.reason === "Зөрүүгүй / Тулгагдсан") tx.reason = "Бусад зөрүү";
+      saveLocalBackup();
+      renderAll();
+    }
+
+    function updateTxReason(id, newReason) {
+      const tx = state.salesTx.find((x) => x.id === id);
+      if (!tx) return;
+      tx.reason = newReason;
+      tx.reconciled = (newReason === "Зөрүүгүй / Тулгагдсан");
+      saveLocalBackup();
+      renderAll();
+    }
+
+    function parseStatementLine(line) {
+      const clean = line.trim();
+      if (!clean) return null;
+      let parts = clean.includes("|") ? clean.split("|") : clean.includes("\t") ? clean.split("\t") : clean.split(",");
+      parts = parts.map((p) => p.trim()).filter(Boolean);
+
+      let date = "";
+      let amount = 0;
+      let desc = clean;
+
+      if (parts.length >= 2) {
+        date = parts[0];
+        amount = Number(String(parts[1]).replace(/[^\d.-]/g, "")) || 0;
+        desc = parts.slice(2).join(" ") || parts[1];
+      } else {
+        const numMatch = clean.match(/[\d,]{3,}/);
+        amount = numMatch ? Number(numMatch[0].replace(/,/g, "")) : 0;
+      }
+
+      if (!amount) return null;
+      return {
+        id: Date.now() + Math.random(),
+        date: date || "2026-12-15",
+        month: (date || "2026-12").slice(0, 7),
+        amount,
+        desc,
+        matched: false,
+        note: "Хуулгад орсон ч борлуулалт таараагүй"
+      };
+    }
+
+    function runAutoMatchStatement() {
+      const rawText = document.getElementById("stmtBulkInput").value || "";
+      const lines = rawText.split(/\r?\n/);
+      const parsedStmt = lines.map(parseStatementLine).filter(Boolean);
+
+      const m = document.getElementById("filterMonth").value;
+      const targetSales = state.salesTx.filter((x) => (!m || x.month === m) && x.payType !== "credit");
+
+      const usedSalesIds = new Set();
+      parsedStmt.forEach((st) => {
+        const found = targetSales.find((s) => !usedSalesIds.has(s.id) && Number(s.amount) === Number(st.amount));
+        if (found) {
+          found.reconciled = true;
+          found.reason = "Зөрүүгүй / Тулгагдсан";
+          usedSalesIds.add(found.id);
+          st.matched = true;
+          st.note = `Баримт ${found.docNo} (${found.customer}) таарсан`;
+        } else {
+          st.matched = false;
+          st.note = "Хуулгад орсон ч борлуулалт таараагүй";
+        }
+      });
+
+      state.statementRows = parsedStmt;
+      saveLocalBackup();
+      renderAll();
+      showToast(`${parsedStmt.length} хуулгын мөр шалгаж, ${usedSalesIds.size} гүйлгээг автоматаар таарууллаа.`);
+    }
+
+    function clearStatementRows() {
+      state.statementRows = [];
+      document.getElementById("stmtBulkInput").value = "";
+      saveLocalBackup();
+      renderAll();
+    }
+
+    function deleteSaleTx(id) {
+      state.salesTx = state.salesTx.filter((x) => x.id !== id);
+      saveLocalBackup();
+      renderAll();
+    }
+
+    function sendEmpBonusToPayroll(empName, bonusAmount) {
+      document.getElementById("payEmp").value = empName;
+      document.getElementById("payBonus").value = Math.round(bonusAmount);
+      switchTab("payroll");
+      showToast("Урамшуулал цалинд шилжлээ.");
+    }
+
+    function getFilteredSales() {
+      const m = document.getElementById("filterMonth").value;
+      const br = document.getElementById("filterBranch").value;
+      const emp = document.getElementById("filterEmp").value;
+      const pay = document.getElementById("filterPayType").value;
+      return state.salesTx.filter((r) =>
+        (!m || r.month === m) &&
+        (br === "ALL" || r.branch === br) &&
+        (emp === "ALL" || r.employee === emp) &&
+        (pay === "ALL" || r.payType === pay)
+      );
+    }
+
+    function renderReceivables(monthSales) {
+      const tbody = document.getElementById("receivablesBody");
+      if (!tbody) return;
+      const credits = monthSales.filter((x) => x.payType === "credit" || Number(x.paidAmount || 0) < Number(x.amount || 0));
+      tbody.innerHTML = "";
+      if (!credits.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Сонгосон хугацаанд үлдэгдэлтэй зээл/авлага алга.</td></tr>`;
+        return;
+      }
+      credits.forEach((r) => {
+        const total = Number(r.amount || 0);
+        const paid = Number(r.paidAmount || 0);
+        const rem = Math.max(0, total - paid);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.date}</td>
+          <td>${r.docNo}</td>
+          <td><b>${r.customer}</b></td>
+          <td>${fmt(total)}</td>
+          <td>${fmt(paid)}</td>
+          <td><b>${fmt(rem)}</b></td>
+          <td style="width:140px;"><input id="partialInput_${r.id}" type="number" placeholder="Дүн (₮)" value="${rem}" /></td>
+          <td><button type="button" class="btn-success" onclick="applyPartialPayment(${r.id})">Төлөлт бүртгэх</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderReconciliation() {
+      const tbody = document.getElementById("reconcileBody");
+      const stmtBody = document.getElementById("stmtRowsBody");
+      const reasonBody = document.getElementById("reasonSummaryBody");
+      if (!tbody) return;
+
+      const m = document.getElementById("filterMonth").value;
+      const search = (document.getElementById("recSearchInput")?.value || "").trim().toLowerCase();
+      const mode = document.getElementById("recFilterMode")?.value || "ALL";
+
+      const monthSales = m ? state.salesTx.filter((x) => x.month === m) : state.salesTx;
+      const expectedPaid = monthSales.filter((x) => x.payType !== "credit").reduce((acc, x) => acc + Number(x.amount || 0), 0);
+
+      const monthStmt = m ? state.statementRows.filter((s) => s.month === m) : state.statementRows;
+      const stmtTotal = monthStmt.reduce((acc, s) => acc + Number(s.amount || 0), 0);
+      const regIncome = state.cashRows.filter((c) => c.txType === "income" && (!m || (c.txDate || "").slice(0, 7) === m)).reduce((acc, c) => acc + Number(c.amount || 0), 0);
+
+      const hasStmtRows = monthStmt.length > 0;
+      const compareIncome = hasStmtRows ? stmtTotal : regIncome;
+      const diff = expectedPaid - compareIncome;
+      const matchedCount = monthSales.filter((x) => x.reconciled).length;
+
+      document.getElementById("recExpectedCashBank").textContent = fmt(expectedPaid);
+      document.getElementById("recActualIncome").textContent = fmt(compareIncome);
+      document.getElementById("recActualSub").textContent = hasStmtRows ? `Хуулгын ${monthStmt.length} мөр` : "Бүртгэлтэй касс/банк";
+      document.getElementById("recDiff").textContent = fmt(diff);
+      document.getElementById("recMatchedCount").textContent = `${matchedCount} / ${monthSales.length}`;
+
+      const diffBox = document.getElementById("stmtDiffBox");
+      if (diffBox) {
+        diffBox.textContent = diff === 0 ? "0 ₮ — Зөрүүгүй таарсан" : `Зөрүү: ${fmt(diff)}`;
+        diffBox.style.background = diff === 0 ? "#dcfce7" : "#fee2e2";
+        diffBox.style.color = diff === 0 ? "#166534" : "#991b1b";
+      }
+
+      tbody.innerHTML = "";
+      const payLabel = { cash: "Бэлэн", bank: "Банк", credit: "Зээл" };
+      monthSales
+        .filter((r) =>
+          (mode !== "UNMATCHED" || !r.reconciled) &&
+          (mode !== "CREDIT" || r.payType === "credit") &&
+          (!search || `${r.docNo} ${r.customer} ${r.amount} ${r.reason || ""}`.toLowerCase().includes(search))
+        )
+        .forEach((r) => {
+          const curReason = r.reason || (r.reconciled ? "Зөрүүгүй / Тулгагдсан" : "Бусад зөрүү");
+          const tr = document.createElement("tr");
+          tr.style.cssText = r.reconciled ? "" : (r.payType === "credit" ? "background:#fffbeb;" : "background:#fef2f2;");
+          tr.innerHTML = `
+            <td>${r.date}</td>
+            <td>${r.docNo}</td>
+            <td><b>${r.customer}</b></td>
+            <td>${payLabel[r.payType] || r.payType}</td>
+            <td><b>${fmt(r.amount)}</b></td>
+            <td>${r.reconciled ? '<span class="badge cash">Тулгагдсан</span>' : (r.payType === "credit" ? '<span class="badge credit">Зээл</span>' : '<span class="badge unmatched">Тулгаагүй</span>')}</td>
+            <td>
+              <select onchange="updateTxReason(${r.id}, this.value)">
+                ${DISCREPANCY_REASONS.map((rs) => `<option value="${rs}" ${rs === curReason ? "selected" : ""}>${rs}</option>`).join("")}
+              </select>
+            </td>
+            <td><button type="button" class="btn-secondary" onclick="toggleReconcile(${r.id})">${r.reconciled ? "Болих" : "Тулгах"}</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      if (stmtBody) {
+        stmtBody.innerHTML = "";
+        if (!monthStmt.length) {
+          stmtBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Хуулгын мөр оруулаагүй байна.</td></tr>`;
+        } else {
+          monthStmt.forEach((s) => {
+            const tr = document.createElement("tr");
+            tr.style.cssText = s.matched ? "" : "background:#fef2f2;";
+            tr.innerHTML = `
+              <td>${s.date}</td>
+              <td><b>${fmt(s.amount)}</b></td>
+              <td>${s.desc}</td>
+              <td>${s.matched ? '<span class="badge cash">Таарсан</span>' : '<span class="badge unmatched">Таараагүй</span>'}</td>
+              <td>${s.note}</td>
+            `;
+            stmtBody.appendChild(tr);
+          });
+        }
+      }
+
+      if (reasonBody) {
+        reasonBody.innerHTML = "";
+        const map = new Map();
+        monthSales.forEach((r) => {
+          const rs = r.reason || (r.reconciled ? "Зөрүүгүй / Тулгагдсан" : "Бусад зөрүү");
+          const prev = map.get(rs) || { count: 0, sum: 0 };
+          prev.count += 1;
+          prev.sum += Number(r.amount || 0);
+          map.set(rs, prev);
+        });
+        if (!map.size) {
+          reasonBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Мэдээлэл алга.</td></tr>`;
+        } else {
+          Array.from(map.entries()).forEach(([rs, obj]) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td><b>${rs}</b></td><td>${obj.count}</td><td><b>${fmt(obj.sum)}</b></td>`;
+            reasonBody.appendChild(tr);
+          });
+        }
+      }
+    }
+
+    function renderAll() {
+      syncRulesFromDom();
+      const mFilter = document.getElementById("filterMonth").value;
+      const monthTx = mFilter ? state.salesTx.filter((x) => x.month === mFilter) : state.salesTx;
+
+      const branchSalesMap = new Map();
+      monthTx.forEach((x) => branchSalesMap.set(x.branch, (branchSalesMap.get(x.branch) || 0) + Number(x.amount || 0)));
+
+      const brSelect = document.getElementById("filterBranch");
+      const curBr = brSelect.value;
+      const allBranches = Array.from(new Set(Object.keys(state.branchTargets).concat(state.salesTx.map((x) => x.branch).filter(Boolean))));
+      brSelect.innerHTML = `<option value="ALL">Бүх салбар</option>` + allBranches.map((b) => `<option value="${b}" ${b === curBr ? "selected" : ""}>${b}</option>`).join("");
+
+      const empSelect = document.getElementById("filterEmp");
+      const curEmp = empSelect.value;
+      const allEmps = Array.from(new Set(state.salesTx.map((x) => x.employee).filter(Boolean)));
+      empSelect.innerHTML = `<option value="ALL">Бүх ажилтан</option>` + allEmps.map((e) => `<option value="${e}" ${e === curEmp ? "selected" : ""}>${e}</option>`).join("");
+
+      const brBody = document.getElementById("branchReportBody");
+      brBody.innerHTML = "";
+      allBranches.forEach((b) => {
+        const bTarget = Number(state.branchTargets[b] || 0);
+        const bActual = Number(branchSalesMap.get(b) || 0);
+        const bPct = bTarget > 0 ? (bActual / bTarget) * 100 : 0;
+        const mult = getBranchMultiplier(b, branchSalesMap);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>${b}</b></td>
+          <td>${fmt(bTarget)}</td>
+          <td>${fmt(bActual)}</td>
+          <td>${bPct.toFixed(1)}%</td>
+          <td><b>${state.branchConfig.useMultiplier ? `× ${mult}` : "Тайлан"}</b></td>
+          <td><button type="button" class="btn-danger" onclick="removeBranchTarget('${b.replace(/'/g, "\\'")}')">Устгах</button></td>
+        `;
+        brBody.appendChild(tr);
+      });
+
+      const filtered = getFilteredSales();
+      const empTarget = Number(document.getElementById("empMonthlyTarget").value || 0);
+      const custTarget = Number(document.getElementById("empCustTarget").value || 0);
+      let totalSales = 0, paidSales = 0, remCredit = 0, totalNewCust = 0, totalBonus = 0;
+      const empMap = new Map();
+
+      filtered.forEach((r) => {
+        const amt = Number(r.amount || 0);
+        const paidAmt = r.payType === "credit" ? Number(r.paidAmount || 0) : amt;
+        totalSales += amt;
+        paidSales += paidAmt;
+        remCredit += Math.max(0, amt - paidAmt);
+        totalNewCust += Number(r.newCust || 0);
+
+        const key = `${r.employee}__${r.branch}`;
+        const prev = empMap.get(key) || { employee: r.employee, branch: r.branch, count: 0, sales: 0, newCust: 0 };
+        prev.count += 1;
+        prev.sales += amt;
+        prev.newCust += Number(r.newCust || 0);
+        empMap.set(key, prev);
+      });
+
+      const empBody = document.getElementById("empReportBody");
+      empBody.innerHTML = "";
+      Array.from(empMap.values()).forEach((e) => {
+        const sCalc = calcMetricBonus("sales", empTarget, e.sales);
+        const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
+        const mult = getBranchMultiplier(e.branch, branchSalesMap);
+        const finalBonus = Math.round((sCalc.bonus + cCalc.bonus) * mult);
+        totalBonus += finalBonus;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>${e.employee}</b></td>
+          <td>${e.branch}</td>
+          <td>${e.count}</td>
+          <td>${fmt(e.sales)}</td>
+          <td>${sCalc.pct.toFixed(1)}%</td>
+          <td>${state.branchConfig.useMultiplier ? `× ${mult}` : "—"}</td>
+          <td><b>${fmt(finalBonus)}</b></td>
+          <td><button type="button" class="btn-secondary" onclick="sendEmpBonusToPayroll('${e.employee.replace(/'/g, "\\'")}', ${finalBonus})">Цалинд татах</button></td>
+        `;
+        empBody.appendChild(tr);
+      });
+
+      const txBody = document.getElementById("salesTxBody");
+      txBody.innerHTML = "";
+      const payMeta = { cash: ["Бэлэн", "cash"], bank: ["Банк", "bank"], credit: ["Зээл", "credit"] };
+      filtered.forEach((r) => {
+        const [pTxt, pCls] = payMeta[r.payType] || ["Банк", "bank"];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.date}</td>
+          <td>${r.branch}</td>
+          <td>${r.docNo}</td>
+          <td><b>${r.customer}</b></td>
+          <td>${r.employee}</td>
+          <td><span class="badge ${pCls}">${pTxt}</span></td>
+          <td><b>${fmt(r.amount)}</b></td>
+          <td><button type="button" class="btn-danger" onclick="deleteSaleTx(${r.id})">Устгах</button></td>
+        `;
+        txBody.appendChild(tr);
+      });
+
+      document.getElementById("statTotalSales").textContent = fmt(totalSales);
+      document.getElementById("statTxCount").textContent = `${filtered.length} гүйлгээ`;
+      document.getElementById("statTotalBonus").textContent = fmt(totalBonus);
+      document.getElementById("statPaidSales").textContent = fmt(paidSales);
+      document.getElementById("statCreditSales").textContent = `Үлдэгдэл авлага: ${fmt(remCredit)}`;
+      document.getElementById("statNewCust").textContent = totalNewCust.toLocaleString("mn-MN");
+
+      renderReceivables(monthTx);
+      renderReconciliation();
+      renderPayroll();
+      renderCash();
+    }
+
+    function exportSalesCsv() {
+      const rows = getFilteredSales();
+      const header = ["Огноо", "Салбар", "Баримт", "Харилцагч", "Ажилтан", "Төлбөр", "Дүн", "Төлсөн", "Шалтгаан", "Тулгагдсан"];
+      const lines = [header.join(",")].concat(
+        rows.map((r) => [r.date, r.branch, r.docNo, r.customer, r.employee, r.payType, r.amount, r.paidAmount || 0, r.reason || "", r.reconciled ? "Тийм" : "Үгүй"]
+          .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+      );
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sales_reconciliation.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function addPayrollRow() {
+      const emp = document.getElementById("payEmp").value.trim();
+      const base = Number(document.getElementById("payBase").value || 0);
+      const bonus = Number(document.getElementById("payBonus").value || 0);
+      const ndsRate = Number(document.getElementById("payNdsRate").value || 0) / 100;
+      const pitRate = Number(document.getElementById("payPitRate").value || 0) / 100;
+      if (!emp) { showToast("Ажилтны нэр оруулна уу."); return; }
+      const gross = base + bonus;
+      const nds = Math.round(gross * ndsRate);
+      const pit = Math.round((gross - nds) * pitRate);
+      const net = gross - nds - pit;
+      state.payrollRows.unshift({ emp, gross, nds, pit, net });
+      saveLocalBackup();
+      renderPayroll();
+    }
+
+    function renderPayroll() {
+      const tbody = document.getElementById("payrollBody");
+      tbody.innerHTML = "";
+      state.payrollRows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>${r.emp}</b></td>
+          <td>${fmt(r.gross)}</td>
+          <td>${fmt(r.nds)}</td>
+          <td>${fmt(r.pit)}</td>
+          <td><b>${fmt(r.net)}</b></td>
+          <td><button type="button" class="btn-danger" onclick="state.payrollRows.splice(${idx},1);saveLocalBackup();renderPayroll();">Устгах</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function addCashTx() {
+      const txDate = document.getElementById("txDate").value || "2026-12-15";
+      const account = document.getElementById("txAccount").value;
+      const txType = document.getElementById("txType").value;
+      const amount = Number(document.getElementById("txAmount").value || 0);
+      const desc = document.getElementById("txDesc").value.trim() || "Гүйлгээ";
+      state.cashRows.unshift({ id: Date.now(), txDate, account, txType, desc, amount });
+      saveLocalBackup();
+      renderCash();
+      if (isConnected && sb) {
+        const orgId = document.getElementById("orgId").value.trim() || "default-org";
+        await sb.from("cash_transactions").insert([{ org_id: orgId, tx_date: txDate, account_type: account, tx_type: txType, description: desc, amount }]);
+      }
+    }
+
+    function renderCash() {
+      const tbody = document.getElementById("cashBody");
+      tbody.innerHTML = "";
+      let cashNet = 0, bankNet = 0;
+      state.cashRows.forEach((r, idx) => {
+        const signed = r.txType === "income" ? Number(r.amount) : -Number(r.amount);
+        if (r.account === "cash") cashNet += signed; else bankNet += signed;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.txDate}</td>
+          <td>${r.account === "cash" ? "Бэлэн касс" : "Банк"}</td>
+          <td>${r.txType === "income" ? "Орлого" : "Зарлага"}</td>
+          <td>${r.desc}</td>
+          <td><b>${fmt(r.amount)}</b></td>
+          <td><button type="button" class="btn-danger" onclick="state.cashRows.splice(${idx},1);saveLocalBackup();renderCash();">Устгах</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("cashNet").textContent = fmt(cashNet);
+      document.getElementById("bankNet").textContent = fmt(bankNet);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedUrl = localStorage.getItem("belen_sb_url");
+      const savedKey = localStorage.getItem("belen_sb_key");
+      const savedOrg = localStorage.getItem("belen_org_id");
+      if (savedUrl) document.getElementById("sbUrl").value = savedUrl;
+      if (savedKey) document.getElementById("sbKey").value = savedKey;
+      if (savedOrg) document.getElementById("orgId").value = savedOrg;
+      loadLocalBackup();
+      renderRules();
+      renderAll();
+      if (savedUrl && savedKey) connectAndLoad();
+    });
+  </script>
+</body>
+</html>
