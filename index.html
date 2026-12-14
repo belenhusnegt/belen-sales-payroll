@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бэлэн Хүснэгт • KPI, Цалин, Касс/Банк</title>
+  <title>Бэлэн Хүснэгт • Уян хатан KPI, Цалин, Касс/Банк</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -31,9 +31,9 @@
       line-height: 1.45;
     }
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 24px auto;
-      padding: 0 16px 48px;
+      padding: 0 16px 56px;
     }
     .topbar {
       display: flex;
@@ -43,15 +43,8 @@
       gap: 12px;
       margin-bottom: 18px;
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 20px;
-    }
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .brand p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -75,10 +68,7 @@
       margin-bottom: 16px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .card h2, .card h3 {
-      margin: 0 0 12px;
-      font-size: 16px;
-    }
+    .card h2, .card h3 { margin: 0 0 12px; font-size: 16px; }
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -86,7 +76,7 @@
     }
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 12px;
     }
     .grid-2 {
@@ -103,10 +93,10 @@
     }
     input, select {
       width: 100%;
-      padding: 9px 11px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13.5px;
       background: #fff;
       color: var(--text);
     }
@@ -118,20 +108,14 @@
       border: none;
       border-radius: 8px;
       padding: 9px 14px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.15s ease;
     }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
+    .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary {
-      background: #e2e8f0;
-      color: var(--text);
-    }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
     .btn-secondary:hover { background: #cbd5e1; }
     .btn-danger {
       background: var(--danger-bg);
@@ -151,36 +135,23 @@
       gap: 8px;
       margin-bottom: 16px;
     }
-    .tab-btn {
-      background: #e2e8f0;
-      color: var(--text);
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
+    .tab-btn { background: #e2e8f0; color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
     .kpi-box {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px 16px;
     }
-    .kpi-box .label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .kpi-box .val {
-      font-size: 22px;
-      font-weight: 700;
-    }
+    .kpi-box .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-box .val { font-size: 21px; font-weight: 700; }
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
     }
     th, td {
-      padding: 9px 8px;
+      padding: 8px 7px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: middle;
@@ -191,11 +162,7 @@
       color: var(--muted);
       letter-spacing: 0.03em;
     }
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 6px;
-    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
     .toast {
       position: fixed;
       right: 20px;
@@ -216,8 +183,8 @@
   <div class="container">
     <div class="topbar">
       <div class="brand">
-        <h1>Бэлэн Хүснэгт • KPI, Цалин, Касс/Банк</h1>
-        <p>Байгууллагын өөрийн урамшууллын шатлал ба олон төрлийн KPI тооцоолол</p>
+        <h1>Бэлэн Хүснэгт • Уян хатан KPI, Цалин, Касс/Банк</h1>
+        <p>Ямар ч байгууллагын өөрийн урамшууллын журам, шатлал, олон KPI нэгдсэн хөдөлгүүр</p>
       </div>
       <div id="connStatus" class="status-pill warn">Түр горим • Бэлтгэж байна</div>
     </div>
@@ -228,737 +195,4 @@
       <div class="grid-3">
         <div>
           <label>Supabase Project URL</label>
-          <input id="sbUrl" type="text" value="https://nuqpdgcjxufwvajqfdsm.supabase.co" />
-        </div>
-        <div>
-          <label>Supabase Key (anon / publishable)</label>
-          <input id="sbKey" type="password" placeholder="Publishable / anon key оруулна" />
-        </div>
-        <div>
-          <label>Байгууллагын ID (org_id)</label>
-          <input id="orgId" type="text" value="default-org" />
-        </div>
-      </div>
-      <div class="btn-row">
-        <button class="btn-primary" onclick="connectAndLoad()">Холбож хадгалах</button>
-        <button class="btn-secondary" onclick="loadFromSupabase()">Сангаас татах</button>
-      </div>
-    </div>
-
-    <!-- Үндсэн табууд -->
-    <div class="tabs">
-      <button id="tabBtnKpi" class="tab-btn active" onclick="switchTab('kpi')">1. KPI & Урамшуулал</button>
-      <button id="tabBtnPayroll" class="tab-btn" onclick="switchTab('payroll')">2. Цалин, НДШ & ХХОАТ</button>
-      <button id="tabBtnCash" class="tab-btn" onclick="switchTab('cash')">3. Касс / Банк & Зарлага</button>
-    </div>
-
-    <!-- TAB 1: KPI & Урамшуулал -->
-    <div id="tabKpi">
-      <!-- Байгууллагын шатлалт дүрэм -->
-      <div class="card">
-        <h3>Урамшууллын шатлалт журам (Байгууллага өөрөө зохионо)</h3>
-        <p class="hint">
-          Биелэлтийн хувь = <b>Гүйцэтгэл ÷ Төлөвлөгөө × 100</b>. Шатлал бүр <b>Доод (%) &lt;= Биелэлт &lt; Дээд (%)</b> дүрмээр ажиллана (Дээд % хоосон бол хязгааргүй).
-        </p>
-
-        <div class="btn-row" style="margin-bottom: 12px;">
-          <button class="btn-secondary" onclick="applyPreset('standard')">Бэлэн загвар: 80% / 100% шатлалт</button>
-          <button class="btn-secondary" onclick="applyPreset('mixed')">Бэлэн загвар: Борлуулалт (%) + Шинэ хэрэглэгч (₮)</button>
-          <button class="btn-primary" onclick="addTierRow()">+ Шатлалын мөр нэмэх</button>
-          <button class="btn-secondary" onclick="saveRules()">Журмыг хадгалах</button>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Үзүүлэлт</th>
-                <th>Доод % (&gt;=)</th>
-                <th>Дээд % (&lt;)</th>
-                <th>Шагнал төрөл</th>
-                <th>Утга (% эсвэл ₮)</th>
-                <th>Хувь бодох суурь</th>
-                <th>Үйлдэл</th>
-              </tr>
-            </thead>
-            <tbody id="rulesBody"></tbody>
-          </table>
-        </div>
-
-        <!-- Хурдан тест шалгагч -->
-        <div class="kpi-box" style="margin-top: 14px;">
-          <label style="margin-bottom:8px;">Журмын шалгах тест (Бодит мөр нэмэхгүйгээр шалгана)</label>
-          <div class="grid-4">
-            <div>
-              <label>Үзүүлэлт</label>
-              <select id="testMetric" onchange="runRulePreview()">
-                <option value="sales">Борлуулалтын дүн (₮)</option>
-                <option value="new_customers">Шинэ хэрэглэгч (тоо)</option>
-                <option value="custom">Нэмэлт KPI</option>
-              </select>
-            </div>
-            <div>
-              <label>Төлөвлөгөө</label>
-              <input id="testTarget" type="number" value="10000000" oninput="runRulePreview()" />
-            </div>
-            <div>
-              <label>Гүйцэтгэл</label>
-              <input id="testActual" type="number" value="12000000" oninput="runRulePreview()" />
-            </div>
-            <div>
-              <label>Тест урамшуулал</label>
-              <div id="testResult" style="font-size:18px;font-weight:700;padding-top:6px;">0 ₮</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- KPI бичлэг бүртгэх -->
-      <div class="card">
-        <h3>KPI гүйцэтгэл бүртгэх</h3>
-        <div class="grid-4">
-          <div>
-            <label>Тайлант сар</label>
-            <input id="kpiMonth" type="month" value="2026-12" />
-          </div>
-          <div>
-            <label>Ажилтны нэр</label>
-            <input id="kpiEmployee" type="text" placeholder="Жишээ: Б.Дорж" />
-          </div>
-          <div>
-            <label>KPI үзүүлэлт</label>
-            <select id="kpiMetric">
-              <option value="sales">Борлуулалтын дүн (₮)</option>
-              <option value="new_customers">Шинэ хэрэглэгч (тоо)</option>
-              <option value="custom">Нэмэлт KPI</option>
-            </select>
-          </div>
-          <div>
-            <label>Төлөвлөгөө</label>
-            <input id="kpiTarget" type="number" value="10000000" />
-          </div>
-          <div>
-            <label>Гүйцэтгэл</label>
-            <input id="kpiActual" type="number" value="12000000" />
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-primary" onclick="addKpiRecord()">+ Бичлэг нэмэх</button>
-        </div>
-      </div>
-
-      <!-- Нэгтгэл -->
-      <div class="grid-2" style="margin-bottom:16px;">
-        <div class="kpi-box card" style="margin:0;">
-          <div class="label">Нийт гүйцэтгэлийн дүн (₮)</div>
-          <div id="sumActual" class="val">0 ₮</div>
-        </div>
-        <div class="kpi-box card" style="margin:0;">
-          <div class="label">Нийт тооцоолсон урамшуулал</div>
-          <div id="sumBonus" class="val">0 ₮</div>
-        </div>
-      </div>
-
-      <!-- Жагсаалт -->
-      <div class="card">
-        <h3>KPI & Урамшууллын жагсаалт</h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Сар</th>
-                <th>Ажилтан</th>
-                <th>Үзүүлэлт</th>
-                <th>Төлөвлөгөө</th>
-                <th>Гүйцэтгэл</th>
-                <th>Биелэлт</th>
-                <th>Урамшуулал</th>
-                <th>Үйлдэл</th>
-              </tr>
-            </thead>
-            <tbody id="kpiTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 2: Цалин -->
-    <div id="tabPayroll" class="hidden">
-      <div class="card">
-        <h3>Цалин, НДШ & ХХОАТ тооцоолол</h3>
-        <div class="grid-4">
-          <div>
-            <label>Ажилтны нэр</label>
-            <input id="payEmp" type="text" placeholder="Жишээ: Б.Дорж" />
-          </div>
-          <div>
-            <label>Үндсэн цалин (₮)</label>
-            <input id="payBase" type="number" value="1500000" />
-          </div>
-          <div>
-            <label>Урамшуулал / Нэмэгдэл (₮)</label>
-            <input id="payBonus" type="number" value="300000" />
-          </div>
-          <div>
-            <label>НДШ хувь (%)</label>
-            <input id="payNdsRate" type="number" step="0.1" value="11.5" />
-          </div>
-          <div>
-            <label>ХХОАТ хувь (%)</label>
-            <input id="payPitRate" type="number" step="0.1" value="10" />
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-primary" onclick="addPayrollRow()">+ Цалингийн мөр нэмэх</button>
-        </div>
-        <div style="overflow-x:auto; margin-top:16px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Ажилтан</th>
-                <th>Нийт цалин</th>
-                <th>НДШ</th>
-                <th>ХХОАТ</th>
-                <th>Гарт олгох</th>
-                <th>Үйлдэл</th>
-              </tr>
-            </thead>
-            <tbody id="payrollBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 3: Касс / Банк -->
-    <div id="tabCash" class="hidden">
-      <div class="card">
-        <h3>Касс / Банкны гүйлгээ ба үлдэгдлийн хяналт</h3>
-        <div class="grid-4">
-          <div>
-            <label>Огноо</label>
-            <input id="txDate" type="date" value="2026-12-14" />
-          </div>
-          <div>
-            <label>Дансны төрөл</label>
-            <select id="txAccount">
-              <option value="cash">Касс (cash)</option>
-              <option value="bank">Банк (bank)</option>
-            </select>
-          </div>
-          <div>
-            <label>Гүйлгээний төрөл</label>
-            <select id="txType">
-              <option value="income">Орлого (income)</option>
-              <option value="expense">Зарлага (expense)</option>
-            </select>
-          </div>
-          <div>
-            <label>Дүн (₮)</label>
-            <input id="txAmount" type="number" value="500000" />
-          </div>
-          <div style="grid-column: span 2;">
-            <label>Тайлбар</label>
-            <input id="txDesc" type="text" placeholder="Гүйлгээний утга" />
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-primary" onclick="addCashTx()">+ Гүйлгээ нэмэх</button>
-        </div>
-
-        <div class="grid-2" style="margin-top:16px;">
-          <div class="kpi-box">
-            <div class="label">Кассын цэвэр дүн (Орлого - Зарлага)</div>
-            <div id="cashNet" class="val">0 ₮</div>
-          </div>
-          <div class="kpi-box">
-            <div class="label">Банкны цэвэр дүн (Орлого - Зарлага)</div>
-            <div id="bankNet" class="val">0 ₮</div>
-          </div>
-        </div>
-
-        <div style="overflow-x:auto; margin-top:16px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Огноо</th>
-                <th>Данс</th>
-                <th>Төрөл</th>
-                <th>Тайлбар</th>
-                <th>Дүн</th>
-                <th>Үйлдэл</th>
-              </tr>
-            </thead>
-            <tbody id="cashBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    const DEFAULT_TIERS = [
-      { metric: "sales", minPct: 0, maxPct: 80, rewardType: "percent", value: 0, basis: "actual" },
-      { metric: "sales", minPct: 80, maxPct: 100, rewardType: "percent", value: 5, basis: "actual" },
-      { metric: "sales", minPct: 100, maxPct: null, rewardType: "percent", value: 7, basis: "actual" }
-    ];
-
-    const MIXED_TIERS = [
-      { metric: "sales", minPct: 0, maxPct: 80, rewardType: "percent", value: 0, basis: "actual" },
-      { metric: "sales", minPct: 80, maxPct: 100, rewardType: "percent", value: 5, basis: "actual" },
-      { metric: "sales", minPct: 100, maxPct: null, rewardType: "percent", value: 7, basis: "actual" },
-      { metric: "new_customers", minPct: 0, maxPct: 80, rewardType: "fixed", value: 0, basis: "actual" },
-      { metric: "new_customers", minPct: 80, maxPct: 100, rewardType: "fixed", value: 150000, basis: "actual" },
-      { metric: "new_customers", minPct: 100, maxPct: null, rewardType: "fixed", value: 300000, basis: "actual" }
-    ];
-
-    let sb = null;
-    let isConnected = false;
-    let state = {
-      tiers: structuredClone(DEFAULT_TIERS),
-      kpiRecords: [],
-      payrollRows: [],
-      cashRows: []
-    };
-
-    const fmt = (n) => Number(n || 0).toLocaleString("mn-MN") + " ₮";
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
-    }
-
-    function setStatus(text, warn = false) {
-      const el = document.getElementById("connStatus");
-      el.textContent = text;
-      el.className = warn ? "status-pill warn" : "status-pill";
-    }
-
-    function switchTab(tab) {
-      ["kpi", "payroll", "cash"].forEach((t) => {
-        document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
-      });
-      document.getElementById("tabBtnKpi").classList.toggle("active", tab === "kpi");
-      document.getElementById("tabBtnPayroll").classList.toggle("active", tab === "payroll");
-      document.getElementById("tabBtnCash").classList.toggle("active", tab === "cash");
-    }
-
-    function applyPreset(kind) {
-      state.tiers = kind === "mixed" ? structuredClone(MIXED_TIERS) : structuredClone(DEFAULT_TIERS);
-      renderRules();
-      runRulePreview();
-      showToast("Бэлэн загвар ачааллаа. Тоог өөрийн журмаар засаарай.");
-    }
-
-    function addTierRow() {
-      state.tiers.push({
-        metric: "sales",
-        minPct: 100,
-        maxPct: null,
-        rewardType: "percent",
-        value: 5,
-        basis: "actual"
-      });
-      renderRules();
-    }
-
-    function removeTierRow(idx) {
-      state.tiers.splice(idx, 1);
-      renderRules();
-      runRulePreview();
-    }
-
-    function syncRulesFromDom() {
-      const rows = document.querySelectorAll("#rulesBody tr");
-      state.tiers = Array.from(rows).map((tr) => {
-        const maxRaw = tr.querySelector(".t-max").value.trim();
-        return {
-          metric: tr.querySelector(".t-metric").value,
-          minPct: Number(tr.querySelector(".t-min").value || 0),
-          maxPct: maxRaw === "" ? null : Number(maxRaw),
-          rewardType: tr.querySelector(".t-rtype").value,
-          value: Number(tr.querySelector(".t-val").value || 0),
-          basis: tr.querySelector(".t-basis").value
-        };
-      });
-    }
-
-    function renderRules() {
-      const tbody = document.getElementById("rulesBody");
-      tbody.innerHTML = "";
-      state.tiers.forEach((t, i) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>
-            <select class="t-metric" onchange="syncRulesFromDom();runRulePreview();">
-              <option value="sales" ${t.metric === "sales" ? "selected" : ""}>Борлуулалт (₮)</option>
-              <option value="new_customers" ${t.metric === "new_customers" ? "selected" : ""}>Шинэ хэрэглэгч</option>
-              <option value="custom" ${t.metric === "custom" ? "selected" : ""}>Нэмэлт KPI</option>
-            </select>
-          </td>
-          <td><input class="t-min" type="number" step="0.1" value="${t.minPct}" oninput="syncRulesFromDom();runRulePreview();" /></td>
-          <td><input class="t-max" type="number" step="0.1" placeholder="∞" value="${t.maxPct ?? ""}" oninput="syncRulesFromDom();runRulePreview();" /></td>
-          <td>
-            <select class="t-rtype" onchange="syncRulesFromDom();runRulePreview();">
-              <option value="percent" ${t.rewardType === "percent" ? "selected" : ""}>Хувь (%)</option>
-              <option value="fixed" ${t.rewardType === "fixed" ? "selected" : ""}>Тогтмол (₮)</option>
-            </select>
-          </td>
-          <td><input class="t-val" type="number" step="0.1" value="${t.value}" oninput="syncRulesFromDom();runRulePreview();" /></td>
-          <td>
-            <select class="t-basis" onchange="syncRulesFromDom();runRulePreview();">
-              <option value="actual" ${t.basis === "actual" ? "selected" : ""}>Гүйцэтгэлээс</option>
-              <option value="target" ${t.basis === "target" ? "selected" : ""}>Төлөвлөгөөнөөс</option>
-            </select>
-          </td>
-          <td><button class="btn-danger" onclick="removeTierRow(${i})">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function calcTierBonus(metric, target, actual) {
-      const t = Number(target || 0);
-      const a = Number(actual || 0);
-      if (t <= 0) return { pct: 0, bonus: 0 };
-      const achPct = (a / t) * 100;
-
-      const matched = state.tiers.find((rule) => {
-        if (rule.metric !== metric) return false;
-        const geMin = achPct >= Number(rule.minPct ?? 0);
-        const ltMax = rule.maxPct === null || rule.maxPct === undefined || achPct < Number(rule.maxPct);
-        return geMin && ltMax;
-      });
-
-      if (!matched) return { pct: achPct, bonus: 0 };
-      if (matched.rewardType === "fixed") {
-        return { pct: achPct, bonus: Number(matched.value || 0) };
-      }
-      const baseAmount = matched.basis === "target" ? t : a;
-      return { pct: achPct, bonus: baseAmount * (Number(matched.value || 0) / 100) };
-    }
-
-    function runRulePreview() {
-      syncRulesFromDom();
-      const m = document.getElementById("testMetric").value;
-      const t = document.getElementById("testTarget").value;
-      const a = document.getElementById("testActual").value;
-      const res = calcTierBonus(m, t, a);
-      document.getElementById("testResult").textContent =
-        `${Math.round(res.bonus).toLocaleString("mn-MN")} ₮ (${res.pct.toFixed(1)}%)`;
-    }
-
-    function saveLocalBackup() {
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      localStorage.setItem("belen_kpi_state_" + orgId, JSON.stringify(state));
-    }
-
-    function loadLocalBackup() {
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      const raw = localStorage.getItem("belen_kpi_state_" + orgId);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        state = {
-          tiers: parsed.tiers?.length ? parsed.tiers : structuredClone(DEFAULT_TIERS),
-          kpiRecords: parsed.kpiRecords || [],
-          payrollRows: parsed.payrollRows || [],
-          cashRows: parsed.cashRows || []
-        };
-      }
-    }
-
-    async function saveRules() {
-      syncRulesFromDom();
-      saveLocalBackup();
-      if (isConnected && sb) {
-        const orgId = document.getElementById("orgId").value.trim() || "default-org";
-        const { error } = await sb
-          .from("organizations")
-          .upsert({ id: orgId, name: orgId, kpi_rules: state.tiers }, { onConflict: "id" });
-        if (error) {
-          showToast("Локалд хадгаллаа (organizations.kpi_rules шалгана уу)");
-          return;
-        }
-      }
-      showToast("Урамшууллын журам хадгалагдлаа.");
-    }
-
-    async function connectAndLoad() {
-      const url = document.getElementById("sbUrl").value.trim();
-      const key = document.getElementById("sbKey").value.trim();
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-
-      localStorage.setItem("belen_sb_url", url);
-      if (key) localStorage.setItem("belen_sb_key", key);
-      localStorage.setItem("belen_org_id", orgId);
-
-      if (!url || !key) {
-        loadLocalBackup();
-        renderAll();
-        setStatus("Локал горим • Key оруулна уу", true);
-        showToast("Локал өгөгдөл ачааллагдлаа.");
-        return;
-      }
-
-      try {
-        sb = window.supabase.createClient(url, key);
-        isConnected = true;
-        await loadFromSupabase();
-      } catch (e) {
-        isConnected = false;
-        loadLocalBackup();
-        renderAll();
-        setStatus("Холболтын алдаа • Локал горим", true);
-      }
-    }
-
-    async function loadFromSupabase() {
-      const orgId = document.getElementById("orgId").value.trim() || "default-org";
-      loadLocalBackup();
-      if (!isConnected || !sb) {
-        renderAll();
-        return;
-      }
-
-      try {
-        const { data: orgData } = await sb.from("organizations").select("*").eq("id", orgId).maybeSingle();
-        if (orgData && Array.isArray(orgData.kpi_rules) && orgData.kpi_rules.length > 0) {
-          state.tiers = orgData.kpi_rules;
-        }
-
-        const { data: salesData, error: sErr } = await sb.from("sales_records").select("*").order("id", { ascending: false });
-        if (!sErr && Array.isArray(salesData)) {
-          state.kpiRecords = salesData.map((r) => ({
-            id: r.id,
-            month: r.report_month || r.month || "2026-12",
-            employee: r.employee_name || r.employee || "",
-            metric: r.metric_type || "sales",
-            target: Number(r.target_amount ?? r.target ?? 0),
-            actual: Number(r.actual_amount ?? r.actual ?? 0),
-            bonus: Number(r.bonus_amount ?? r.bonus ?? 0)
-          }));
-        }
-
-        const { data: cashData, error: cErr } = await sb.from("cash_transactions").select("*").order("id", { ascending: false });
-        if (!cErr && Array.isArray(cashData)) {
-          state.cashRows = cashData.map((r) => ({
-            id: r.id,
-            txDate: r.tx_date || "2026-12-14",
-            account: r.account_type || "cash",
-            txType: r.tx_type || "income",
-            desc: r.description || "",
-            amount: Number(r.amount || 0)
-          }));
-        }
-
-        saveLocalBackup();
-        renderAll();
-        setStatus("Supabase холбогдсон • Синк хийгдсэн", false);
-        showToast("Өгөгдөл Supabase сангаас шинэчлэгдлээ.");
-      } catch (e) {
-        renderAll();
-        setStatus("Түр локал горим", true);
-      }
-    }
-
-    async function addKpiRecord() {
-      syncRulesFromDom();
-      const month = document.getElementById("kpiMonth").value || "2026-12";
-      const employee = document.getElementById("kpiEmployee").value.trim();
-      const metric = document.getElementById("kpiMetric").value;
-      const target = Number(document.getElementById("kpiTarget").value || 0);
-      const actual = Number(document.getElementById("kpiActual").value || 0);
-
-      if (!employee) {
-        showToast("Ажилтны нэрийг оруулна уу.");
-        return;
-      }
-
-      const calc = calcTierBonus(metric, target, actual);
-      const item = {
-        id: Date.now(),
-        month,
-        employee,
-        metric,
-        target,
-        actual,
-        bonus: Math.round(calc.bonus)
-      };
-
-      state.kpiRecords.unshift(item);
-      saveLocalBackup();
-      renderKpi();
-
-      if (isConnected && sb) {
-        const orgId = document.getElementById("orgId").value.trim() || "default-org";
-        const { error } = await sb.from("sales_records").insert([{
-          org_id: orgId,
-          report_month: month,
-          employee_name: employee,
-          target_amount: target,
-          actual_amount: actual,
-          bonus_amount: item.bonus
-        }]);
-        if (error) showToast("Хүснэгтэд нэмэгдлээ (sales_records баганыг шалгана уу)");
-        else showToast("KPI бичлэг Supabase санд хадгалагдлаа.");
-      } else {
-        showToast("KPI бичлэг нэмэгдлээ.");
-      }
-    }
-
-    function deleteKpiRecord(idx) {
-      state.kpiRecords.splice(idx, 1);
-      saveLocalBackup();
-      renderKpi();
-      showToast("Мөр устгагдлаа.");
-    }
-
-    function renderKpi() {
-      const tbody = document.getElementById("kpiTableBody");
-      tbody.innerHTML = "";
-      let sumActual = 0;
-      let sumBonus = 0;
-      const metricLabel = { sales: "Борлуулалт", new_customers: "Шинэ хэрэглэгч", custom: "Нэмэлт KPI" };
-
-      state.kpiRecords.forEach((r, idx) => {
-        const ach = r.target > 0 ? ((r.actual / r.target) * 100).toFixed(1) : "0.0";
-        if (r.metric === "sales") sumActual += Number(r.actual || 0);
-        sumBonus += Number(r.bonus || 0);
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${r.month}</td>
-          <td><b>${r.employee}</b></td>
-          <td>${metricLabel[r.metric] || r.metric}</td>
-          <td>${Number(r.target).toLocaleString("mn-MN")}</td>
-          <td>${Number(r.actual).toLocaleString("mn-MN")}</td>
-          <td>${ach}%</td>
-          <td><b>${fmt(r.bonus)}</b></td>
-          <td><button class="btn-danger" onclick="deleteKpiRecord(${idx})">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("sumActual").textContent = fmt(sumActual);
-      document.getElementById("sumBonus").textContent = fmt(sumBonus);
-    }
-
-    function addPayrollRow() {
-      const emp = document.getElementById("payEmp").value.trim();
-      const base = Number(document.getElementById("payBase").value || 0);
-      const bonus = Number(document.getElementById("payBonus").value || 0);
-      const ndsRate = Number(document.getElementById("payNdsRate").value || 0) / 100;
-      const pitRate = Number(document.getElementById("payPitRate").value || 0) / 100;
-
-      if (!emp) {
-        showToast("Ажилтны нэр оруулна уу.");
-        return;
-      }
-
-      const gross = base + bonus;
-      const nds = Math.round(gross * ndsRate);
-      const pit = Math.round((gross - nds) * pitRate);
-      const net = gross - nds - pit;
-
-      state.payrollRows.unshift({ emp, gross, nds, pit, net });
-      saveLocalBackup();
-      renderPayroll();
-      showToast("Цалингийн тооцоолол нэмэгдлээ.");
-    }
-
-    function renderPayroll() {
-      const tbody = document.getElementById("payrollBody");
-      tbody.innerHTML = "";
-      state.payrollRows.forEach((r, idx) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><b>${r.emp}</b></td>
-          <td>${fmt(r.gross)}</td>
-          <td>${fmt(r.nds)}</td>
-          <td>${fmt(r.pit)}</td>
-          <td><b>${fmt(r.net)}</b></td>
-          <td><button class="btn-danger" onclick="state.payrollRows.splice(${idx},1);saveLocalBackup();renderPayroll();">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    async function addCashTx() {
-      const txDate = document.getElementById("txDate").value || "2026-12-14";
-      const account = document.getElementById("txAccount").value;
-      const txType = document.getElementById("txType").value;
-      const amount = Number(document.getElementById("txAmount").value || 0);
-      const desc = document.getElementById("txDesc").value.trim() || "Гүйлгээ";
-
-      state.cashRows.unshift({ txDate, account, txType, desc, amount });
-      saveLocalBackup();
-      renderCash();
-
-      if (isConnected && sb) {
-        const orgId = document.getElementById("orgId").value.trim() || "default-org";
-        await sb.from("cash_transactions").insert([{
-          org_id: orgId,
-          tx_date: txDate,
-          account_type: account,
-          tx_type: txType,
-          description: desc,
-          amount
-        }]);
-      }
-      showToast("Гүйлгээ бүртгэгдлээ.");
-    }
-
-    function renderCash() {
-      const tbody = document.getElementById("cashBody");
-      tbody.innerHTML = "";
-      let cashNet = 0;
-      let bankNet = 0;
-
-      state.cashRows.forEach((r, idx) => {
-        const signed = r.txType === "income" ? Number(r.amount) : -Number(r.amount);
-        if (r.account === "cash") cashNet += signed;
-        else bankNet += signed;
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${r.txDate}</td>
-          <td>${r.account === "cash" ? "Касс" : "Банк"}</td>
-          <td>${r.txType === "income" ? "Орлого" : "Зарлага"}</td>
-          <td>${r.desc}</td>
-          <td><b>${fmt(r.amount)}</b></td>
-          <td><button class="btn-danger" onclick="state.cashRows.splice(${idx},1);saveLocalBackup();renderCash();">Устгах</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("cashNet").textContent = fmt(cashNet);
-      document.getElementById("bankNet").textContent = fmt(bankNet);
-    }
-
-    function renderAll() {
-      renderRules();
-      runRulePreview();
-      renderKpi();
-      renderPayroll();
-      renderCash();
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const savedUrl = localStorage.getItem("belen_sb_url");
-      const savedKey = localStorage.getItem("belen_sb_key");
-      const savedOrg = localStorage.getItem("belen_org_id");
-      if (savedUrl) document.getElementById("sbUrl").value = savedUrl;
-      if (savedKey) document.getElementById("sbKey").value = savedKey;
-      if (savedOrg) document.getElementById("orgId").value = savedOrg;
-
-      loadLocalBackup();
-      renderAll();
-      if (savedUrl && savedKey) connectAndLoad();
-    });
-  </script>
-</body>
-</html>
+          <input id="sbUrl" type="
