@@ -72,4 +72,256 @@
       </div>
       <div id="connBox" class="hidden" style="margin-top:12px;">
         <div class="grid-3">
-          <div><label>Supabase Project
+          <div><label>Supabase Project URL</label><input id="sbUrl" type="text" value="https://nuqpdgcjxufwvajqfdsm.supabase.co" /></div>
+          <div><label>Supabase Key (anon / publishable)</label><input id="sbKey" type="password" placeholder="Publishable / anon key оруулна" /></div>
+          <div><label>Байгууллагын нэр / ID (org_id)</label><input id="orgId" type="text" value="default-org" /></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" onclick="connectAndLoad()">Холбож хадгалах</button>
+          <button type="button" class="btn-secondary" onclick="loadFromSupabase()">Сангаас татах</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" id="tabBtnSales" class="tab-btn active" onclick="switchTab('sales')">1. Борлуулалт, Тайлан &amp; Тулгалт</button>
+      <button type="button" id="tabBtnBranches" class="tab-btn" onclick="switchTab('branches')">2. Салбарын үнэлгээ</button>
+      <button type="button" id="tabBtnRules" class="tab-btn" onclick="switchTab('rules')">3. Урамшууллын журам</button>
+      <button type="button" id="tabBtnPayroll" class="tab-btn" onclick="switchTab('payroll')">4. Цалин, НДШ &amp; ХХОАТ</button>
+      <button type="button" id="tabBtnCash" class="tab-btn" onclick="switchTab('cash')">5. Касс / Банк</button>
+    </div>
+
+    <div id="tabSales">
+      <div class="card">
+        <h3>Хяналтын самбар &amp; Тайлангийн шүүлтүүр</h3>
+        <div class="grid-4">
+          <div><label>Тайлант сар</label><input id="filterMonth" type="month" value="2026-12" onchange="renderAll()" /></div>
+          <div><label>Салбар</label><select id="filterBranch" onchange="renderAll()"><option value="ALL">Бүх салбар</option></select></div>
+          <div><label>Ажилтан</label><select id="filterEmp" onchange="renderAll()"><option value="ALL">Бүх ажилтан</option></select></div>
+          <div><label>Төлбөрийн хэлбэр</label><select id="filterPayType" onchange="renderAll()"><option value="ALL">Бүгд</option><option value="cash">Бэлэн касс</option><option value="bank">Банкны данс</option><option value="credit">Зээл / Авлага</option></select></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="exportSalesCsv()">CSV тайлан татах</button>
+          <button type="button" class="btn-secondary" onclick="addSampleData()">Жишээ өгөгдөл нэмэх</button>
+        </div>
+        <div class="grid-4" style="margin-top:14px;">
+          <div class="stat-card"><div class="label">Нийт борлуулалт</div><div id="statTotalSales" class="val">0 ₮</div><div id="statTxCount" class="sub">0 гүйлгээ</div></div>
+          <div class="stat-card"><div class="label">Нийт урамшуулал</div><div id="statTotalBonus" class="val">0 ₮</div><div id="statMultNote" class="sub">Салбарын үржүүлэгч: Идэвхгүй</div></div>
+          <div class="stat-card"><div class="label">Бэлэн &amp; Дансны орлого</div><div id="statPaidSales" class="val">0 ₮</div><div id="statCreditSales" class="sub">Үлдэгдэл авлага: 0 ₮</div></div>
+          <div class="stat-card"><div class="label">Шинэ хэрэглэгч</div><div id="statNewCust" class="val">0</div><div class="sub">Шүүсэн гүйлгээнээс</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Шинэ борлуулалт бүртгэх</h3>
+        <div class="grid-4">
+          <div><label>Огноо</label><input id="sDate" type="date" value="2026-12-15" /></div>
+          <div><label>Салбар</label><input id="sBranch" type="text" value="Төв салбар" /></div>
+          <div><label>Баримт №</label><input id="sDocNo" type="text" placeholder="INV-001" /></div>
+          <div><label>Харилцагч</label><input id="sCustomer" type="text" placeholder="Жишээ: Номин ХХК" /></div>
+          <div><label>Бараа / Үйлчилгээ</label><input id="sItem" type="text" placeholder="Жишээ: Бэлэн хүснэгтийн багц" /></div>
+          <div><label>Хариуцсан ажилтан</label><input id="sEmployee" type="text" placeholder="Жишээ: Дорж" /></div>
+          <div><label>Дүн (₮)</label><input id="sAmount" type="number" value="2500000" /></div>
+          <div><label>Төлбөрийн хэлбэр</label><select id="sPayType"><option value="bank">Банкны данс</option><option value="cash">Бэлэн касс</option><option value="credit">Зээл / Авлага</option></select></div>
+          <div><label>Шинэ хэрэглэгч (тоо)</label><input id="sNewCust" type="number" value="1" /></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" onclick="addSaleTx()">+ Борлуулалт бүртгэх</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:13px;color:var(--text);">
+            <input id="sAutoCash" type="checkbox" checked style="width:auto;" /> Бэлэн/Банк бол Касс/Банкны орлогод шууд тусгах
+          </label>
+        </div>
+      </div>
+
+      <!-- Хэсэгчилсэн төлөлт ба Авлага хянах -->
+      <div class="card">
+        <h3>Авлага &amp; Хэсэгчилсэн төлөлт хянах</h3>
+        <p class="hint">Зээлийн борлуулалт дээр хэсэгчлэн орж ирсэн төлбөрийг оруулж хадгалахад үлдэгдэл авлага бодогдож, Касс/Банкны орлогод нэмэгдэнэ.</p>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Огноо</th>
+                <th>Баримт</th>
+                <th>Харилцагч</th>
+                <th>Нийт зээл</th>
+                <th>Төлсөн дүн</th>
+                <th>Үлдэгдэл авлага</th>
+                <th>Хэсэгчилсэн төлөлт (₮)</th>
+                <th>Үйлдэл</th>
+              </tr>
+            </thead>
+            <tbody id="receivablesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Ажилтны борлуулалт &amp; урамшууллын тайлан</h3>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div><label>Ажилтны сарын борлуулалтын төлөвлөгөө (₮)</label><input id="empMonthlyTarget" type="number" value="10000000" oninput="renderAll()" /></div>
+          <div><label>Ажилтны сарын шинэ хэрэглэгчийн төлөвлөгөө (тоо)</label><input id="empCustTarget" type="number" value="10" oninput="renderAll()" /></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table><thead><tr><th>Ажилтан</th><th>Салбар</th><th>Гүйлгээ</th><th>Борлуулалт</th><th>Биелэлт</th><th>Салбарын үнэлгээ</th><th>Урамшуулал</th><th></th></tr></thead><tbody id="empReportBody"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Борлуулалтын гүйлгээний бүртгэл</h3>
+        <div style="overflow-x:auto;">
+          <table><thead><tr><th>Огноо</th><th>Салбар</th><th>Баримт</th><th>Харилцагч</th><th>Ажилтан</th><th>Төлбөр</th><th>Дүн</th><th>Үйлдэл</th></tr></thead><tbody id="salesTxBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 1. Хуулга бөөнөөр оруулах & Автомат тааруулалт + 2. Зөрүүний шалтгаан ба тайлан -->
+      <div class="card">
+        <h3>Борлуулалт ↔ Дансны хуулга Тулгалт, Автомат тааруулалт &amp; Зөрүүний шалтгаан</h3>
+        <p class="hint">
+          Хуулгын гүйлгээнүүдийг мөр бүрээр оруулна (жишээ нь: <code>2026-12-05 | 6500000 | Номин төлбөр</code> эсвэл <code>2026-12-10, 4000000, Оргил</code>).
+        </p>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div>
+            <label>Хуулгын гүйлгээнүүдийг бөөнөөр хуулж тавих (Огноо | Дүн | Утга)</label>
+            <textarea id="stmtBulkInput" placeholder="2026-12-05 | 6500000 | Номин ХХК орлого&#10;2026-12-10 | 3980000 | Оргил шимтгэл хассан&#10;2026-12-14 | 1200000 | Баримт шивэгдээгүй орлого"></textarea>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" onclick="runAutoMatchStatement()">Хуулгыг задлах &amp; Автоматаар тааруулах</button>
+              <button type="button" class="btn-secondary" onclick="clearStatementRows()">Хуулгын мөр цэвэрлэх</button>
+            </div>
+          </div>
+          <div>
+            <label>Хуулгын гүйлгээний автомат таарцын дүн</label>
+            <div class="grid-2">
+              <div class="stat-card">
+                <div class="label">Бэлэн + Дансны борлуулалт</div>
+                <div id="recExpectedCashBank" class="val">0 ₮</div>
+                <div class="sub">Зээлээс бусад</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">Хуулгын нийт орлого</div>
+                <div id="recActualIncome" class="val">0 ₮</div>
+                <div id="recActualSub" class="sub">Хуулгын мөр / Касс</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">Тулгалтын зөрүү</div>
+                <div id="recDiff" class="val">0 ₮</div>
+                <div id="recDiffNote" class="sub">0 ₮ бол таарсан</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">Автомат таарсан борлуулалт</div>
+                <div id="recMatchedCount" class="val">0 / 0</div>
+                <div class="sub">Тулгагдсан гүйлгээ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div>
+            <label>Хайлт (Дүн / Баримт / Харилцагч / Утга)</label>
+            <input id="recSearchInput" type="text" placeholder="Жишээ: 6500000 эсвэл INV-101" oninput="renderReconciliation()" />
+          </div>
+          <div>
+            <label>Төлөв / Зөрүү шүүлтүүр</label>
+            <select id="recFilterMode" onchange="renderReconciliation()">
+              <option value="ALL">Бүх борлуулалт</option>
+              <option value="UNMATCHED">Зөвхөн тулгаагүй / зөрүүтэй</option>
+              <option value="CREDIT">Зөвхөн зээл / авлага</option>
+            </select>
+          </div>
+          <div>
+            <label>Шалгалтын дүгнэлт</label>
+            <div id="stmtDiffBox" style="padding:8px 10px;border-radius:8px;font-weight:700;background:#f1f5f9;">
+              Зөрүү шалгаж байна
+            </div>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Огноо</th>
+                <th>Баримт</th>
+                <th>Харилцагч</th>
+                <th>Төлбөр</th>
+                <th>Дүн</th>
+                <th>Төлөв</th>
+                <th>Зөрүүний шалтгаан</th>
+                <th>Үйлдэл</th>
+              </tr>
+            </thead>
+            <tbody id="reconcileBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Хуулга дээрх таараагүй / бүртгэгдээгүй орлогууд -->
+        <div style="margin-top:18px;">
+          <h3 style="margin-bottom:6px;">Хуулга дээрх гүйлгээнүүд (Автомат таарц)</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Огноо</th>
+                  <th>Хуулгын дүн</th>
+                  <th>Гүйлгээний утга</th>
+                  <th>Таарц</th>
+                  <th>Тайлбар</th>
+                </tr>
+              </thead>
+              <tbody id="stmtRowsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Зөрүүний шалтгааны нэгтгэл тайлан -->
+        <div style="margin-top:18px;">
+          <h3 style="margin-bottom:6px;">Зөрүүний шалтгааны нэгтгэл тайлан</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Зөрүүний шалтгаан</th>
+                  <th>Гүйлгээний тоо</th>
+                  <th>Нийт дүн (₮)</th>
+                </tr>
+              </thead>
+              <tbody id="reasonSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabBranches" class="hidden">
+      <div class="card">
+        <h3>Салбар нэгжийн төлөвлөгөө &amp; биелэлтийн үнэлгээ</h3>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div><label>Салбарын биелэлтээр урамшуулал үржүүлэх үү?</label><select id="useBranchMultiplier" onchange="saveBranchSettings();renderAll();"><option value="NO">Үгүй (Зөвхөн салбарын тайлан)</option><option value="YES">Тийм (Коэффициентээр үржүүлнэ)</option></select></div>
+          <div><label>Салбар 100%+ коэффициент</label><input id="multHigh" type="number" step="0.05" value="1.0" oninput="saveBranchSettings();renderAll();" /></div>
+          <div><label>80–99.9% / 80%-аас доош</label><div style="display:flex;gap:6px;"><input id="multMid" type="number" step="0.05" value="0.8" oninput="saveBranchSettings();renderAll();" /><input id="multLow" type="number" step="0.05" value="0.5" oninput="saveBranchSettings();renderAll();" /></div></div>
+        </div>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div><label>Шинэ салбарын нэр</label><input id="newBranchName" type="text" placeholder="Жишээ: Салбар 3" /></div>
+          <div><label>Сарын төлөвлөгөө (₮)</label><input id="newBranchTarget" type="number" value="20000000" /></div>
+          <div style="display:flex;align-items:flex-end;"><button type="button" class="btn-primary" style="width:100%;" onclick="addOrUpdateBranchTarget()">+ Салбар нэмэх / Хадгалах</button></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table><thead><tr><th>Салбар</th><th>Төлөвлөгөө</th><th>Бодит борлуулалт</th><th>Биелэлт</th><th>Үнэлгээ</th><th></th></tr></thead><tbody id="branchReportBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabRules" class="hidden">
+      <div class="card">
+        <h3>Урамшууллын шатлалт журам</h3>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button type="button" class="btn-secondary" onclick="applyPreset('simple')">Энгийн: 5%</button>
+          <button type="button" class="btn-secondary" onclick="applyPreset('tiered')">Шатлалт: 80%→5%, 100%+→7%</button>
+          <button type="button" class="btn-secondary" onclick="applyPreset('mixed')">Холимог</button>
+          <button type="button" class="btn-primary" onclick="addTierRow()">+ Дүрэм нэмэх</button>
+          <button type="button" class="btn-secondary" onclick="saveRules()">Журам хадгалах</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table><thead><tr><th>Үзүүлэлт</th><th>Доод %</th><th>Дээд %</th><th>Шагнал арга</th><th>Утга</th><th>Тайлбар</th><th></th></tr></thead>
