@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="mn">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8" /> 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Бэлэн Хүснэгт • Борлуулалт, Тулгалт, Авлага, Урамшуулал, Цалин & Касс</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1461,8 +1461,9 @@
       `;
       empBody.appendChild(tr);
     });
-    const btnHtml = `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
+      
         const tr = document.createElement("tr");
+      
         tr.innerHTML = `
           <td><b>${e.employee}</b></td>
           <td>${e.branch}</td>
