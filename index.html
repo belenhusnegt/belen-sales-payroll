@@ -47,9 +47,9 @@
     header p { margin: 3px 0 0; color: #cbd5e1; font-size: 13px; }
 
     .container {
-      max-width: 1420px;
+      max-width: 1440px;
       margin: 20px auto;
-      padding: 0 16px 44px;
+      padding: 0 16px 48px;
     }
 
     .tabs {
@@ -137,8 +137,13 @@
       cursor: pointer;
     }
 
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warn { background: #d97706; color: #fff; }
@@ -226,6 +231,16 @@
       border-bottom: 1px dashed #e2e8f0;
     }
     .breakdown-item:last-child { border-bottom: none; }
+
+    .alert-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
 
     .toast {
       position: fixed;
@@ -383,7 +398,7 @@
       </div>
 
       <div class="card">
-        <h2>Авлага & Хэсэгчилсэн төлөлт хянах</h2>
+        <h2>Авлага & Олон удаагийн хэсэгчилсэн төлөлт</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -396,7 +411,7 @@
                 <th class="right">Нийт дүн</th>
                 <th class="right">Төлсөн</th>
                 <th class="right">Үлдэгдэл</th>
-                <th>Төлөв</th>
+                <th>Төлөлтийн түүх</th>
                 <th>Төлөлт оруулах</th>
               </tr>
             </thead>
@@ -450,13 +465,14 @@
             </div>
           </div>
           <div>
-            <label>Тайлбар</label>
+            <label>Тайлбар & Шимтгэлийн бүртгэл</label>
             <div class="muted">
-              ±босго хүртэлх зөрүүг автоматаар <b>Шилжүүлгийн шимтгэл</b> гэж танина. Таарсан мөр бүрт яг аль баримттай холбогдсон нь харагдана.
+              ±босго хүртэлх зөрүүг <b>Шилжүүлгийн шимтгэл</b> гэж танина. Шимтгэлийн нийт зөрүүг Касс/Банкинд зарлагаар бүртгэж болно.
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
-              <button class="btn-primary" onclick="runAutoMatchStatement()">Хуулгыг задлах & Автоматаар тааруулах</button>
-              <button class="btn-light" onclick="clearStatementLines()">Хуулгын мөр цэвэрлэх</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+              <button class="btn-primary" onclick="runAutoMatchStatement()">Хуулгыг задлах & Тааруулах</button>
+              <button class="btn-warn" id="btnRecordFeeExp" onclick="recordFeeVarianceAsExpense()">Шимтгэлийн зөрүүг зарлага болгох</button>
+              <button class="btn-light" onclick="clearStatementLines()">Цэвэрлэх</button>
             </div>
           </div>
         </div>
@@ -465,7 +481,7 @@
           <div class="kpi">
             <div class="title">Хуулгын нийт орлого</div>
             <div class="val" id="recStmtTotal">0 ₮</div>
-            <div class="sub">Бүртгэлтэй хуулгын мөрүүд</div>
+            <div class="sub">Шүүсэн хугацааны орлого</div>
           </div>
           <div class="kpi">
             <div class="title">Тулгалтын нийт зөрүү</div>
@@ -475,7 +491,7 @@
           <div class="kpi">
             <div class="title">Автомат таарсан гүйлгээ</div>
             <div class="val" id="recAutoCount">0 / 0</div>
-            <div class="sub">Тулгагдсан борлуулалт & төлөлт</div>
+            <div class="sub">Тулгагдсан гүйлгээ</div>
           </div>
           <div class="kpi">
             <div class="title">Зөрүүний дэлгэрэнгүй задаргаа</div>
@@ -498,10 +514,18 @@
       </div>
 
       <div class="card">
-        <h2>Борлуулалт ба Авлагын төлөлтийн тулгалт</h2>
-        <div class="grid-3" style="margin-bottom:12px;">
+        <h2>Борлуулалт ба Төлөлтийн тулгалт (Сар / Огнооны шүүлтүүртэй)</h2>
+        <div class="grid-4" style="margin-bottom:12px;">
           <div>
-            <label>Хайлт (Дүн / Баримт / Харилцагч / Бүтээгдэхүүн)</label>
+            <label>Тулгалтын сар шүүлтүүр</label>
+            <input type="month" id="recMonthFilter" onchange="renderReconcile()" />
+          </div>
+          <div>
+            <label>Энэ огнооноос хойших гүйлгээ</label>
+            <input type="date" id="recFromDate" onchange="renderReconcile()" />
+          </div>
+          <div>
+            <label>Хайлт (Дүн / Баримт / Харилцагч)</label>
             <input type="text" id="recSearch" oninput="renderReconcile()" placeholder="Жишээ: 6500000 эсвэл INV-101" />
           </div>
           <div>
@@ -511,10 +535,6 @@
               <option value="MATCHED">Тулгагдсан</option>
               <option value="UNMATCHED">Тулгаагүй</option>
             </select>
-          </div>
-          <div class="kpi" style="padding:10px 14px;">
-            <div class="title">Шалгалтын дүгнэлт</div>
-            <div id="recCheckBadge" class="badge b-warn" style="margin-top:6px;">Шалгагдаж байна</div>
           </div>
         </div>
 
@@ -561,11 +581,18 @@
     <!-- 3. KPI & BRANCH BONUS -->
     <div id="tab-kpi" class="tab-panel">
       <div class="card">
-        <h2>Салбарын төлөвлөгөө, биелэлт & үржүүлэгчийн тохиргоо</h2>
-        <label style="display:inline-flex; align-items:center; gap:8px; margin-bottom:12px; cursor:pointer; color:var(--text);">
-          <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
-          Салбарын төлөвлөгөөний биелэлтээр ажилтны бонусыг үржүүлэх
-        </label>
+        <h2>Салбарын төлөвлөгөө, биелэлт & Бонусын бодолтын нөхцөл</h2>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+            <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
+            Салбарын төлөвлөгөөний биелэлтээр ажилтны бонусыг үржүүлэх
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+            <input type="checkbox" id="bonusOnlyReconciled" onchange="saveKpiSettings()" style="width:auto;" />
+            Зөвхөн тулгагдсан борлуулалтаар урамшуулал бодох
+          </label>
+        </div>
+
         <div class="grid-3" style="margin-bottom:14px;">
           <div>
             <label>Салбар 100%+ биелбэл үржүүлэгч</label>
@@ -690,9 +717,6 @@
     <div id="tab-products" class="tab-panel">
       <div class="card">
         <h2>Бүтээгдэхүүн × Салбарын матриц тайлан</h2>
-        <div class="muted" style="margin-bottom:12px;">
-          Бүтээгдэхүүн бүр салбар тус бүрт хэдэн төгрөгөөр зарагдсан болон нийт борлуулалтад эзлэх хувийг харуулна.
-        </div>
         <div style="overflow-x:auto;">
           <table>
             <thead id="productMatrixHead"></thead>
@@ -702,10 +726,8 @@
       </div>
 
       <div class="card">
-        <h2>Харилцагчийн нэгдсэн тооцоо (Дэлгүүр, Заал, Гэрээт цэг)</h2>
-        <div class="muted" style="margin-bottom:12px;">
-          Харилцагч тус бүрээр нийт авсан барааны дүн, төлсөн мөнгө болон үлдэгдэл авлагыг нэгтгэж харуулна.
-        </div>
+        <h2>Харилцагчийн нэгдсэн тооцоо & Өндөр авлагын анхааруулга</h2>
+        <div id="highReceivableAlert" class="alert-banner" style="display:none;"></div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -716,6 +738,7 @@
                 <th class="right">Нийт борлуулалт (₮)</th>
                 <th class="right">Төлсөн дүн (₮)</th>
                 <th class="right">Үлдэгдэл авлага (₮)</th>
+                <th class="right">Авлагын эзлэх хувь</th>
                 <th>Төлөв</th>
               </tr>
             </thead>
@@ -728,7 +751,14 @@
     <!-- 5. PAYROLL & TEAM -->
     <div id="tab-payroll" class="tab-panel">
       <div class="card">
-        <h2>Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ 11.5% - ХХОАТ 10%)</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0;">Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ 11.5% - ХХОАТ 10%)</h2>
+          <div class="row-actions">
+            <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
+            <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах & Түгжих</button>
+            <button class="btn-light btn-sm" id="btnUnlockPayroll" onclick="unlockCurrentPayrollMonth()" style="display:none;">Түгжээ тайлах</button>
+          </div>
+        </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -875,7 +905,7 @@
     let dbConnected = false;
     let cloudSaveTimer = null;
 
-    const STORAGE_KEY = "belen_sales_payroll_v3";
+    const STORAGE_KEY = "belen_sales_payroll_v4";
     const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
     const defaultEmployees = [
       { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
@@ -895,6 +925,7 @@
       },
       kpiSettings: {
         branchMultEnabled: false,
+        bonusOnlyReconciled: false,
         multHigh: 1.2,
         multMid: 1.0,
         multLow: 0.8
@@ -904,6 +935,8 @@
         { id: "t2", metric: "new_cust", minPct: 100, type: "per_unit", value: 50000 }
       ],
       bonusSyncedMap: {},
+      payrollLockedMonths: {},
+      feeExpenseRecordedKey: "",
       stmtFeeTol: 5000,
       updatedAt: 0
     };
@@ -939,7 +972,8 @@
             ...parsed,
             kpiSettings: { ...state.kpiSettings, ...(parsed.kpiSettings || {}) },
             branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
-            bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) }
+            bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
+            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) }
           };
         }
       } catch (e) {
@@ -982,7 +1016,8 @@
             ...data.payload,
             kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
             branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
-            bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) }
+            bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
+            payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) }
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           populateSelects();
@@ -1030,7 +1065,8 @@
               ...data.payload,
               kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
               branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
-              bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) }
+              bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
+              payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) }
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             populateSelects();
@@ -1137,6 +1173,8 @@
       }
 
       const paid = payType === "Зээл" ? 0 : amount;
+      const paymentLogs = paid > 0 ? [{ date, amount: paid, note: "Анхны төлөлт" }] : [];
+
       const tx = {
         id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         date,
@@ -1147,6 +1185,7 @@
         empId,
         amount,
         paid,
+        paymentLogs,
         payType,
         newCust,
         reconciled: false,
@@ -1192,11 +1231,14 @@
       if (val <= 0) return;
 
       const payAmt = Math.min(rem, val);
+      const today = new Date().toISOString().slice(0, 10);
       tx.paid = (tx.paid || 0) + payAmt;
+      tx.paymentLogs = Array.isArray(tx.paymentLogs) ? tx.paymentLogs : [];
+      tx.paymentLogs.push({ date: today, amount: payAmt, note: "Хэсэгчилсэн төлөлт" });
 
       const cTx = {
         id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        date: new Date().toISOString().slice(0, 10),
+        date: today,
         type: "Орлого",
         account: "Банк",
         amount: payAmt,
@@ -1222,10 +1264,10 @@
     function addDemoData() {
       const m = document.getElementById("fltMonth").value || "2026-12";
       const demoSales = [
-        { id: "demo_s1", date: `${m}-05`, branch: "Төв салбар", doc: "INV-101", customer: "Номин ХХК", product: "Whey Protein 2kg", empId: "emp1", amount: 6500000, paid: 6500000, payType: "Банк", newCust: 2, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
-        { id: "demo_s2", date: `${m}-10`, branch: "Салбар 2", doc: "INV-102", customer: "Оргил заал", product: "Creatine Monohydrate 500g", empId: "emp2", amount: 4000000, paid: 4000000, payType: "Банк", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
-        { id: "demo_s3", date: `${m}-12`, branch: "Салбар 3", doc: "INV-103", customer: "Мөнх фитнес", product: "BCAA 400g", empId: "emp3", amount: 5000000, paid: 2000000, payType: "Зээл", newCust: 1, reconciled: false, reconReason: "Хэсэгчилсэн төлөлт", matchedFee: 0, isDemo: true },
-        { id: "demo_s4", date: `${m}-14`, branch: "Төв салбар", doc: "INV-104", customer: "Эрүүл цэг", product: "Whey Protein 2kg", empId: "emp1", amount: 3000000, paid: 3000000, payType: "Бэлэн", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true }
+        { id: "demo_s1", date: `${m}-05`, branch: "Төв салбар", doc: "INV-101", customer: "Номин ХХК", product: "Whey Protein 2kg", empId: "emp1", amount: 6500000, paid: 6500000, paymentLogs: [{ date: `${m}-05`, amount: 6500000, note: "Бүрэн төлөлт" }], payType: "Банк", newCust: 2, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
+        { id: "demo_s2", date: `${m}-10`, branch: "Салбар 2", doc: "INV-102", customer: "Оргил заал", product: "Creatine Monohydrate 500g", empId: "emp2", amount: 4000000, paid: 4000000, paymentLogs: [{ date: `${m}-10`, amount: 4000000, note: "Шилжүүлэг" }], payType: "Банк", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
+        { id: "demo_s3", date: `${m}-12`, branch: "Салбар 3", doc: "INV-103", customer: "Мөнх фитнес", product: "BCAA 400g", empId: "emp3", amount: 5000000, paid: 2000000, paymentLogs: [{ date: `${m}-13`, amount: 2000000, note: "1-р хэсэгчилсэн төлөлт" }], payType: "Зээл", newCust: 1, reconciled: false, reconReason: "Хэсэгчилсэн төлөлт", matchedFee: 0, isDemo: true },
+        { id: "demo_s4", date: `${m}-14`, branch: "Төв салбар", doc: "INV-104", customer: "Эрүүл цэг", product: "Whey Protein 2kg", empId: "emp1", amount: 3000000, paid: 3000000, paymentLogs: [{ date: `${m}-14`, amount: 3000000, note: "Бэлэн" }], payType: "Бэлэн", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true }
       ];
 
       const existingIds = new Set(state.salesTx.map(s => s.id));
@@ -1240,6 +1282,7 @@
         { id: "demo_st4", date: `${m}-14`, amount: 3000000, fee: 0, desc: "Эрүүл цэг бэлэн тушаалт", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true },
         { id: "demo_st5", date: `${m}-15`, amount: 850000, fee: 0, desc: "Баримтгүй дансны орлого", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true }
       ];
+      state.feeExpenseRecordedKey = "";
       document.getElementById("stmtBulkInput").value = state.statementLines
         .map(l => `${l.date} | ${l.amount} | ${l.fee} | ${l.desc}`)
         .join("\n");
@@ -1381,6 +1424,39 @@
       showToast(`${state.statementLines.length} хуулгын мөр шалгаж, ${matchedCount} гүйлгээг автоматаар таарууллаа.`);
     }
 
+    function recordFeeVarianceAsExpense() {
+      const feeTotal = state.salesTx
+        .filter(s => s.reconciled)
+        .reduce((a, s) => a + (Number(s.matchedFee) || 0), 0);
+
+      if (feeTotal <= 0) {
+        showToast("Бүртгэх шимтгэлийн зөрүү алга.");
+        return;
+      }
+
+      const key = `${document.getElementById("recMonthFilter").value || "all"}_${feeTotal}`;
+      if (state.feeExpenseRecordedKey === key) {
+        showToast("Энэ шимтгэлийн зөрүү өмнө нь зарлагад бүртгэгдсэн байна.");
+        return;
+      }
+
+      const cTx = {
+        id: "c_fee_" + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: "Зарлага",
+        account: "Банк",
+        amount: feeTotal,
+        desc: `Банкны шилжүүлгийн шимтгэлийн зөрүү`,
+        isDemo: false
+      };
+      state.cashTx.unshift(cTx);
+      state.feeExpenseRecordedKey = key;
+      syncCashToDb(cTx);
+      saveState();
+      renderAll();
+      showToast(`${fmtMoney(feeTotal)} шимтгэлийн зөрүү зарлагад бүртгэгдлээ.`);
+    }
+
     function toggleReconcileSale(saleId) {
       const s = state.salesTx.find(x => x.id === saleId);
       if (!s) return;
@@ -1433,7 +1509,7 @@
       const target = Number(state.branchTargets[branchName]) || 0;
       if (target <= 0) return { mult: 1, pct: 0, active: true };
       const actual = state.salesTx
-        .filter(s => s.branch === branchName)
+        .filter(s => s.branch === branchName && (!state.kpiSettings.bonusOnlyReconciled || s.reconciled))
         .reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
       const pct = (actual / target) * 100;
       let mult = Number(state.kpiSettings.multLow) || 0.8;
@@ -1471,8 +1547,15 @@
 
     function computeEmployeeBonuses() {
       const m = document.getElementById("fltMonth").value;
+      const onlyRec = Boolean(state.kpiSettings.bonusOnlyReconciled);
+
       return state.employees.map(emp => {
-        const empSalesList = state.salesTx.filter(s => s.empId === emp.id && (!m || (s.date && s.date.startsWith(m))));
+        const empSalesList = state.salesTx.filter(s => {
+          if (s.empId !== emp.id) return false;
+          if (m && s.date && !s.date.startsWith(m)) return false;
+          if (onlyRec && !s.reconciled) return false;
+          return true;
+        });
         const actualSales = empSalesList.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
         const actualCust = empSalesList.reduce((acc, s) => acc + (Number(s.newCust) || 0), 0);
 
@@ -1501,14 +1584,59 @@
 
     function syncBonusToPayroll(empId, amount) {
       const m = document.getElementById("fltMonth").value || "2026-12";
+      if (state.payrollLockedMonths[m]) {
+        showToast(`${m} сарын цалин түгжигдсэн байна.`);
+        return;
+      }
       state.bonusSyncedMap[`${m}_${empId}`] = amount;
       saveState();
       renderAll();
       showToast("Урамшуулал цалингийн тооцоонд татагдлаа.");
     }
 
+    function lockCurrentPayrollMonth() {
+      const m = document.getElementById("fltMonth").value || "2026-12";
+      const stats = computeEmployeeBonuses();
+      const snapshot = {};
+      stats.forEach(st => {
+        const base = Number(st.emp.baseSalary) || 0;
+        const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
+        const bonus = synced !== undefined ? synced : st.finalBonus;
+        const gross = base + bonus;
+        const ndsh = Math.round(gross * 0.115);
+        const hhoat = Math.round((gross - ndsh) * 0.10);
+        const net = gross - ndsh - hhoat;
+        snapshot[st.emp.id] = {
+          name: st.emp.name,
+          branch: st.emp.branch,
+          base,
+          bonus,
+          gross,
+          ndsh,
+          hhoat,
+          net
+        };
+      });
+      state.payrollLockedMonths[m] = {
+        lockedAt: new Date().toISOString(),
+        rows: snapshot
+      };
+      saveState();
+      renderAll();
+      showToast(`${m} сарын цалингийн багц батлагдаж түгжигдлээ.`);
+    }
+
+    function unlockCurrentPayrollMonth() {
+      const m = document.getElementById("fltMonth").value || "2026-12";
+      delete state.payrollLockedMonths[m];
+      saveState();
+      renderAll();
+      showToast(`${m} сарын цалингийн түгжээ тайлагдлаа.`);
+    }
+
     function saveKpiSettings() {
       state.kpiSettings.branchMultEnabled = document.getElementById("branchMultEnabled").checked;
+      state.kpiSettings.bonusOnlyReconciled = document.getElementById("bonusOnlyReconciled").checked;
       state.kpiSettings.multHigh = Number(document.getElementById("multHigh").value) || 1.2;
       state.kpiSettings.multMid = Number(document.getElementById("multMid").value) || 1.0;
       state.kpiSettings.multLow = Number(document.getElementById("multLow").value) || 0.8;
@@ -1648,9 +1776,9 @@
       document.getElementById("kpiSalesTotal").textContent = fmtMoney(totalSales);
       document.getElementById("kpiSalesCount").textContent = `${filtered.length} гүйлгээ`;
       document.getElementById("kpiBonusTotal").textContent = fmtMoney(totalBonus);
-      document.getElementById("kpiMultInfo").textContent = state.kpiSettings.branchMultEnabled
-        ? "Салбарын үржүүлэгч: Идэвхтэй"
-        : "Салбарын үржүүлэгч: Идэвхгүй";
+      const multTxt = state.kpiSettings.branchMultEnabled ? "Үржүүлэгч: Идэвхтэй" : "Үржүүлэгч: Идэвхгүй";
+      const recTxt = state.kpiSettings.bonusOnlyReconciled ? " • Тулгагдсан борлуулалт" : "";
+      document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
       document.getElementById("kpiCashBankTotal").textContent = fmtMoney(netCash);
       document.getElementById("kpiReceivableSub").textContent = `Үлдэгдэл авлага: ${fmtMoney(totalReceivable)}`;
       document.getElementById("kpiNewCustTotal").textContent = String(totalNewCust);
@@ -1667,6 +1795,11 @@
             const paid = Number(s.paid) || 0;
             const rem = Math.max(0, (Number(s.amount) || 0) - paid);
             const inputId = "pay_inp_" + s.id;
+            const logs = Array.isArray(s.paymentLogs) ? s.paymentLogs : [];
+            const logHtml = logs.length === 0
+              ? `<span class="muted">Төлөлт ороогүй</span>`
+              : logs.map(l => `<div class="muted">${l.date}: <b>${fmtMoney(l.amount)}</b></div>`).join("");
+
             return `
               <tr>
                 <td>${s.date}</td>
@@ -1677,14 +1810,14 @@
                 <td class="right">${fmtMoney(s.amount)}</td>
                 <td class="right">${fmtMoney(paid)}</td>
                 <td class="right"><b>${fmtMoney(rem)}</b></td>
-                <td>${rem === 0 ? `<span class="badge b-ok">Төлөгдсөн</span>` : `<span class="badge b-warn">Үлдэгдэлтэй</span>`}</td>
+                <td>${logHtml}</td>
                 <td>
                   ${rem > 0 ? `
                     <div class="row-actions">
                       <input type="number" id="${inputId}" value="${rem}" style="width:110px; padding:5px 7px;" />
                       <button class="btn-success btn-sm" onclick="payReceivable('${s.id}', '${inputId}')">Төлөх</button>
                     </div>
-                  ` : `<span class="muted">Хаагдсан</span>`}
+                  ` : `<span class="badge b-ok">Хаагдсан</span>`}
                 </td>
               </tr>
             `;
@@ -1711,9 +1844,32 @@
           }).join("");
     }
 
+    function getReconcileFilteredSales() {
+      const m = document.getElementById("recMonthFilter").value;
+      const fromDate = document.getElementById("recFromDate").value;
+      const q = (document.getElementById("recSearch").value || "").trim().toLowerCase();
+      const flt = document.getElementById("recFilter").value;
+
+      return state.salesTx.filter(s => {
+        if (m && s.date && !s.date.startsWith(m)) return false;
+        if (fromDate && s.date && s.date < fromDate) return false;
+        if (flt === "MATCHED" && !s.reconciled) return false;
+        if (flt === "UNMATCHED" && s.reconciled) return false;
+        if (q) {
+          const hay = `${s.amount} ${s.paid} ${s.doc} ${s.customer} ${s.product || ""} ${s.reconReason || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
     function renderReconcile() {
-      const stmtTotal = state.statementLines.reduce((a, l) => a + (Number(l.amount) || 0), 0);
-      const reconcilableRows = state.salesTx.filter(s => getReconcilableExpectedAmount(s) > 0);
+      const m = document.getElementById("recMonthFilter").value;
+      const visibleStmt = state.statementLines.filter(l => !m || !l.date || l.date.startsWith(m));
+      const stmtTotal = visibleStmt.reduce((a, l) => a + (Number(l.amount) || 0), 0);
+
+      const scopedSales = state.salesTx.filter(s => !m || !s.date || s.date.startsWith(m));
+      const reconcilableRows = scopedSales.filter(s => getReconcilableExpectedAmount(s) > 0);
 
       const unmatchedSalesAmt = reconcilableRows
         .filter(s => !s.reconciled)
@@ -1743,28 +1899,11 @@
       document.getElementById("brUnmatchedStmt").textContent = fmtMoney(unmatchedStmtAmt);
       document.getElementById("brFeeDiff").textContent = fmtMoney(feeDiffAmt);
 
-      const checkBadge = document.getElementById("recCheckBadge");
-      if (totalDiff === 0 && totalSalesCount > 0) {
-        checkBadge.textContent = "Бүрэн таарсан (Зөрүүгүй)";
-        checkBadge.className = "badge b-ok";
-      } else {
-        checkBadge.textContent = `Зөрүү: ${fmtMoney(totalDiff)}`;
-        checkBadge.className = "badge b-bad";
-      }
+      const feeBtn = document.getElementById("btnRecordFeeExp");
+      const recKey = `${m || "all"}_${feeDiffAmt}`;
+      feeBtn.disabled = feeDiffAmt <= 0 || state.feeExpenseRecordedKey === recKey;
 
-      const q = (document.getElementById("recSearch").value || "").trim().toLowerCase();
-      const flt = document.getElementById("recFilter").value;
-
-      const list = state.salesTx.filter(s => {
-        if (flt === "MATCHED" && !s.reconciled) return false;
-        if (flt === "UNMATCHED" && s.reconciled) return false;
-        if (q) {
-          const hay = `${s.amount} ${s.paid} ${s.doc} ${s.customer} ${s.product || ""} ${s.reconReason || ""}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
+      const list = getReconcileFilteredSales();
       document.getElementById("recSalesBody").innerHTML = list.length === 0
         ? `<tr><td colspan="8" class="muted">Харагдах бичлэг алга.</td></tr>`
         : list.map(s => {
@@ -1796,9 +1935,9 @@
             `;
           }).join("");
 
-      document.getElementById("recStmtBody").innerHTML = state.statementLines.length === 0
-        ? `<tr><td colspan="7" class="muted">Хуулгын мөр оруулаагүй байна.</td></tr>`
-        : state.statementLines.map(st => {
+      document.getElementById("recStmtBody").innerHTML = visibleStmt.length === 0
+        ? `<tr><td colspan="7" class="muted">Хуулгын мөр оруулаагүй эсвэл шүүлтүүрт таарахгүй байна.</td></tr>`
+        : visibleStmt.map(st => {
             const stBadge = st.status === "MATCHED"
               ? `<span class="badge b-ok">Таарсан</span>`
               : st.status === "FEE_MATCHED"
@@ -1825,6 +1964,7 @@
 
     function renderKpi() {
       document.getElementById("branchMultEnabled").checked = Boolean(state.kpiSettings.branchMultEnabled);
+      document.getElementById("bonusOnlyReconciled").checked = Boolean(state.kpiSettings.bonusOnlyReconciled);
       document.getElementById("multHigh").value = state.kpiSettings.multHigh;
       document.getElementById("multMid").value = state.kpiSettings.multMid;
       document.getElementById("multLow").value = state.kpiSettings.multLow;
@@ -1832,7 +1972,9 @@
       const branches = [...new Set([...defaultBranches, ...Object.keys(state.branchTargets || {})])];
       document.getElementById("branchPerfBody").innerHTML = branches.map(br => {
         const target = Number(state.branchTargets[br]) || 0;
-        const actual = state.salesTx.filter(s => s.branch === br).reduce((a, s) => a + (Number(s.amount) || 0), 0);
+        const actual = state.salesTx
+          .filter(s => s.branch === br && (!state.kpiSettings.bonusOnlyReconciled || s.reconciled))
+          .reduce((a, s) => a + (Number(s.amount) || 0), 0);
         const pct = target > 0 ? (actual / target) * 100 : 0;
         const info = getBranchMultiplier(br);
         const widthPct = Math.min(100, Math.max(0, pct));
@@ -1965,11 +2107,33 @@
         item.paid += Number(s.paid) || 0;
       });
 
-      const cRows = [...cMap.values()].sort((a, b) => b.amount - a.amount);
+      const cRows = [...cMap.values()]
+        .map(c => ({ ...c, rem: Math.max(0, c.amount - c.paid) }))
+        .sort((a, b) => b.rem - a.rem || b.amount - a.amount);
+
+      const totalRecAmt = cRows.reduce((a, c) => a + c.rem, 0);
+      const highRecList = cRows.filter(c => c.rem >= 2000000);
+      const alertBox = document.getElementById("highReceivableAlert");
+
+      if (highRecList.length > 0) {
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `<b>Өндөр авлагын анхааруулга (2,000,000 ₮+):</b> ` +
+          highRecList.map(c => `${c.name} (${fmtMoney(c.rem)})`).join(" • ");
+      } else {
+        alertBox.style.display = "none";
+      }
+
       document.getElementById("customerReportBody").innerHTML = cRows.length === 0
-        ? `<tr><td colspan="7" class="muted">Харилцагчийн гүйлгээ алга.</td></tr>`
+        ? `<tr><td colspan="8" class="muted">Харилцагчийн гүйлгээ алга.</td></tr>`
         : cRows.map(c => {
-            const rem = Math.max(0, c.amount - c.paid);
+            const recShare = totalRecAmt > 0 ? (c.rem / totalRecAmt) * 100 : 0;
+            const isHigh = c.rem >= 2000000;
+            const statusBadge = c.rem === 0
+              ? `<span class="badge b-ok">Тооцоо нийлсэн</span>`
+              : isHigh
+              ? `<span class="badge b-bad">Өндөр авлага</span>`
+              : `<span class="badge b-warn">Авлагатай</span>`;
+
             return `
               <tr>
                 <td><b>${c.name}</b></td>
@@ -1977,8 +2141,9 @@
                 <td class="right">${c.count}</td>
                 <td class="right"><b>${fmtMoney(c.amount)}</b></td>
                 <td class="right">${fmtMoney(c.paid)}</td>
-                <td class="right"><b>${fmtMoney(rem)}</b></td>
-                <td>${rem === 0 ? `<span class="badge b-ok">Тооцоо нийлсэн</span>` : `<span class="badge b-warn">Авлагатай</span>`}</td>
+                <td class="right"><b>${fmtMoney(c.rem)}</b></td>
+                <td class="right">${recShare.toFixed(1)}%</td>
+                <td>${statusBadge}</td>
               </tr>
             `;
           }).join("");
@@ -1986,16 +2151,41 @@
 
     function renderPayroll() {
       const m = document.getElementById("fltMonth").value || "2026-12";
-      const stats = computeEmployeeBonuses();
+      const lockedObj = state.payrollLockedMonths[m];
+      const isLocked = Boolean(lockedObj);
 
+      const lockBadge = document.getElementById("payrollLockBadge");
+      const lockBtn = document.getElementById("btnLockPayroll");
+      const unlockBtn = document.getElementById("btnUnlockPayroll");
+
+      if (isLocked) {
+        lockBadge.textContent = `${m} сар: Баталгаажсан / Түгжигдсэн`;
+        lockBadge.className = "badge b-ok";
+        lockBtn.style.display = "none";
+        unlockBtn.style.display = "inline-block";
+      } else {
+        lockBadge.textContent = `${m} сар: Ноорог төлөв`;
+        lockBadge.className = "badge b-warn";
+        lockBtn.style.display = "inline-block";
+        unlockBtn.style.display = "none";
+      }
+
+      const stats = computeEmployeeBonuses();
       document.getElementById("payrollBody").innerHTML = stats.map(st => {
-        const base = Number(st.emp.baseSalary) || 0;
-        const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
-        const bonus = synced !== undefined ? synced : st.finalBonus;
-        const gross = base + bonus;
-        const ndsh = Math.round(gross * 0.115);
-        const hhoat = Math.round((gross - ndsh) * 0.10);
-        const net = gross - ndsh - hhoat;
+        const lockedRow = isLocked && lockedObj.rows && lockedObj.rows[st.emp.id];
+        let base, bonus, gross, ndsh, hhoat, net;
+
+        if (lockedRow) {
+          ({ base, bonus, gross, ndsh, hhoat, net } = lockedRow);
+        } else {
+          base = Number(st.emp.baseSalary) || 0;
+          const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
+          bonus = synced !== undefined ? synced : st.finalBonus;
+          gross = base + bonus;
+          ndsh = Math.round(gross * 0.115);
+          hhoat = Math.round((gross - ndsh) * 0.10);
+          net = gross - ndsh - hhoat;
+        }
 
         return `
           <tr>
@@ -2016,10 +2206,10 @@
           <td><b>${emp.name}</b></td>
           <td>${emp.branch}</td>
           <td class="right">
-            <input type="number" value="${emp.baseSalary}" onchange="updateEmpBaseSalary('${emp.id}', this.value)" style="width:140px; text-align:right;" />
+            <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalary('${emp.id}', this.value)" style="width:140px; text-align:right;" />
           </td>
           <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-          <td><button class="btn-danger btn-sm" onclick="deleteEmployee('${emp.id}')">Устгах</button></td>
+          <td><button class="btn-danger btn-sm" ${isLocked ? "disabled" : ""} onclick="deleteEmployee('${emp.id}')">Устгах</button></td>
         </tr>
       `).join("");
     }
@@ -2094,7 +2284,9 @@
     (async function boot() {
       loadLocal();
       const now = new Date();
-      document.getElementById("fltMonth").value = now.toISOString().slice(0, 7);
+      const curMonth = now.toISOString().slice(0, 7);
+      document.getElementById("fltMonth").value = curMonth;
+      document.getElementById("recMonthFilter").value = curMonth;
       document.getElementById("saleDate").value = now.toISOString().slice(0, 10);
       document.getElementById("cashDate").value = now.toISOString().slice(0, 10);
       document.getElementById("stmtFeeTol").value = state.stmtFeeTol || 5000;
