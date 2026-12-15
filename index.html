@@ -465,9 +465,9 @@
             </div>
           </div>
           <div>
-            <label>Тайлбар & Шимтгэлийн бүртгэл</label>
+            <label>Тайлбар & Нийт шимтгэлийн бүртгэл</label>
             <div class="muted">
-              ±босго хүртэлх зөрүүг <b>Шилжүүлгийн шимтгэл</b> гэж танина. Шимтгэлийн нийт зөрүүг Касс/Банкинд зарлагаар бүртгэж болно.
+              ±босго хүртэлх зөрүүг <b>Шилжүүлгийн шимтгэл</b> гэж танина. Шимтгэлийг нийтээр нь эсвэл доорх хүснэгтийн мөр бүрээр зарлага болгож бүртгэнэ.
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
               <button class="btn-primary" onclick="runAutoMatchStatement()">Хуулгыг задлах & Тааруулах</button>
@@ -726,7 +726,13 @@
       </div>
 
       <div class="card">
-        <h2>Харилцагчийн нэгдсэн тооцоо & Өндөр авлагын анхааруулга</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <h2 style="margin:0;">Харилцагчийн нэгдсэн тооцоо & Өндөр авлагын анхааруулга</h2>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label style="margin:0; white-space:nowrap;">Өндөр авлагын босго (₮):</label>
+            <input type="number" id="highRecThresholdInput" value="2000000" onchange="updateHighRecThreshold(this.value)" style="width:150px;" />
+          </div>
+        </div>
         <div id="highReceivableAlert" class="alert-banner" style="display:none;"></div>
         <div style="overflow-x:auto;">
           <table>
@@ -755,6 +761,7 @@
           <h2 style="margin:0;">Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ 11.5% - ХХОАТ 10%)</h2>
           <div class="row-actions">
             <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
+            <button class="btn-primary btn-sm" onclick="exportPayrollExcel()">Excel рүү татах</button>
             <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах & Түгжих</button>
             <button class="btn-light btn-sm" id="btnUnlockPayroll" onclick="unlockCurrentPayrollMonth()" style="display:none;">Түгжээ тайлах</button>
           </div>
@@ -774,6 +781,25 @@
               </tr>
             </thead>
             <tbody id="payrollBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Түгжигдсэн сарын цалингийн түүх</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Тайлант сар</th>
+                <th>Баталгаажсан огноо</th>
+                <th class="right">Ажилтны тоо</th>
+                <th class="right">Нийт олгох цалин</th>
+                <th class="right">Нийт НДШ + ХХОАТ</th>
+                <th class="right">Нийт гарт олгох</th>
+              </tr>
+            </thead>
+            <tbody id="payrollHistoryBody"></tbody>
           </table>
         </div>
       </div>
@@ -905,7 +931,7 @@
     let dbConnected = false;
     let cloudSaveTimer = null;
 
-    const STORAGE_KEY = "belen_sales_payroll_v4";
+    const STORAGE_KEY = "belen_sales_payroll_v5";
     const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
     const defaultEmployees = [
       { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
@@ -936,6 +962,7 @@
       ],
       bonusSyncedMap: {},
       payrollLockedMonths: {},
+      highRecThreshold: 2000000,
       feeExpenseRecordedKey: "",
       stmtFeeTol: 5000,
       updatedAt: 0
@@ -1203,7 +1230,7 @@
           type: "Орлого",
           account: payType === "Бэлэн" ? "Бэлэн" : "Банк",
           amount,
-          desc: `${doc} • ${customer} (${product})`,
+          desc: `[${branch}] ${doc} • ${customer} (${product})`,
           sourceSaleId: tx.id,
           isDemo: false
         };
@@ -1236,13 +1263,18 @@
       tx.paymentLogs = Array.isArray(tx.paymentLogs) ? tx.paymentLogs : [];
       tx.paymentLogs.push({ date: today, amount: payAmt, note: "Хэсэгчилсэн төлөлт" });
 
+      if (tx.reconciled) {
+        tx.reconciled = false;
+        tx.reconReason = "Шинэ төлөлт орсон — дахин тулгах";
+      }
+
       const cTx = {
         id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         date: today,
         type: "Орлого",
         account: "Банк",
         amount: payAmt,
-        desc: `Авлагын төлөлт • ${tx.doc} (${tx.customer})`,
+        desc: `[${tx.branch}] Авлагын төлөлт • ${tx.doc} (${tx.customer})`,
         isDemo: Boolean(tx.isDemo)
       };
       state.cashTx.unshift(cTx);
@@ -1276,11 +1308,11 @@
       });
 
       state.statementLines = [
-        { id: "demo_st1", date: `${m}-05`, amount: 6500000, fee: 0, desc: "Номин орлого INV-101", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true },
-        { id: "demo_st2", date: `${m}-10`, amount: 3998000, fee: 2000, desc: "Оргил заал шилжүүлэг", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true },
-        { id: "demo_st3", date: `${m}-13`, amount: 2000000, fee: 0, desc: "Мөнх фитнес урьдчилгаа төлөлт", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true },
-        { id: "demo_st4", date: `${m}-14`, amount: 3000000, fee: 0, desc: "Эрүүл цэг бэлэн тушаалт", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true },
-        { id: "demo_st5", date: `${m}-15`, amount: 850000, fee: 0, desc: "Баримтгүй дансны орлого", status: "UNMATCHED", matchedDoc: "", imported: false, isDemo: true }
+        { id: "demo_st1", date: `${m}-05`, amount: 6500000, fee: 0, desc: "Номин орлого INV-101", status: "UNMATCHED", matchedDoc: "", imported: false, feeRecorded: false, isDemo: true },
+        { id: "demo_st2", date: `${m}-10`, amount: 3998000, fee: 2000, desc: "Оргил заал шилжүүлэг", status: "UNMATCHED", matchedDoc: "", imported: false, feeRecorded: false, isDemo: true },
+        { id: "demo_st3", date: `${m}-13`, amount: 2000000, fee: 0, desc: "Мөнх фитнес урьдчилгаа төлөлт", status: "UNMATCHED", matchedDoc: "", imported: false, feeRecorded: false, isDemo: true },
+        { id: "demo_st4", date: `${m}-14`, amount: 3000000, fee: 0, desc: "Эрүүл цэг бэлэн тушаалт", status: "UNMATCHED", matchedDoc: "", imported: false, feeRecorded: false, isDemo: true },
+        { id: "demo_st5", date: `${m}-15`, amount: 850000, fee: 0, desc: "Баримтгүй дансны орлого", status: "UNMATCHED", matchedDoc: "", imported: false, feeRecorded: false, isDemo: true }
       ];
       state.feeExpenseRecordedKey = "";
       document.getElementById("stmtBulkInput").value = state.statementLines
@@ -1325,6 +1357,7 @@
             status: "UNMATCHED",
             matchedDoc: "",
             imported: false,
+            feeRecorded: false,
             isDemo: false
           });
         }
@@ -1378,12 +1411,16 @@
       const prevImportedMap = new Map(
         state.statementLines.filter(x => x.imported).map(x => [x.id, true])
       );
+      const prevFeeRecMap = new Map(
+        state.statementLines.filter(x => x.feeRecorded).map(x => [x.id, true])
+      );
 
       state.statementLines = parsed.map(p => ({
         ...p,
         status: "UNMATCHED",
         matchedDoc: "",
-        imported: prevImportedMap.has(p.id) || false
+        imported: prevImportedMap.has(p.id) || false,
+        feeRecorded: prevFeeRecMap.has(p.id) || false
       }));
 
       state.salesTx.forEach(s => {
@@ -1424,6 +1461,31 @@
       showToast(`${state.statementLines.length} хуулгын мөр шалгаж, ${matchedCount} гүйлгээг автоматаар таарууллаа.`);
     }
 
+    function recordSingleLineFee(stId) {
+      const st = state.statementLines.find(x => x.id === stId);
+      if (!st || (Number(st.fee) || 0) <= 0) return;
+      if (st.feeRecorded) {
+        showToast("Энэ мөрийн шимтгэл аль хэдийн зарлагад бүртгэгдсэн байна.");
+        return;
+      }
+      const feeAmt = Number(st.fee) || 0;
+      const cTx = {
+        id: "c_fee_line_" + st.id + "_" + Date.now(),
+        date: st.date,
+        type: "Зарлага",
+        account: "Банк",
+        amount: feeAmt,
+        desc: `Шимтгэлийн зарлага • ${st.desc}`,
+        isDemo: Boolean(st.isDemo)
+      };
+      state.cashTx.unshift(cTx);
+      st.feeRecorded = true;
+      syncCashToDb(cTx);
+      saveState();
+      renderAll();
+      showToast(`${fmtMoney(feeAmt)} шимтгэл зарлагад бүртгэгдлээ.`);
+    }
+
     function recordFeeVarianceAsExpense() {
       const feeTotal = state.salesTx
         .filter(s => s.reconciled)
@@ -1451,6 +1513,9 @@
       };
       state.cashTx.unshift(cTx);
       state.feeExpenseRecordedKey = key;
+      state.statementLines.forEach(l => {
+        if ((Number(l.fee) || 0) > 0) l.feeRecorded = true;
+      });
       syncCashToDb(cTx);
       saveState();
       renderAll();
@@ -1594,6 +1659,93 @@
       showToast("Урамшуулал цалингийн тооцоонд татагдлаа.");
     }
 
+    function getCurrentMonthPayrollRows() {
+      const m = document.getElementById("fltMonth").value || "2026-12";
+      const lockedObj = state.payrollLockedMonths[m];
+      const isLocked = Boolean(lockedObj);
+      const stats = computeEmployeeBonuses();
+
+      return stats.map(st => {
+        const lockedRow = isLocked && lockedObj.rows && lockedObj.rows[st.emp.id];
+        if (lockedRow) {
+          return lockedRow;
+        }
+        const base = Number(st.emp.baseSalary) || 0;
+        const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
+        const bonus = synced !== undefined ? synced : st.finalBonus;
+        const gross = base + bonus;
+        const ndsh = Math.round(gross * 0.115);
+        const hhoat = Math.round((gross - ndsh) * 0.10);
+        const net = gross - ndsh - hhoat;
+        return {
+          name: st.emp.name,
+          branch: st.emp.branch,
+          base,
+          bonus,
+          gross,
+          ndsh,
+          hhoat,
+          net
+        };
+      });
+    }
+
+    function exportPayrollExcel() {
+      const m = document.getElementById("fltMonth").value || "2026-12";
+      const rows = getCurrentMonthPayrollRows();
+      const headers = [
+        "Ажилтан",
+        "Салбар",
+        "Үндсэн цалин",
+        "Урамшуулал",
+        "Нийт олгох",
+        "НДШ (11.5%)",
+        "ХХОАТ (10%)",
+        "Гарт олгох"
+      ];
+      const lines = [headers.join(",")];
+      let totBase = 0, totBonus = 0, totGross = 0, totNdsh = 0, totHhoat = 0, totNet = 0;
+
+      rows.forEach(r => {
+        totBase += r.base;
+        totBonus += r.bonus;
+        totGross += r.gross;
+        totNdsh += r.ndsh;
+        totHhoat += r.hhoat;
+        totNet += r.net;
+        lines.push([
+          `"${r.name}"`,
+          `"${r.branch}"`,
+          r.base,
+          r.bonus,
+          r.gross,
+          r.ndsh,
+          r.hhoat,
+          r.net
+        ].join(","));
+      });
+
+      lines.push([
+        `"НИЙТ"`,
+        `""`,
+        totBase,
+        totBonus,
+        totGross,
+        totNdsh,
+        totHhoat,
+        totNet
+      ].join(","));
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tsalin_${m}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`${m} сарын цалин Excel файлд татагдлаа.`);
+    }
+
     function lockCurrentPayrollMonth() {
       const m = document.getElementById("fltMonth").value || "2026-12";
       const stats = computeEmployeeBonuses();
@@ -1618,7 +1770,7 @@
         };
       });
       state.payrollLockedMonths[m] = {
-        lockedAt: new Date().toISOString(),
+        lockedAt: new Date().toISOString().slice(0, 10),
         rows: snapshot
       };
       saveState();
@@ -1642,6 +1794,12 @@
       state.kpiSettings.multLow = Number(document.getElementById("multLow").value) || 0.8;
       saveState();
       renderAll();
+    }
+
+    function updateHighRecThreshold(val) {
+      state.highRecThreshold = Number(val) || 0;
+      saveState();
+      renderProductAndCustomerReports();
     }
 
     function updateBranchTarget(branch, val) {
@@ -1917,11 +2075,12 @@
                 <td class="right"><b>${fmtMoney(expAmt)}</b></td>
                 <td>${s.reconciled ? `<span class="badge b-ok">Тулгагдсан</span>` : `<span class="badge b-bad">Тулгаагүй</span>`}</td>
                 <td>
-                  <select onchange="changeReconReason('${s.id}', this.value)" style="min-width:175px;">
+                  <select onchange="changeReconReason('${s.id}', this.value)" style="min-width:190px;">
                     <option value="Зөрүүгүй / Тулгагдсан" ${s.reconReason === "Зөрүүгүй / Тулгагдсан" ? "selected" : ""}>Зөрүүгүй / Тулгагдсан</option>
                     <option value="Шилжүүлгийн шимтгэл" ${s.reconReason === "Шилжүүлгийн шимтгэл" ? "selected" : ""}>Шилжүүлгийн шимтгэл</option>
                     <option value="Хэсэгчилсэн төлөлт" ${s.reconReason === "Хэсэгчилсэн төлөлт" ? "selected" : ""}>Хэсэгчилсэн төлөлт</option>
                     <option value="Хэсэгчилсэн төлөлт тулгагдсан" ${s.reconReason === "Хэсэгчилсэн төлөлт тулгагдсан" ? "selected" : ""}>Хэсэгчилсэн төлөлт тулгагдсан</option>
+                    <option value="Шинэ төлөлт орсон — дахин тулгах" ${s.reconReason === "Шинэ төлөлт орсон — дахин тулгах" ? "selected" : ""}>Шинэ төлөлт орсон — дахин тулгах</option>
                     <option value="Зээлийн гүйлгээ" ${s.reconReason === "Зээлийн гүйлгээ" ? "selected" : ""}>Зээлийн гүйлгээ</option>
                     <option value="Тулгаагүй" ${!s.reconReason || s.reconReason === "Тулгаагүй" ? "selected" : ""}>Тулгаагүй</option>
                   </select>
@@ -1944,6 +2103,12 @@
               ? `<span class="badge b-warn">Шимтгэлтэй таарсан</span>`
               : `<span class="badge b-bad">Таараагүй</span>`;
 
+            const feeBtnHtml = (Number(st.fee) || 0) > 0
+              ? (st.feeRecorded
+                  ? `<span class="badge b-info">Шимтгэл бүртгэгдсэн</span>`
+                  : `<button class="btn-warn btn-sm" onclick="recordSingleLineFee('${st.id}')">Шимтгэл зарлага</button>`)
+              : "";
+
             return `
               <tr>
                 <td>${st.date}</td>
@@ -1953,9 +2118,12 @@
                 <td>${st.matchedDoc ? `<span class="badge b-info">${st.matchedDoc}</span>` : `<span class="muted">—</span>`}</td>
                 <td>${stBadge}</td>
                 <td>
-                  ${st.imported
-                    ? `<span class="badge b-info">Бүртгэгдсэн</span>`
-                    : `<button class="btn-primary btn-sm" onclick="importStmtToCash('${st.id}')">+ Орлого болгох</button>`}
+                  <div class="row-actions">
+                    ${st.imported
+                      ? `<span class="badge b-info">Бүртгэгдсэн</span>`
+                      : `<button class="btn-primary btn-sm" onclick="importStmtToCash('${st.id}')">+ Орлого болгох</button>`}
+                    ${feeBtnHtml}
+                  </div>
                 </td>
               </tr>
             `;
@@ -2094,6 +2262,12 @@
             `;
           }).join("");
 
+      const threshold = Number(state.highRecThreshold) || 0;
+      const thrInput = document.getElementById("highRecThresholdInput");
+      if (thrInput && Number(thrInput.value) !== threshold) {
+        thrInput.value = threshold;
+      }
+
       const cMap = new Map();
       list.forEach(s => {
         const cname = (s.customer || "Харилцагч").trim();
@@ -2112,12 +2286,12 @@
         .sort((a, b) => b.rem - a.rem || b.amount - a.amount);
 
       const totalRecAmt = cRows.reduce((a, c) => a + c.rem, 0);
-      const highRecList = cRows.filter(c => c.rem >= 2000000);
+      const highRecList = cRows.filter(c => threshold > 0 && c.rem >= threshold);
       const alertBox = document.getElementById("highReceivableAlert");
 
       if (highRecList.length > 0) {
         alertBox.style.display = "block";
-        alertBox.innerHTML = `<b>Өндөр авлагын анхааруулга (2,000,000 ₮+):</b> ` +
+        alertBox.innerHTML = `<b>Өндөр авлагын анхааруулга (${fmtMoney(threshold)}+):</b> ` +
           highRecList.map(c => `${c.name} (${fmtMoney(c.rem)})`).join(" • ");
       } else {
         alertBox.style.display = "none";
@@ -2127,7 +2301,7 @@
         ? `<tr><td colspan="8" class="muted">Харилцагчийн гүйлгээ алга.</td></tr>`
         : cRows.map(c => {
             const recShare = totalRecAmt > 0 ? (c.rem / totalRecAmt) * 100 : 0;
-            const isHigh = c.rem >= 2000000;
+            const isHigh = threshold > 0 && c.rem >= threshold;
             const statusBadge = c.rem === 0
               ? `<span class="badge b-ok">Тооцоо нийлсэн</span>`
               : isHigh
@@ -2170,36 +2344,39 @@
         unlockBtn.style.display = "none";
       }
 
-      const stats = computeEmployeeBonuses();
-      document.getElementById("payrollBody").innerHTML = stats.map(st => {
-        const lockedRow = isLocked && lockedObj.rows && lockedObj.rows[st.emp.id];
-        let base, bonus, gross, ndsh, hhoat, net;
+      const rows = getCurrentMonthPayrollRows();
+      document.getElementById("payrollBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><b>${r.name}</b></td>
+          <td>${r.branch}</td>
+          <td class="right">${fmtMoney(r.base)}</td>
+          <td class="right">${fmtMoney(r.bonus)}</td>
+          <td class="right"><b>${fmtMoney(r.gross)}</b></td>
+          <td class="right">${fmtMoney(r.ndsh)}</td>
+          <td class="right">${fmtMoney(r.hhoat)}</td>
+          <td class="right"><b style="color:var(--success);">${fmtMoney(r.net)}</b></td>
+        </tr>
+      `).join("");
 
-        if (lockedRow) {
-          ({ base, bonus, gross, ndsh, hhoat, net } = lockedRow);
-        } else {
-          base = Number(st.emp.baseSalary) || 0;
-          const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
-          bonus = synced !== undefined ? synced : st.finalBonus;
-          gross = base + bonus;
-          ndsh = Math.round(gross * 0.115);
-          hhoat = Math.round((gross - ndsh) * 0.10);
-          net = gross - ndsh - hhoat;
-        }
-
-        return `
-          <tr>
-            <td><b>${st.emp.name}</b></td>
-            <td>${st.emp.branch}</td>
-            <td class="right">${fmtMoney(base)}</td>
-            <td class="right">${fmtMoney(bonus)}</td>
-            <td class="right"><b>${fmtMoney(gross)}</b></td>
-            <td class="right">${fmtMoney(ndsh)}</td>
-            <td class="right">${fmtMoney(hhoat)}</td>
-            <td class="right"><b style="color:var(--success);">${fmtMoney(net)}</b></td>
-          </tr>
-        `;
-      }).join("");
+      const histEntries = Object.entries(state.payrollLockedMonths || {}).sort((a, b) => b[0].localeCompare(a[0]));
+      document.getElementById("payrollHistoryBody").innerHTML = histEntries.length === 0
+        ? `<tr><td colspan="6" class="muted">Түгжигдсэн сарын цалингийн түүх хараахан алга.</td></tr>`
+        : histEntries.map(([monthKey, obj]) => {
+            const mRows = Object.values(obj.rows || {});
+            const sumGross = mRows.reduce((a, x) => a + (Number(x.gross) || 0), 0);
+            const sumTax = mRows.reduce((a, x) => a + (Number(x.ndsh) || 0) + (Number(x.hhoat) || 0), 0);
+            const sumNet = mRows.reduce((a, x) => a + (Number(x.net) || 0), 0);
+            return `
+              <tr>
+                <td><b>${monthKey}</b></td>
+                <td>${obj.lockedAt || "-"}</td>
+                <td class="right">${mRows.length}</td>
+                <td class="right">${fmtMoney(sumGross)}</td>
+                <td class="right">${fmtMoney(sumTax)}</td>
+                <td class="right"><b>${fmtMoney(sumNet)}</b></td>
+              </tr>
+            `;
+          }).join("");
 
       document.getElementById("empManageBody").innerHTML = state.employees.map(emp => `
         <tr>
@@ -2290,6 +2467,7 @@
       document.getElementById("saleDate").value = now.toISOString().slice(0, 10);
       document.getElementById("cashDate").value = now.toISOString().slice(0, 10);
       document.getElementById("stmtFeeTol").value = state.stmtFeeTol || 5000;
+      document.getElementById("highRecThresholdInput").value = state.highRecThreshold ?? 2000000;
       populateSelects();
       renderAll();
       await initSupabase();
