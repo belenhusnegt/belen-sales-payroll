@@ -47,9 +47,9 @@
     header p { margin: 3px 0 0; color: #cbd5e1; font-size: 13px; }
 
     .container {
-      max-width: 1440px;
+      max-width: 1460px;
       margin: 20px auto;
-      padding: 0 16px 48px;
+      padding: 0 16px 52px;
     }
 
     .tabs {
@@ -240,6 +240,14 @@
       border-radius: 10px;
       margin-bottom: 14px;
       font-size: 13px;
+    }
+
+    .detail-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
     }
 
     .toast {
@@ -481,7 +489,7 @@
           <div class="kpi">
             <div class="title">Хуулгын нийт орлого</div>
             <div class="val" id="recStmtTotal">0 ₮</div>
-            <div class="sub">Шүүсэн хугацааны орлого</div>
+            <div class="sub" id="recUnimportedSub">Шингээгүй хуулга: 0 ₮</div>
           </div>
           <div class="kpi">
             <div class="title">Тулгалтын нийт зөрүү</div>
@@ -514,15 +522,19 @@
       </div>
 
       <div class="card">
-        <h2>Борлуулалт ба Төлөлтийн тулгалт (Сар / Огнооны шүүлтүүртэй)</h2>
-        <div class="grid-4" style="margin-bottom:12px;">
+        <h2>Борлуулалт ба Төлөлтийн тулгалт (Сар / Огнооны завсрын шүүлтүүртэй)</h2>
+        <div class="grid-5" style="margin-bottom:12px;">
           <div>
             <label>Тулгалтын сар шүүлтүүр</label>
             <input type="month" id="recMonthFilter" onchange="renderReconcile()" />
           </div>
           <div>
-            <label>Энэ огнооноос хойших гүйлгээ</label>
+            <label>Энэ огнооноос хойш</label>
             <input type="date" id="recFromDate" onchange="renderReconcile()" />
+          </div>
+          <div>
+            <label>Энэ огноо хүртэл</label>
+            <input type="date" id="recToDate" onchange="renderReconcile()" />
           </div>
           <div>
             <label>Хайлт (Дүн / Баримт / Харилцагч)</label>
@@ -716,7 +728,10 @@
     <!-- 4. PRODUCT & CUSTOMER REPORT -->
     <div id="tab-products" class="tab-panel">
       <div class="card">
-        <h2>Бүтээгдэхүүн × Салбарын матриц тайлан</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <h2 style="margin:0;">Бүтээгдэхүүн × Салбарын матриц тайлан</h2>
+          <button class="btn-light btn-sm" onclick="exportProductMatrixCSV()">Бүтээгдэхүүний Excel/CSV татах</button>
+        </div>
         <div style="overflow-x:auto;">
           <table>
             <thead id="productMatrixHead"></thead>
@@ -728,9 +743,10 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
           <h2 style="margin:0;">Харилцагчийн нэгдсэн тооцоо & Өндөр авлагын анхааруулга</h2>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <label style="margin:0; white-space:nowrap;">Өндөр авлагын босго (₮):</label>
             <input type="number" id="highRecThresholdInput" value="2000000" onchange="updateHighRecThreshold(this.value)" style="width:150px;" />
+            <button class="btn-light btn-sm" onclick="exportCustomerReportCSV()">Харилцагчийн Excel/CSV татах</button>
           </div>
         </div>
         <div id="highReceivableAlert" class="alert-banner" style="display:none;"></div>
@@ -797,11 +813,13 @@
                 <th class="right">Нийт олгох цалин</th>
                 <th class="right">Нийт НДШ + ХХОАТ</th>
                 <th class="right">Нийт гарт олгох</th>
+                <th>Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="payrollHistoryBody"></tbody>
           </table>
         </div>
+        <div id="payrollHistoryDetail" class="detail-box" style="display:none;"></div>
       </div>
 
       <div class="card">
@@ -930,8 +948,9 @@
     let sbClient = null;
     let dbConnected = false;
     let cloudSaveTimer = null;
+    let inspectedHistoryMonth = null;
 
-    const STORAGE_KEY = "belen_sales_payroll_v5";
+    const STORAGE_KEY = "belen_sales_payroll_v6";
     const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
     const defaultEmployees = [
       { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
@@ -1476,6 +1495,7 @@
         account: "Банк",
         amount: feeAmt,
         desc: `Шимтгэлийн зарлага • ${st.desc}`,
+        linkedStmtId: st.id,
         isDemo: Boolean(st.isDemo)
       };
       state.cashTx.unshift(cTx);
@@ -1509,6 +1529,7 @@
         account: "Банк",
         amount: feeTotal,
         desc: `Банкны шилжүүлгийн шимтгэлийн зөрүү`,
+        linkedBulkFeeKey: key,
         isDemo: false
       };
       state.cashTx.unshift(cTx);
@@ -1556,6 +1577,7 @@
         account: "Банк",
         amount: st.amount,
         desc: `Хуулгын орлого: ${st.desc}`,
+        linkedImportStmtId: st.id,
         isDemo: Boolean(st.isDemo)
       };
       state.cashTx.unshift(cTx);
@@ -1623,6 +1645,7 @@
         });
         const actualSales = empSalesList.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
         const actualCust = empSalesList.reduce((acc, s) => acc + (Number(s.newCust) || 0), 0);
+        const salesPctRaw = (Number(emp.monthlyTarget) || 0) > 0 ? (actualSales / Number(emp.monthlyTarget)) * 100 : 0;
 
         const salesRes = calcMetricBonus("sales", actualSales, Number(emp.monthlyTarget) || 0);
         const custRes = calcMetricBonus("new_cust", actualCust, Number(emp.custTarget) || 0);
@@ -1634,6 +1657,7 @@
         return {
           emp,
           actualSales,
+          salesPctRaw,
           actualCust,
           salesPct: salesRes.pct,
           salesBonus: salesRes.bonus,
@@ -1668,7 +1692,12 @@
       return stats.map(st => {
         const lockedRow = isLocked && lockedObj.rows && lockedObj.rows[st.emp.id];
         if (lockedRow) {
-          return lockedRow;
+          return {
+            ...lockedRow,
+            targetSales: lockedRow.targetSales ?? (Number(st.emp.monthlyTarget) || 0),
+            actualSales: lockedRow.actualSales ?? st.actualSales,
+            salesPct: lockedRow.salesPct ?? st.salesPctRaw
+          };
         }
         const base = Number(st.emp.baseSalary) || 0;
         const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
@@ -1680,6 +1709,9 @@
         return {
           name: st.emp.name,
           branch: st.emp.branch,
+          targetSales: Number(st.emp.monthlyTarget) || 0,
+          actualSales: st.actualSales,
+          salesPct: st.salesPctRaw,
           base,
           bonus,
           gross,
@@ -1696,6 +1728,9 @@
       const headers = [
         "Ажилтан",
         "Салбар",
+        "Төлөвлөгөө (₮)",
+        "Бодит борлуулалт (₮)",
+        "Биелэлт (%)",
         "Үндсэн цалин",
         "Урамшуулал",
         "Нийт олгох",
@@ -1704,18 +1739,27 @@
         "Гарт олгох"
       ];
       const lines = [headers.join(",")];
-      let totBase = 0, totBonus = 0, totGross = 0, totNdsh = 0, totHhoat = 0, totNet = 0;
+      let totTarget = 0, totActual = 0, totBase = 0, totBonus = 0, totGross = 0, totNdsh = 0, totHhoat = 0, totNet = 0;
 
       rows.forEach(r => {
+        const tVal = Number(r.targetSales) || 0;
+        const aVal = Number(r.actualSales) || 0;
+        const pctVal = tVal > 0 ? ((aVal / tVal) * 100).toFixed(1) : "0.0";
+        totTarget += tVal;
+        totActual += aVal;
         totBase += r.base;
         totBonus += r.bonus;
         totGross += r.gross;
         totNdsh += r.ndsh;
         totHhoat += r.hhoat;
         totNet += r.net;
+
         lines.push([
           `"${r.name}"`,
           `"${r.branch}"`,
+          tVal,
+          aVal,
+          `"${pctVal}%"`,
           r.base,
           r.bonus,
           r.gross,
@@ -1725,9 +1769,13 @@
         ].join(","));
       });
 
+      const totPct = totTarget > 0 ? ((totActual / totTarget) * 100).toFixed(1) : "0.0";
       lines.push([
         `"НИЙТ"`,
         `""`,
+        totTarget,
+        totActual,
+        `"${totPct}%"`,
         totBase,
         totBonus,
         totGross,
@@ -1761,6 +1809,9 @@
         snapshot[st.emp.id] = {
           name: st.emp.name,
           branch: st.emp.branch,
+          targetSales: Number(st.emp.monthlyTarget) || 0,
+          actualSales: st.actualSales,
+          salesPct: st.salesPctRaw,
           base,
           bonus,
           gross,
@@ -1784,6 +1835,19 @@
       saveState();
       renderAll();
       showToast(`${m} сарын цалингийн түгжээ тайлагдлаа.`);
+    }
+
+    function inspectLockedMonth(monthKey) {
+      inspectedHistoryMonth = inspectedHistoryMonth === monthKey ? null : monthKey;
+      renderPayroll();
+    }
+
+    function deleteLockedMonth(monthKey) {
+      delete state.payrollLockedMonths[monthKey];
+      if (inspectedHistoryMonth === monthKey) inspectedHistoryMonth = null;
+      saveState();
+      renderAll();
+      showToast(`${monthKey} сарын түгжигдсэн цалингийн түүх устгагдлаа.`);
     }
 
     function saveKpiSettings() {
@@ -1909,9 +1973,25 @@
     }
 
     function deleteCashTx(id) {
+      const target = state.cashTx.find(c => c.id === id);
+      if (target) {
+        if (target.linkedStmtId) {
+          const st = state.statementLines.find(x => x.id === target.linkedStmtId);
+          if (st) st.feeRecorded = false;
+        }
+        if (target.linkedImportStmtId) {
+          const st = state.statementLines.find(x => x.id === target.linkedImportStmtId);
+          if (st) st.imported = false;
+        }
+        if (target.linkedBulkFeeKey && state.feeExpenseRecordedKey === target.linkedBulkFeeKey) {
+          state.feeExpenseRecordedKey = "";
+          state.statementLines.forEach(x => { x.feeRecorded = false; });
+        }
+      }
       state.cashTx = state.cashTx.filter(c => c.id !== id);
       saveState();
       renderAll();
+      showToast("Гүйлгээ устгагдлаа.");
     }
 
     function renderDashboard() {
@@ -2005,12 +2085,14 @@
     function getReconcileFilteredSales() {
       const m = document.getElementById("recMonthFilter").value;
       const fromDate = document.getElementById("recFromDate").value;
+      const toDate = document.getElementById("recToDate").value;
       const q = (document.getElementById("recSearch").value || "").trim().toLowerCase();
       const flt = document.getElementById("recFilter").value;
 
       return state.salesTx.filter(s => {
         if (m && s.date && !s.date.startsWith(m)) return false;
         if (fromDate && s.date && s.date < fromDate) return false;
+        if (toDate && s.date && s.date > toDate) return false;
         if (flt === "MATCHED" && !s.reconciled) return false;
         if (flt === "UNMATCHED" && s.reconciled) return false;
         if (q) {
@@ -2023,10 +2105,26 @@
 
     function renderReconcile() {
       const m = document.getElementById("recMonthFilter").value;
-      const visibleStmt = state.statementLines.filter(l => !m || !l.date || l.date.startsWith(m));
-      const stmtTotal = visibleStmt.reduce((a, l) => a + (Number(l.amount) || 0), 0);
+      const fromDate = document.getElementById("recFromDate").value;
+      const toDate = document.getElementById("recToDate").value;
 
-      const scopedSales = state.salesTx.filter(s => !m || !s.date || s.date.startsWith(m));
+      const visibleStmt = state.statementLines.filter(l => {
+        if (m && l.date && !l.date.startsWith(m)) return false;
+        if (fromDate && l.date && l.date < fromDate) return false;
+        if (toDate && l.date && l.date > toDate) return false;
+        return true;
+      });
+
+      const stmtTotal = visibleStmt.reduce((a, l) => a + (Number(l.amount) || 0), 0);
+      const unimportedStmtTotal = visibleStmt.filter(l => !l.imported).reduce((a, l) => a + (Number(l.amount) || 0), 0);
+
+      const scopedSales = state.salesTx.filter(s => {
+        if (m && s.date && !s.date.startsWith(m)) return false;
+        if (fromDate && s.date && s.date < fromDate) return false;
+        if (toDate && s.date && s.date > toDate) return false;
+        return true;
+      });
+
       const reconcilableRows = scopedSales.filter(s => getReconcilableExpectedAmount(s) > 0);
 
       const unmatchedSalesAmt = reconcilableRows
@@ -2048,6 +2146,7 @@
       const totalSalesCount = reconcilableRows.length;
 
       document.getElementById("recStmtTotal").textContent = fmtMoney(stmtTotal);
+      document.getElementById("recUnimportedSub").textContent = `Шингээгүй хуулга: ${fmtMoney(unimportedStmtTotal)}`;
       document.getElementById("recDiffTotal").textContent = fmtMoney(totalDiff);
       document.getElementById("recDiffTotal").style.color = totalDiff === 0 ? "var(--success)" : "var(--danger)";
       document.getElementById("recMatchedSummary").textContent = `${matchedCount} гүйлгээ таарсан`;
@@ -2219,20 +2318,10 @@
           `).join("");
     }
 
-    function renderProductAndCustomerReports() {
+    function getProductMatrixRows() {
       const list = getFilteredSales();
       const branches = [...new Set([...defaultBranches, ...Object.keys(state.branchTargets || {})])];
       const totalAmt = list.reduce((a, s) => a + (Number(s.amount) || 0), 0);
-
-      document.getElementById("productMatrixHead").innerHTML = `
-        <tr>
-          <th>Бүтээгдэхүүн / Үйлчилгээ</th>
-          ${branches.map(b => `<th class="right">${b}</th>`).join("")}
-          <th class="right">Гүйлгээ</th>
-          <th class="right">Нийт дүн (₮)</th>
-          <th class="right">Эзлэх хувь</th>
-        </tr>
-      `;
 
       const pMap = new Map();
       list.forEach(s => {
@@ -2246,7 +2335,91 @@
         item.branches[s.branch] = (item.branches[s.branch] || 0) + (Number(s.amount) || 0);
       });
 
-      const pRows = [...pMap.values()].sort((a, b) => b.amount - a.amount);
+      const rows = [...pMap.values()].sort((a, b) => b.amount - a.amount);
+      return { branches, totalAmt, rows };
+    }
+
+    function exportProductMatrixCSV() {
+      const { branches, totalAmt, rows } = getProductMatrixRows();
+      const headers = ["Бүтээгдэхүүн", ...branches, "Гүйлгээ", "Нийт дүн", "Эзлэх хувь"];
+      const lines = [headers.join(",")];
+      rows.forEach(r => {
+        const share = totalAmt > 0 ? ((r.amount / totalAmt) * 100).toFixed(1) : "0.0";
+        lines.push([
+          `"${r.name}"`,
+          ...branches.map(b => r.branches[b] || 0),
+          r.count,
+          r.amount,
+          `"${share}%"`
+        ].join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `product_matrix_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function getCustomerReportRows() {
+      const list = getFilteredSales();
+      const cMap = new Map();
+      list.forEach(s => {
+        const cname = (s.customer || "Харилцагч").trim();
+        if (!cMap.has(cname)) {
+          cMap.set(cname, { name: cname, branches: new Set(), count: 0, amount: 0, paid: 0 });
+        }
+        const item = cMap.get(cname);
+        item.branches.add(s.branch);
+        item.count += 1;
+        item.amount += Number(s.amount) || 0;
+        item.paid += Number(s.paid) || 0;
+      });
+      return [...cMap.values()]
+        .map(c => ({ ...c, rem: Math.max(0, c.amount - c.paid) }))
+        .sort((a, b) => b.rem - a.rem || b.amount - a.amount);
+    }
+
+    function exportCustomerReportCSV() {
+      const cRows = getCustomerReportRows();
+      const totalRecAmt = cRows.reduce((a, c) => a + c.rem, 0);
+      const headers = ["Харилцагч", "Салбар", "Гүйлгээ", "Нийт борлуулалт", "Төлсөн дүн", "Үлдэгдэл авлага", "Авлагын хувь"];
+      const lines = [headers.join(",")];
+      cRows.forEach(c => {
+        const share = totalRecAmt > 0 ? ((c.rem / totalRecAmt) * 100).toFixed(1) : "0.0";
+        lines.push([
+          `"${c.name}"`,
+          `"${[...c.branches].join(", ")}"`,
+          c.count,
+          c.amount,
+          c.paid,
+          c.rem,
+          `"${share}%"`
+        ].join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `customer_receivables_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderProductAndCustomerReports() {
+      const { branches, totalAmt, rows: pRows } = getProductMatrixRows();
+
+      document.getElementById("productMatrixHead").innerHTML = `
+        <tr>
+          <th>Бүтээгдэхүүн / Үйлчилгээ</th>
+          ${branches.map(b => `<th class="right">${b}</th>`).join("")}
+          <th class="right">Гүйлгээ</th>
+          <th class="right">Нийт дүн (₮)</th>
+          <th class="right">Эзлэх хувь</th>
+        </tr>
+      `;
+
       document.getElementById("productReportBody").innerHTML = pRows.length === 0
         ? `<tr><td colspan="${branches.length + 4}" class="muted">Бүтээгдэхүүний борлуулалтын өгөгдөл алга.</td></tr>`
         : pRows.map(r => {
@@ -2268,23 +2441,7 @@
         thrInput.value = threshold;
       }
 
-      const cMap = new Map();
-      list.forEach(s => {
-        const cname = (s.customer || "Харилцагч").trim();
-        if (!cMap.has(cname)) {
-          cMap.set(cname, { name: cname, branches: new Set(), count: 0, amount: 0, paid: 0 });
-        }
-        const item = cMap.get(cname);
-        item.branches.add(s.branch);
-        item.count += 1;
-        item.amount += Number(s.amount) || 0;
-        item.paid += Number(s.paid) || 0;
-      });
-
-      const cRows = [...cMap.values()]
-        .map(c => ({ ...c, rem: Math.max(0, c.amount - c.paid) }))
-        .sort((a, b) => b.rem - a.rem || b.amount - a.amount);
-
+      const cRows = getCustomerReportRows();
       const totalRecAmt = cRows.reduce((a, c) => a + c.rem, 0);
       const highRecList = cRows.filter(c => threshold > 0 && c.rem >= threshold);
       const alertBox = document.getElementById("highReceivableAlert");
@@ -2360,7 +2517,7 @@
 
       const histEntries = Object.entries(state.payrollLockedMonths || {}).sort((a, b) => b[0].localeCompare(a[0]));
       document.getElementById("payrollHistoryBody").innerHTML = histEntries.length === 0
-        ? `<tr><td colspan="6" class="muted">Түгжигдсэн сарын цалингийн түүх хараахан алга.</td></tr>`
+        ? `<tr><td colspan="7" class="muted">Түгжигдсэн сарын цалингийн түүх хараахан алга.</td></tr>`
         : histEntries.map(([monthKey, obj]) => {
             const mRows = Object.values(obj.rows || {});
             const sumGross = mRows.reduce((a, x) => a + (Number(x.gross) || 0), 0);
@@ -2374,9 +2531,56 @@
                 <td class="right">${fmtMoney(sumGross)}</td>
                 <td class="right">${fmtMoney(sumTax)}</td>
                 <td class="right"><b>${fmtMoney(sumNet)}</b></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="btn-light btn-sm" onclick="inspectLockedMonth('${monthKey}')">Дэлгэрэнгүй</button>
+                    <button class="btn-danger btn-sm" onclick="deleteLockedMonth('${monthKey}')">Устгах</button>
+                  </div>
+                </td>
               </tr>
             `;
           }).join("");
+
+      const detailBox = document.getElementById("payrollHistoryDetail");
+      if (inspectedHistoryMonth && state.payrollLockedMonths[inspectedHistoryMonth]) {
+        const dObj = state.payrollLockedMonths[inspectedHistoryMonth];
+        const dRows = Object.values(dObj.rows || {});
+        detailBox.style.display = "block";
+        detailBox.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <b>${inspectedHistoryMonth} сарын хадгалсан цалингийн дэлгэрэнгүй</b>
+            <button class="btn-light btn-sm" onclick="inspectLockedMonth('${inspectedHistoryMonth}')">Хаах</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Ажилтан</th>
+                <th>Салбар</th>
+                <th class="right">Үндсэн</th>
+                <th class="right">Урамшуулал</th>
+                <th class="right">Нийт</th>
+                <th class="right">НДШ + ХХОАТ</th>
+                <th class="right">Гарт олгох</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dRows.map(x => `
+                <tr>
+                  <td><b>${x.name}</b></td>
+                  <td>${x.branch}</td>
+                  <td class="right">${fmtMoney(x.base)}</td>
+                  <td class="right">${fmtMoney(x.bonus)}</td>
+                  <td class="right">${fmtMoney(x.gross)}</td>
+                  <td class="right">${fmtMoney((x.ndsh || 0) + (x.hhoat || 0))}</td>
+                  <td class="right"><b>${fmtMoney(x.net)}</b></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } else {
+        detailBox.style.display = "none";
+      }
 
       document.getElementById("empManageBody").innerHTML = state.employees.map(emp => `
         <tr>
