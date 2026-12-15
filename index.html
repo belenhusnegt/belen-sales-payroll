@@ -1425,13 +1425,43 @@
       });
 
       const empBody = document.getElementById("empReportBody");
-      empBody.innerHTML = "";
-      Array.from(empMap.values()).forEach((e) => {
-        const sCalc = calcMetricBonus("sales", empTarget, e.sales);
-        const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
-        const mult = getBranchMultiplier(e.branch, branchSalesMap);
-        const finalBonus = Math.round((sCalc.bonus + cCalc.bonus) * mult);
-        totalBonus += finalBonus;
+    empBody.innerHTML = "";
+    Array.from(empMap.values()).forEach((e) => {
+      const sCalc = calcMetricBonus("sales", empTarget, e.sales);
+      const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
+      const mult = getBranchMultiplier(e.branch, branchSalesMap);
+      const finalBonus = Math.round((sCalc.bonus + cCalc.bonus) * mult);
+      totalBonus += finalBonus;
+
+      const syncedMap = (state && state.bonusSyncedMap && typeof state.bonusSyncedMap === "object") ? state.bonusSyncedMap : {};
+      const hasSynced = Object.prototype.hasOwnProperty.call(syncedMap, e.employee);
+      const syncedVal = Number(syncedMap[e.employee]);
+      const safeEmp = String(e.employee).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      let label = "Цалинд татах";
+      let styleAttr = "";
+      if (hasSynced && syncedVal === finalBonus) {
+        label = "✓ Татагдсан";
+        styleAttr = ' style="background:#16a34a;color:#fff;border-color:#16a34a;"';
+      } else if (hasSynced && syncedVal !== finalBonus) {
+        label = "↻ Шинэчлэх";
+        styleAttr = ' style="background:#eab308;color:#111827;border-color:#eab308;"';
+      }
+      const btnHtml = `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><b>${e.employee}</b></td>
+        <td>${e.branch}</td>
+        <td>${e.count}</td>
+        <td>${fmt(e.sales)}</td>
+        <td>${sCalc.pct.toFixed(1)}%</td>
+        <td>${state.branchConfig.useMultiplier ? `× ${mult}` : "—"}</td>
+        <td><b>${fmt(finalBonus)}</b></td>
+        <td>${btnHtml}</td>
+      `;
+      empBody.appendChild(tr);
+    });
+    const btnHtml = `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><b>${e.employee}</b></td>
