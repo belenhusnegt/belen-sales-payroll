@@ -256,6 +256,27 @@
       margin-top: 12px;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9990;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      max-width: 720px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+    }
+
     .toast {
       position: fixed;
       right: 18px;
@@ -270,6 +291,13 @@
       z-index: 9999;
       display: none;
     }
+
+    @media print {
+      header, .tabs, .no-print, .toast, .modal-backdrop { display: none !important; }
+      body { background: #fff; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -282,6 +310,9 @@
       <span id="dbStatus" class="badge b-warn">Supabase: Шалгаж байна...</span>
       <button class="btn-light btn-sm" onclick="manualCloudPull()">Үүлнээс сэргээх</button>
       <button class="btn-light btn-sm" onclick="exportAllJSON()">Нөөц JSON татах</button>
+      <button class="btn-light btn-sm" onclick="document.getElementById('jsonImportInput').click()">JSON сэргээх</button>
+      <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;" onchange="importAllJSON(event)" />
+      <button class="btn-light btn-sm" onclick="window.print()">Хэвлэх / PDF</button>
       <button class="btn-warn btn-sm" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
     </div>
   </header>
@@ -300,7 +331,7 @@
     <div id="tab-dashboard" class="tab-panel active">
       <div class="card">
         <h2>Хяналтын самбар & Тайлангийн шүүлтүүр</h2>
-        <div class="grid-4" style="margin-bottom:14px;">
+        <div class="grid-4 no-print" style="margin-bottom:14px;">
           <div>
             <label>Тайлант сар</label>
             <input type="month" id="fltMonth" onchange="renderAll()" />
@@ -324,7 +355,7 @@
           </div>
         </div>
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
           <button class="btn-light" onclick="resetDashboardFilters()">Шүүлтүүр цэвэрлэх</button>
           <button class="btn-light" onclick="exportSalesCSV()">CSV тайлан татах</button>
           <button class="btn-primary" onclick="addDemoData()">Жишээ өгөгдөл нэмэх</button>
@@ -345,17 +376,17 @@
           <div class="kpi">
             <div class="title">Бэлэн & Дансны цэвэр үлдэгдэл</div>
             <div class="val" id="kpiCashBankTotal">0 ₮</div>
-            <div class="sub" id="kpiReceivableSub">Үлдэгдэл авлага: 0 ₮</div>
+            <div class="sub" id="kpiCashBankSplitSub">Бэлэн: 0 ₮ • Банк: 0 ₮</div>
           </div>
           <div class="kpi">
-            <div class="title">Шинэ хэрэглэгч</div>
+            <div class="title">Шинэ хэрэглэгч / Үлдэгдэл авлага</div>
             <div class="val" id="kpiNewCustTotal">0</div>
-            <div class="sub">Шүүсэн гүйлгээнээс</div>
+            <div class="sub" id="kpiReceivableSub">Үлдэгдэл авлага: 0 ₮</div>
           </div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card no-print">
         <h2>Шинэ борлуулалт бүртгэх</h2>
         <div class="grid-5" style="margin-bottom:10px;">
           <div>
@@ -427,7 +458,7 @@
                 <th class="right">Төлсөн</th>
                 <th class="right">Үлдэгдэл</th>
                 <th>Төлөлтийн түүх</th>
-                <th>Төлөлт оруулах</th>
+                <th class="no-print">Төлөлт оруулах</th>
               </tr>
             </thead>
             <tbody id="receivableBody"></tbody>
@@ -450,7 +481,7 @@
                 <th>Төлбөр</th>
                 <th class="right">Дүн</th>
                 <th>Тулгалт</th>
-                <th>Үйлдэл</th>
+                <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="salesBody"></tbody>
@@ -463,7 +494,7 @@
     <div id="tab-reconcile" class="tab-panel">
       <div class="card">
         <h2>Банкны хуулга задлах & Автомат тулгалт</h2>
-        <div class="grid-3" style="margin-bottom:12px;">
+        <div class="grid-3 no-print" style="margin-bottom:12px;">
           <div>
             <label>Хуулгын мөрүүд (Огноо | Дүн | Шимтгэл | Тайлбар)</label>
             <textarea id="stmtBulkInput" placeholder="2026-12-05 | 6500000 | 0 | Номин орлого&#10;2026-12-10 | 3998000 | 2000 | Оргил шилжүүлэг"></textarea>
@@ -531,9 +562,9 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <h2 style="margin:0;">Борлуулалт ба Төлөлтийн тулгалт (Сар / Огнооны завсрын шүүлтүүртэй)</h2>
-          <button class="btn-light btn-sm" onclick="resetReconcileFilters()">Тулгалтын шүүлтүүр цэвэрлэх</button>
+          <button class="btn-light btn-sm no-print" onclick="resetReconcileFilters()">Тулгалтын шүүлтүүр цэвэрлэх</button>
         </div>
-        <div class="grid-5" style="margin-bottom:12px;">
+        <div class="grid-5 no-print" style="margin-bottom:12px;">
           <div>
             <label>Тулгалтын сар шүүлтүүр</label>
             <input type="month" id="recMonthFilter" onchange="renderReconcile()" />
@@ -571,7 +602,7 @@
                 <th class="right">Тулгах дүн</th>
                 <th>Төлөв</th>
                 <th>Зөрүүний шалтгаан</th>
-                <th>Үйлдэл</th>
+                <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="recSalesBody"></tbody>
@@ -591,7 +622,7 @@
                 <th class="right">Шимтгэл / Зөрүү (₮)</th>
                 <th>Холбосон баримт / Гараар сонгох</th>
                 <th>Таарц</th>
-                <th>Үйлдэл</th>
+                <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="recStmtBody"></tbody>
@@ -604,7 +635,7 @@
     <div id="tab-kpi" class="tab-panel">
       <div class="card">
         <h2>Салбарын төлөвлөгөө, биелэлт & Бонусын бодолтын нөхцөл</h2>
-        <div class="grid-2" style="margin-bottom:12px;">
+        <div class="grid-2 no-print" style="margin-bottom:12px;">
           <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
             <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
             Салбарын төлөвлөгөөний биелэлтээр ажилтны бонусыг үржүүлэх
@@ -615,7 +646,7 @@
           </label>
         </div>
 
-        <div class="grid-3" style="margin-bottom:14px;">
+        <div class="grid-3 no-print" style="margin-bottom:14px;">
           <div>
             <label>Салбар 100%+ биелбэл үржүүлэгч</label>
             <input type="number" step="0.05" id="multHigh" value="1.2" onchange="saveKpiSettings()" />
@@ -660,7 +691,7 @@
                 <th>Бодолтын тайлбар</th>
                 <th class="right">Эцсийн бонус</th>
                 <th>Цалингийн төлөв</th>
-                <th>Үйлдэл</th>
+                <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="empReportBody"></tbody>
@@ -668,7 +699,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card no-print">
         <h2>Ажилтны сарын төлөвлөгөө & Шатлалт (KPI Rules)</h2>
         <div class="grid-4" style="margin-bottom:14px;">
           <div>
@@ -740,7 +771,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
           <h2 style="margin:0;">Бүтээгдэхүүн × Салбарын матриц тайлан</h2>
-          <div class="row-actions">
+          <div class="row-actions no-print">
             <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
               <input type="checkbox" id="reportOnlyReconciled" onchange="toggleReportOnlyReconciled(this.checked)" style="width:auto;" />
               Зөвхөн тулгагдсан борлуулалтаар
@@ -759,7 +790,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
           <h2 style="margin:0;">Харилцагчийн нэгдсэн тооцоо & Өндөр авлагын анхааруулга</h2>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="no-print" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <label style="margin:0; white-space:nowrap;">Өндөр авлагын босго (₮):</label>
             <input type="number" id="highRecThresholdInput" value="2000000" onchange="updateHighRecThreshold(this.value)" style="width:150px;" />
             <button class="btn-light btn-sm" onclick="exportCustomerReportCSV()">Харилцагчийн Excel/CSV татах</button>
@@ -791,10 +822,11 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <h2 style="margin:0;">Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ 11.5% - ХХОАТ 10%)</h2>
-          <div class="row-actions">
+          <div class="row-actions no-print">
             <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
             <button class="btn-primary btn-sm" onclick="exportPayrollExcel()">Excel рүү татах</button>
             <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах & Түгжих</button>
+            <button class="btn-warn btn-sm" id="btnPayPayrollCash" onclick="recordLockedPayrollToCash()" style="display:none;">Цалинг зарлагад бүртгэх</button>
             <button class="btn-light btn-sm" id="btnUnlockPayroll" onclick="unlockCurrentPayrollMonth()" style="display:none;">Түгжээ тайлах</button>
           </div>
         </div>
@@ -829,7 +861,7 @@
                 <th class="right">Нийт олгох цалин</th>
                 <th class="right">Нийт НДШ + ХХОАТ</th>
                 <th class="right">Нийт гарт олгох</th>
-                <th>Үйлдэл</th>
+                <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
             <tbody id="payrollHistoryBody"></tbody>
@@ -838,7 +870,7 @@
         <div id="payrollHistoryDetail" class="detail-box" style="display:none;"></div>
       </div>
 
-      <div class="card">
+      <div class="card no-print">
         <h2>Ажилтан & Үндсэн цалингийн удирдлага</h2>
         <div class="grid-6" style="margin-bottom:12px;">
           <div>
@@ -887,13 +919,36 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
           <h2 style="margin:0;">Касс & Банкны гүйлгээний дэвтэр</h2>
-          <div class="row-actions">
+          <div class="row-actions no-print">
             <button class="btn-light btn-sm" onclick="resetCashFilters()">Шүүлтүүр цэвэрлэх</button>
             <button class="btn-light btn-sm" onclick="exportCashCSV()">Касс/Банк CSV татах</button>
           </div>
         </div>
 
-        <div class="grid-4" style="margin-bottom:12px;">
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="kpi">
+            <div class="title">Бэлэн кассын үлдэгдэл</div>
+            <div class="val" id="cashOnlyBal">0 ₮</div>
+            <div class="sub">Бэлэн дансны цэвэр дүн</div>
+          </div>
+          <div class="kpi">
+            <div class="title">Банкны дансны үлдэгдэл</div>
+            <div class="val" id="bankOnlyBal">0 ₮</div>
+            <div class="sub">Банкны дансны цэвэр дүн</div>
+          </div>
+          <div class="kpi">
+            <div class="title">Шүүсэн орлого / Зарлага</div>
+            <div class="val" id="cashInTotal" style="color:var(--success);">0 ₮</div>
+            <div class="sub" id="cashOutSub" style="color:var(--danger);">Зарлага: 0 ₮</div>
+          </div>
+          <div class="kpi">
+            <div class="title">Шүүсэн цэвэр үлдэгдэл</div>
+            <div class="val" id="cashNetTotal">0 ₮</div>
+            <div class="sub" id="cashCountSub">0 гүйлгээ</div>
+          </div>
+        </div>
+
+        <div class="grid-4 no-print" style="margin-bottom:12px;">
           <div>
             <label>Сар шүүлтүүр</label>
             <input type="month" id="cashFltMonth" onchange="renderCash()" />
@@ -920,26 +975,7 @@
           </div>
         </div>
 
-        <div class="grid-4" style="margin-bottom:14px;">
-          <div class="kpi">
-            <div class="title">Шүүсэн орлого</div>
-            <div class="val" id="cashInTotal" style="color:var(--success);">0 ₮</div>
-          </div>
-          <div class="kpi">
-            <div class="title">Шүүсэн зарлага</div>
-            <div class="val" id="cashOutTotal" style="color:var(--danger);">0 ₮</div>
-          </div>
-          <div class="kpi">
-            <div class="title">Шүүсэн цэвэр үлдэгдэл</div>
-            <div class="val" id="cashNetTotal">0 ₮</div>
-          </div>
-          <div class="kpi">
-            <div class="title">Гүйлгээний тоо</div>
-            <div class="val" id="cashCountTotal">0</div>
-          </div>
-        </div>
-
-        <div class="grid-5" style="margin-bottom:12px;">
+        <div class="grid-5 no-print" style="margin-bottom:12px;">
           <div>
             <label>Огноо</label>
             <input type="date" id="cashDate" />
@@ -967,7 +1003,7 @@
             <input type="text" id="cashDesc" placeholder="Гүйлгээний утга" />
           </div>
         </div>
-        <button class="btn-primary" onclick="addCashTx()">+ Гүйлгээ нэмэх</button>
+        <button class="btn-primary no-print" onclick="addCashTx()">+ Гүйлгээ нэмэх</button>
 
         <div style="overflow-x:auto; margin-top:16px;">
           <table>
@@ -978,12 +1014,70 @@
                 <th>Данс</th>
                 <th>Тайлбар</th>
                 <th class="right">Дүн (₮)</th>
-                <th>Устгах</th>
+                <th class="no-print">Устгах</th>
               </tr>
             </thead>
             <tbody id="cashBody"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT SALE MODAL -->
+  <div class="modal-backdrop" id="editSaleModal">
+    <div class="modal-card">
+      <h2 style="margin:0 0 14px;">Борлуулалтын гүйлгээ засах</h2>
+      <input type="hidden" id="editSaleId" />
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div>
+          <label>Огноо</label>
+          <input type="date" id="editSaleDate" />
+        </div>
+        <div>
+          <label>Салбар</label>
+          <select id="editSaleBranch"></select>
+        </div>
+        <div>
+          <label>Баримт №</label>
+          <input type="text" id="editSaleDoc" />
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div>
+          <label>Харилцагч</label>
+          <input type="text" id="editSaleCustomer" />
+        </div>
+        <div>
+          <label>Бүтээгдэхүүн</label>
+          <input type="text" id="editSaleProduct" />
+        </div>
+        <div>
+          <label>Хариуцсан ажилтан</label>
+          <select id="editSaleEmp"></select>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div>
+          <label>Дүн (₮)</label>
+          <input type="number" id="editSaleAmount" />
+        </div>
+        <div>
+          <label>Төлбөрийн хэлбэр</label>
+          <select id="editSalePayType">
+            <option value="Банк">Банк</option>
+            <option value="Бэлэн">Бэлэн</option>
+            <option value="Зээл">Зээл</option>
+          </select>
+        </div>
+        <div>
+          <label>Шинэ хэрэглэгч</label>
+          <input type="number" id="editSaleNewCust" min="0" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-light" onclick="closeEditSaleModal()">Болих</button>
+        <button class="btn-primary" onclick="saveEditedSale()">Хадгалах</button>
       </div>
     </div>
   </div>
@@ -1000,7 +1094,7 @@
     let cloudSaveTimer = null;
     let inspectedHistoryMonth = null;
 
-    const STORAGE_KEY = "belen_sales_payroll_v8";
+    const STORAGE_KEY = "belen_sales_payroll_v9";
     const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
     const defaultEmployees = [
       { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
@@ -1032,6 +1126,7 @@
       ],
       bonusSyncedMap: {},
       payrollLockedMonths: {},
+      payrollCashRecordedMonths: {},
       highRecThreshold: 2000000,
       feeExpenseRecordedKey: "",
       stmtFeeTol: 5000,
@@ -1070,7 +1165,8 @@
             kpiSettings: { ...state.kpiSettings, ...(parsed.kpiSettings || {}) },
             branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
             bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
-            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) }
+            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
+            payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) }
           };
         }
       } catch (e) {
@@ -1114,7 +1210,8 @@
             kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
             branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
             bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
-            payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) }
+            payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
+            payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           populateSelects();
@@ -1163,7 +1260,8 @@
               kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
               branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
               bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
-              payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) }
+              payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
+              payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             populateSelects();
@@ -1264,26 +1362,32 @@
       const branches = [...new Set([...defaultBranches, ...Object.keys(state.branchTargets || {})])];
       const fltBranch = document.getElementById("fltBranch");
       const saleBranch = document.getElementById("saleBranch");
+      const editSaleBranch = document.getElementById("editSaleBranch");
       const newEmpBranch = document.getElementById("newEmpBranch");
       const prevFltBranch = fltBranch.value;
       const prevSaleBranch = saleBranch.value;
 
       fltBranch.innerHTML = `<option value="Бүх салбар">Бүх салбар</option>` +
         branches.map(b => `<option value="${b}">${b}</option>`).join("");
-      saleBranch.innerHTML = branches.map(b => `<option value="${b}">${b}</option>`).join("");
-      newEmpBranch.innerHTML = branches.map(b => `<option value="${b}">${b}</option>`).join("");
+      const branchOpts = branches.map(b => `<option value="${b}">${b}</option>`).join("");
+      saleBranch.innerHTML = branchOpts;
+      editSaleBranch.innerHTML = branchOpts;
+      newEmpBranch.innerHTML = branchOpts;
 
       if (prevFltBranch) fltBranch.value = prevFltBranch;
       if (prevSaleBranch) saleBranch.value = prevSaleBranch;
 
       const fltEmp = document.getElementById("fltEmp");
       const saleEmp = document.getElementById("saleEmp");
+      const editSaleEmp = document.getElementById("editSaleEmp");
       const targetEmp = document.getElementById("targetEmp");
       const prevFltEmp = fltEmp.value;
 
       fltEmp.innerHTML = `<option value="Бүх ажилтан">Бүх ажилтан</option>` +
         state.employees.map(e => `<option value="${e.id}">${e.name} (${e.branch})</option>`).join("");
-      saleEmp.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.branch})</option>`).join("");
+      const empOpts = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.branch})</option>`).join("");
+      saleEmp.innerHTML = empOpts;
+      editSaleEmp.innerHTML = empOpts;
       targetEmp.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
 
       if (prevFltEmp) fltEmp.value = prevFltEmp;
@@ -1376,6 +1480,104 @@
       saveState();
       renderAll();
       showToast("Борлуулалт бүртгэгдлээ.");
+    }
+
+    function openEditSaleModal(saleId) {
+      const s = state.salesTx.find(x => x.id === saleId);
+      if (!s) return;
+      populateSelects();
+      document.getElementById("editSaleId").value = s.id;
+      document.getElementById("editSaleDate").value = s.date;
+      document.getElementById("editSaleBranch").value = s.branch;
+      document.getElementById("editSaleDoc").value = s.doc;
+      document.getElementById("editSaleCustomer").value = s.customer;
+      document.getElementById("editSaleProduct").value = s.product || "";
+      document.getElementById("editSaleEmp").value = s.empId;
+      document.getElementById("editSaleAmount").value = s.amount;
+      document.getElementById("editSalePayType").value = s.payType;
+      document.getElementById("editSaleNewCust").value = s.newCust || 0;
+      document.getElementById("editSaleModal").style.display = "flex";
+    }
+
+    function closeEditSaleModal() {
+      document.getElementById("editSaleModal").style.display = "none";
+    }
+
+    function saveEditedSale() {
+      const id = document.getElementById("editSaleId").value;
+      const s = state.salesTx.find(x => x.id === id);
+      if (!s) return;
+
+      const newDate = document.getElementById("editSaleDate").value || s.date;
+      const newBranch = document.getElementById("editSaleBranch").value || s.branch;
+      const newDoc = document.getElementById("editSaleDoc").value.trim() || s.doc;
+      const newCustomer = document.getElementById("editSaleCustomer").value.trim() || s.customer;
+      const newProduct = document.getElementById("editSaleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
+      const newEmpId = document.getElementById("editSaleEmp").value || s.empId;
+      const newAmount = Number(document.getElementById("editSaleAmount").value) || 0;
+      const newPayType = document.getElementById("editSalePayType").value;
+      const newCust = Number(document.getElementById("editSaleNewCust").value) || 0;
+
+      if (newAmount <= 0) {
+        showToast("Борлуулалтын дүнг зөв оруулна уу.");
+        return;
+      }
+
+      const prevPayType = s.payType;
+      s.date = newDate;
+      s.branch = newBranch;
+      s.doc = newDoc;
+      s.customer = newCustomer;
+      s.product = newProduct;
+      s.empId = newEmpId;
+      s.amount = newAmount;
+      s.payType = newPayType;
+      s.newCust = newCust;
+
+      if (prevPayType !== "Зээл" && newPayType === "Зээл") {
+        s.paid = 0;
+        s.paymentLogs = [];
+        state.cashTx.filter(c => c.sourceSaleId === s.id).forEach(c => deleteCashFromDb(c.id));
+        state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
+      } else if (prevPayType === "Зээл" && newPayType !== "Зээл") {
+        s.paid = newAmount;
+        s.paymentLogs = [{ id: "pl_init_" + Date.now(), date: newDate, amount: newAmount, note: "Төлбөрийн хэлбэр өөрчлөгдсөн" }];
+        const cTx = {
+          id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          date: newDate,
+          type: "Орлого",
+          account: newPayType === "Бэлэн" ? "Бэлэн" : "Банк",
+          amount: newAmount,
+          desc: `[${newBranch}] ${newDoc} • ${newCustomer} (${newProduct})`,
+          sourceSaleId: s.id,
+          isDemo: Boolean(s.isDemo)
+        };
+        state.cashTx.unshift(cTx);
+        syncCashToDb(cTx);
+      } else if (newPayType !== "Зээл") {
+        s.paid = newAmount;
+        const initCash = state.cashTx.find(c => c.sourceSaleId === s.id && !c.desc.includes("Авлагын төлөлт"));
+        if (initCash) {
+          initCash.date = newDate;
+          initCash.amount = newAmount;
+          initCash.account = newPayType === "Бэлэн" ? "Бэлэн" : "Банк";
+          initCash.desc = `[${newBranch}] ${newDoc} • ${newCustomer} (${newProduct})`;
+          syncCashToDb(initCash);
+        }
+      } else {
+        s.paid = Math.min(Number(s.paid) || 0, newAmount);
+      }
+
+      if (s.reconciled) {
+        s.reconciled = false;
+        s.reconReason = "Засварлагдсан — дахин тулгах";
+      }
+
+      closeEditSaleModal();
+      populateSelects();
+      saveState();
+      renderAll();
+      showToast("Борлуулалтын гүйлгээ шинэчлэгдлээ.");
     }
 
     function payReceivable(saleId, inputId) {
@@ -1926,6 +2128,40 @@
       });
     }
 
+    function recordLockedPayrollToCash() {
+      const m = document.getElementById("fltMonth").value || "2026-12";
+      if (!state.payrollLockedMonths[m]) {
+        showToast("Эхлээд сарын цалинг баталж түгжинэ үү.");
+        return;
+      }
+      if (state.payrollCashRecordedMonths[m]) {
+        showToast(`${m} сарын цалин аль хэдийн зарлагад бүртгэгдсэн байна.`);
+        return;
+      }
+      const rows = getCurrentMonthPayrollRows();
+      const totalNet = rows.reduce((a, r) => a + (Number(r.net) || 0), 0);
+      if (totalNet <= 0) {
+        showToast("Бүртгэх цалингийн дүн 0 байна.");
+        return;
+      }
+      const cTx = {
+        id: "c_pay_" + m + "_" + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: "Зарлага",
+        account: "Банк",
+        amount: totalNet,
+        desc: `${m} сарын цалингийн зарлага (гарт олгох дүн)`,
+        linkedPayrollMonth: m,
+        isDemo: false
+      };
+      state.cashTx.unshift(cTx);
+      state.payrollCashRecordedMonths[m] = cTx.id;
+      syncCashToDb(cTx);
+      saveState();
+      renderAll();
+      showToast(`${m} сарын ${fmtMoney(totalNet)} цалин зарлагад бүртгэгдлээ.`);
+    }
+
     function exportPayrollExcel() {
       const m = document.getElementById("fltMonth").value || "2026-12";
       const rows = getCurrentMonthPayrollRows();
@@ -2051,6 +2287,7 @@
 
     function deleteLockedMonth(monthKey) {
       delete state.payrollLockedMonths[monthKey];
+      delete state.payrollCashRecordedMonths[monthKey];
       deletePayrollHistoryFromDb(monthKey);
       if (inspectedHistoryMonth === monthKey) inspectedHistoryMonth = null;
       saveState();
@@ -2201,12 +2438,27 @@
           state.feeExpenseRecordedKey = "";
           state.statementLines.forEach(x => { x.feeRecorded = false; });
         }
+        if (target.linkedPayrollMonth && state.payrollCashRecordedMonths[target.linkedPayrollMonth]) {
+          delete state.payrollCashRecordedMonths[target.linkedPayrollMonth];
+        }
       }
       state.cashTx = state.cashTx.filter(c => c.id !== id);
       deleteCashFromDb(id);
       saveState();
       renderAll();
       showToast("Гүйлгээ устгагдлаа.");
+    }
+
+    function getAccountBalances() {
+      let cashBal = 0;
+      let bankBal = 0;
+      state.cashTx.forEach(c => {
+        const amt = Number(c.amount) || 0;
+        const delta = c.type === "Орлого" ? amt : -amt;
+        if (c.account === "Бэлэн") cashBal += delta;
+        else bankBal += delta;
+      });
+      return { cashBal, bankBal, netBal: cashBal + bankBal };
     }
 
     function renderDashboard() {
@@ -2217,9 +2469,7 @@
       const empStats = computeEmployeeBonuses();
       const totalBonus = empStats.reduce((a, e) => a + e.finalBonus, 0);
 
-      const cashIn = state.cashTx.filter(c => c.type === "Орлого").reduce((a, c) => a + (Number(c.amount) || 0), 0);
-      const cashOut = state.cashTx.filter(c => c.type === "Зарлага").reduce((a, c) => a + (Number(c.amount) || 0), 0);
-      const netCash = cashIn - cashOut;
+      const { cashBal, bankBal, netBal } = getAccountBalances();
 
       const totalReceivable = state.salesTx.reduce((a, s) => {
         const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
@@ -2232,9 +2482,10 @@
       const multTxt = state.kpiSettings.branchMultEnabled ? "Үржүүлэгч: Идэвхтэй" : "Үржүүлэгч: Идэвхгүй";
       const recTxt = state.kpiSettings.bonusOnlyReconciled ? " • Тулгагдсан борлуулалт" : "";
       document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
-      document.getElementById("kpiCashBankTotal").textContent = fmtMoney(netCash);
-      document.getElementById("kpiReceivableSub").textContent = `Үлдэгдэл авлага: ${fmtMoney(totalReceivable)}`;
+      document.getElementById("kpiCashBankTotal").textContent = fmtMoney(netBal);
+      document.getElementById("kpiCashBankSplitSub").textContent = `Бэлэн: ${fmtMoney(cashBal)} • Банк: ${fmtMoney(bankBal)}`;
       document.getElementById("kpiNewCustTotal").textContent = String(totalNewCust);
+      document.getElementById("kpiReceivableSub").textContent = `Үлдэгдэл авлага: ${fmtMoney(totalReceivable)}`;
 
       const recRows = state.salesTx.filter(s => {
         const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
@@ -2254,7 +2505,7 @@
             const logHtml = logs.length === 0
               ? `<span class="muted">Төлөлт ороогүй</span>`
               : logs.map(l => `<div class="muted">${l.date}: <b>${fmtMoney(l.amount)}</b></div>`).join("") +
-                (canUndo ? `<div style="margin-top:4px;"><button class="btn-light btn-sm" onclick="undoLastPayment('${s.id}')">Сүүлийн төлөлт буцаах</button></div>` : "");
+                (canUndo ? `<div class="no-print" style="margin-top:4px;"><button class="btn-light btn-sm" onclick="undoLastPayment('${s.id}')">Сүүлийн төлөлт буцаах</button></div>` : "");
 
             return `
               <tr>
@@ -2267,7 +2518,7 @@
                 <td class="right">${fmtMoney(paid)}</td>
                 <td class="right"><b>${fmtMoney(rem)}</b></td>
                 <td>${logHtml}</td>
-                <td>
+                <td class="no-print">
                   ${rem > 0 ? `
                     <div class="row-actions">
                       <input type="number" id="${inputId}" value="${rem}" style="width:110px; padding:5px 7px;" />
@@ -2294,7 +2545,12 @@
                 <td>${s.payType}</td>
                 <td class="right"><b>${fmtMoney(s.amount)}</b></td>
                 <td>${s.reconciled ? `<span class="badge b-ok">Тулгагдсан</span>` : `<span class="badge b-bad">Тулгаагүй</span>`}</td>
-                <td><button class="btn-danger btn-sm" onclick="deleteSale('${s.id}')">Устгах</button></td>
+                <td class="no-print">
+                  <div class="row-actions">
+                    <button class="btn-light btn-sm" onclick="openEditSaleModal('${s.id}')">Засах</button>
+                    <button class="btn-danger btn-sm" onclick="deleteSale('${s.id}')">Устгах</button>
+                  </div>
+                </td>
               </tr>
             `;
           }).join("");
@@ -2398,11 +2654,12 @@
                     <option value="Хэсэгчилсэн төлөлт" ${s.reconReason === "Хэсэгчилсэн төлөлт" ? "selected" : ""}>Хэсэгчилсэн төлөлт</option>
                     <option value="Хэсэгчилсэн төлөлт тулгагдсан" ${s.reconReason === "Хэсэгчилсэн төлөлт тулгагдсан" ? "selected" : ""}>Хэсэгчилсэн төлөлт тулгагдсан</option>
                     <option value="Шинэ төлөлт орсон — дахин тулгах" ${s.reconReason === "Шинэ төлөлт орсон — дахин тулгах" ? "selected" : ""}>Шинэ төлөлт орсон — дахин тулгах</option>
+                    <option value="Засварлагдсан — дахин тулгах" ${s.reconReason === "Засварлагдсан — дахин тулгах" ? "selected" : ""}>Засварлагдсан — дахин тулгах</option>
                     <option value="Зээлийн гүйлгээ" ${s.reconReason === "Зээлийн гүйлгээ" ? "selected" : ""}>Зээлийн гүйлгээ</option>
                     <option value="Тулгаагүй" ${!s.reconReason || s.reconReason === "Тулгаагүй" ? "selected" : ""}>Тулгаагүй</option>
                   </select>
                 </td>
-                <td>
+                <td class="no-print">
                   <button class="btn-light btn-sm" onclick="toggleReconcileSale('${s.id}')">
                     ${s.reconciled ? "Болих" : "Тулгах"}
                   </button>
@@ -2447,7 +2704,7 @@
                 <td class="right"><b>${fmtMoney(st.amount)}</b></td>
                 <td class="right">${fmtMoney(displayFee)}${(Number(st.fee) || 0) === 0 && displayFee > 0 ? `<br><span class="muted">(зөрүү)</span>` : ""}</td>
                 <td>
-                  <div class="row-actions">
+                  <div class="row-actions no-print">
                     <select id="${selId}" style="min-width:190px; padding:5px 7px; font-size:12px;">
                       ${optsWithSel}
                     </select>
@@ -2458,7 +2715,7 @@
                   ${st.matchedDoc ? `<div class="muted" style="margin-top:3px;">Холбогдсон: <b>${st.matchedDoc}</b></div>` : ""}
                 </td>
                 <td>${stBadge}</td>
-                <td>
+                <td class="no-print">
                   <div class="row-actions">
                     ${st.imported
                       ? `<span class="badge b-info">Бүртгэгдсэн</span>`
@@ -2540,7 +2797,7 @@
               ${state.kpiSettings.branchMultEnabled ? `<br><span class="muted">Суурь: ${fmtMoney(st.rawBonus)} (×${st.mult})</span>` : ""}
             </td>
             <td>${syncBadge}</td>
-            <td>
+            <td class="no-print">
               <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${st.emp.id}', ${st.finalBonus})">Цалинд татах</button>
             </td>
           </tr>
@@ -2657,13 +2914,13 @@
 
       document.getElementById("productMatrixHead").innerHTML = `
         <tr>
-          <th>Бүтээгдэхүүн / Үйлчилчилгээ</th>
+          <th>Бүтээгдэхүүн / Үйлчилгээ</th>
           ${branches.map(b => `<th class="right">${b}</th>`).join("")}
           <th class="right">Гүйлгээ</th>
           <th class="right">Нийт дүн (₮)</th>
           <th class="right">Эзлэх хувь</th>
         </tr>
-      `.replace("Үйлчилчилгээ", "Үйлчилгээ");
+      `;
 
       if (pRows.length === 0) {
         document.getElementById("productReportBody").innerHTML = `<tr><td colspan="${branches.length + 4}" class="muted">Бүтээгдэхүүний борлуулалтын өгөгдөл алга.</td></tr>`;
@@ -2766,20 +3023,28 @@
       const m = document.getElementById("fltMonth").value || "2026-12";
       const lockedObj = state.payrollLockedMonths[m];
       const isLocked = Boolean(lockedObj);
+      const isCashPaid = Boolean(state.payrollCashRecordedMonths && state.payrollCashRecordedMonths[m]);
 
       const lockBadge = document.getElementById("payrollLockBadge");
       const lockBtn = document.getElementById("btnLockPayroll");
+      const payCashBtn = document.getElementById("btnPayPayrollCash");
       const unlockBtn = document.getElementById("btnUnlockPayroll");
 
       if (isLocked) {
-        lockBadge.textContent = `${m} сар: Баталгаажсан / Түгжигдсэн`;
+        lockBadge.textContent = isCashPaid
+          ? `${m} сар: Түгжигдсэн • Зарлагад бүртгэгдсэн`
+          : `${m} сар: Баталгаажсан / Түгжигдсэн`;
         lockBadge.className = "badge b-ok";
         lockBtn.style.display = "none";
+        payCashBtn.style.display = "inline-block";
+        payCashBtn.disabled = isCashPaid;
+        payCashBtn.textContent = isCashPaid ? "✓ Зарлагад бүртгэгдсэн" : "Цалинг зарлагад бүртгэх";
         unlockBtn.style.display = "inline-block";
       } else {
         lockBadge.textContent = `${m} сар: Ноорог төлөв`;
         lockBadge.className = "badge b-warn";
         lockBtn.style.display = "inline-block";
+        payCashBtn.style.display = "none";
         unlockBtn.style.display = "none";
       }
 
@@ -2813,7 +3078,7 @@
                 <td class="right">${fmtMoney(sumGross)}</td>
                 <td class="right">${fmtMoney(sumTax)}</td>
                 <td class="right"><b>${fmtMoney(sumNet)}</b></td>
-                <td>
+                <td class="no-print">
                   <div class="row-actions">
                     <button class="btn-light btn-sm" onclick="inspectLockedMonth('${monthKey}')">Дэлгэрэнгүй</button>
                     <button class="btn-danger btn-sm" onclick="deleteLockedMonth('${monthKey}')">Устгах</button>
@@ -2831,7 +3096,7 @@
         detailBox.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <b>${inspectedHistoryMonth} сарын хадгалсан цалингийн дэлгэрэнгүй</b>
-            <button class="btn-light btn-sm" onclick="inspectLockedMonth('${inspectedHistoryMonth}')">Хаах</button>
+            <button class="btn-light btn-sm no-print" onclick="inspectLockedMonth('${inspectedHistoryMonth}')">Хаах</button>
           </div>
           <table>
             <thead>
@@ -2918,13 +3183,17 @@
     }
 
     function renderCash() {
+      const { cashBal, bankBal } = getAccountBalances();
+      document.getElementById("cashOnlyBal").textContent = fmtMoney(cashBal);
+      document.getElementById("bankOnlyBal").textContent = fmtMoney(bankBal);
+
       const filteredCash = getFilteredCashTx();
       const inc = filteredCash.filter(c => c.type === "Орлого").reduce((a, c) => a + (Number(c.amount) || 0), 0);
       const exp = filteredCash.filter(c => c.type === "Зарлага").reduce((a, c) => a + (Number(c.amount) || 0), 0);
       document.getElementById("cashInTotal").textContent = fmtMoney(inc);
-      document.getElementById("cashOutTotal").textContent = fmtMoney(exp);
+      document.getElementById("cashOutSub").textContent = `Зарлага: ${fmtMoney(exp)}`;
       document.getElementById("cashNetTotal").textContent = fmtMoney(inc - exp);
-      document.getElementById("cashCountTotal").textContent = String(filteredCash.length);
+      document.getElementById("cashCountSub").textContent = `${filteredCash.length} гүйлгээ`;
 
       document.getElementById("cashBody").innerHTML = filteredCash.length === 0
         ? `<tr><td colspan="6" class="muted">Шүүлтүүрт тохирох касс/банкны гүйлгээ алга.</td></tr>`
@@ -2935,7 +3204,7 @@
               <td>${c.account}</td>
               <td>${c.desc}</td>
               <td class="right"><b>${fmtMoney(c.amount)}</b></td>
-              <td><button class="btn-danger btn-sm" onclick="deleteCashTx('${c.id}')">Устгах</button></td>
+              <td class="no-print"><button class="btn-danger btn-sm" onclick="deleteCashTx('${c.id}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -2983,6 +3252,40 @@
       a.download = `belen_husnegt_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    function importAllJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.salesTx)) {
+            showToast("Буруу бүтэцтэй JSON файл байна.");
+            return;
+          }
+          state = {
+            ...state,
+            ...parsed,
+            kpiSettings: { ...state.kpiSettings, ...(parsed.kpiSettings || {}) },
+            branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
+            bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
+            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
+            payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) },
+            updatedAt: Date.now()
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          populateSelects();
+          renderAll();
+          scheduleCloudSave();
+          showToast("JSON нөөц өгөгдөл амжилттай сэргээгдлээ.");
+        } catch (err) {
+          showToast("JSON файл уншихад алдаа гарлаа.");
+        }
+        ev.target.value = "";
+      };
+      reader.readAsText(file, "UTF-8");
     }
 
     (async function boot() {
