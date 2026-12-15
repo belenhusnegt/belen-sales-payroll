@@ -421,7 +421,7 @@
             <select id="fltBranch" onchange="renderAll()"></select>
           </div>
           <div>
-            <label>Ажилтан</label>
+            <label>Хариуцсан хүн / Ажилтан</label>
             <select id="fltEmp" onchange="renderAll()"></select>
           </div>
           <div>
@@ -479,8 +479,9 @@
             <input type="date" id="saleDate" />
           </div>
           <div>
-            <label>Салбар</label>
-            <select id="saleBranch"></select>
+            <label>Салбар (Өөрөө бичих эсвэл сонгох)</label>
+            <input type="text" id="saleBranch" list="branchSuggest" placeholder="Салбарын нэр бичих..." />
+            <datalist id="branchSuggest"></datalist>
           </div>
           <div>
             <label>Баримт № (Автомат)</label>
@@ -499,8 +500,9 @@
         </div>
         <div class="grid-5" style="margin-bottom:12px;">
           <div>
-            <label>Хариуцсан ажилтан</label>
-            <select id="saleEmp"></select>
+            <label>Хариуцсан хүн / Ажилтан (Өөрөө бичих)</label>
+            <input type="text" id="saleEmp" list="empSuggest" placeholder="Хариуцсан хүний нэр..." />
+            <datalist id="empSuggest"></datalist>
           </div>
           <div>
             <label>Дүн (₮)</label>
@@ -539,7 +541,7 @@
                 <th>Баримт</th>
                 <th>Салбар</th>
                 <th>Харилцагч</th>
-                <th>Ажилтан</th>
+                <th>Хариуцсан хүн</th>
                 <th class="right">Нийт дүн</th>
                 <th class="right">Төлсөн</th>
                 <th class="right">Үлдэгдэл</th>
@@ -563,7 +565,7 @@
                 <th>Салбар</th>
                 <th>Харилцагч</th>
                 <th>Бүтээгдэхүүн</th>
-                <th>Ажилтан</th>
+                <th>Хариуцсан хүн</th>
                 <th>Төлбөр</th>
                 <th class="right">Дүн</th>
                 <th>Тулгалт</th>
@@ -782,12 +784,12 @@
       </div>
 
       <div class="card">
-        <h2>Ажилтны биелэлт & Урамшууллын задаргаа</h2>
+        <h2>Хариуцсан хүний биелэлт & Урамшууллын задаргаа</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
-                <th>Ажилтан / Салбар</th>
+                <th>Хариуцсан хүн / Салбар</th>
                 <th class="right">Борлуулалт / Төлөвлөгөө</th>
                 <th>Биелэлт</th>
                 <th class="right">Борлуулалтын бонус</th>
@@ -807,8 +809,8 @@
         <h2>Ажилтны сарын төлөвлөгөө & Шатлалт (KPI Rules)</h2>
         <div class="grid-4" style="margin-bottom:14px;">
           <div>
-            <label>Ажилтан</label>
-            <select id="targetEmp"></select>
+            <label>Ажилтан / Хариуцсан хүн</label>
+            <input type="text" id="targetEmp" list="empSuggest" placeholder="Ажилтны нэр бичих..." />
           </div>
           <div>
             <label>Борлуулалтын төлөвлөгөө (₮)</label>
@@ -873,13 +875,15 @@
     <!-- 4. PRODUCT & CUSTOMER REPORT -->
     <div id="tab-products" class="tab-panel">
       <div class="card no-print">
-        <h2>Харилцагч эсвэл Бүтээгдэхүүний нэр засах / нэгтгэх</h2>
+        <h2>Харилцагч, Бүтээгдэхүүн, Салбар эсвэл Хариуцсан хүний нэр засах / нэгтгэх</h2>
         <div class="grid-4">
           <div>
             <label>Төрөл</label>
             <select id="mergeEntityType" onchange="populateMergeOptions()">
               <option value="customer">Харилцагчийн нэр</option>
               <option value="product">Бүтээгдэхүүний нэр</option>
+              <option value="branch">Салбарын нэр</option>
+              <option value="employee">Хариуцсан хүний нэр</option>
             </select>
           </div>
           <div>
@@ -962,7 +966,7 @@
           <table>
             <thead>
               <tr>
-                <th>Ажилтан</th>
+                <th>Хариуцсан хүн / Ажилтан</th>
                 <th>Салбар</th>
                 <th class="right">Үндсэн цалин</th>
                 <th class="right">Урамшуулал</th>
@@ -985,7 +989,7 @@
               <tr>
                 <th>Тайлант сар</th>
                 <th>Баталгаажсан огноо</th>
-                <th class="right">Ажилтны тоо</th>
+                <th class="right">Хүний тоо</th>
                 <th class="right">Нийт олгох цалин</th>
                 <th class="right">Нийт НДШ + ХХОАТ</th>
                 <th class="right">Нийт гарт олгох</th>
@@ -999,30 +1003,30 @@
       </div>
 
       <div class="card no-print">
-        <h2>Ажилтан & Үндсэн цалингийн удирдлага</h2>
+        <h2>Хариуцсан хүн / Ажилтан & Үндсэн цалингийн удирдлага (Хязгааргүй нэмэх)</h2>
         <div class="grid-6" style="margin-bottom:12px;">
           <div>
-            <label>Ажилтны нэр</label>
-            <input type="text" id="newEmpName" placeholder="Ажилтны нэр" />
+            <label>Нэр</label>
+            <input type="text" id="newEmpName" placeholder="Нэр бичих..." />
           </div>
           <div>
             <label>Салбар</label>
-            <select id="newEmpBranch"></select>
+            <input type="text" id="newEmpBranch" list="branchSuggest" placeholder="Салбарын нэр..." />
           </div>
           <div>
             <label>Үндсэн цалин (₮)</label>
-            <input type="number" id="newEmpBase" value="1500000" />
+            <input type="number" id="newEmpBase" value="0" />
           </div>
           <div>
             <label>Борлуулалтын төлөвлөгөө (₮)</label>
-            <input type="number" id="newEmpTarget" value="15000000" />
+            <input type="number" id="newEmpTarget" value="0" />
           </div>
           <div>
             <label>Шинэ хэрэглэгч төлөвлөгөө</label>
-            <input type="number" id="newEmpCust" value="8" />
+            <input type="number" id="newEmpCust" value="0" />
           </div>
           <div style="display:flex; align-items:flex-end;">
-            <button class="btn-primary" style="width:100%;" onclick="addEmployee()">+ Ажилтан нэмэх</button>
+            <button class="btn-primary" style="width:100%;" onclick="addEmployee()">+ Нэмэх</button>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -1164,7 +1168,7 @@
         </div>
         <div>
           <label>Салбар</label>
-          <select id="editSaleBranch"></select>
+          <input type="text" id="editSaleBranch" list="branchSuggest" />
         </div>
         <div>
           <label>Баримт №</label>
@@ -1174,15 +1178,15 @@
       <div class="grid-3" style="margin-bottom:12px;">
         <div>
           <label>Харилцагч</label>
-          <input type="text" id="editSaleCustomer" />
+          <input type="text" id="editSaleCustomer" list="customerSuggest" />
         </div>
         <div>
           <label>Бүтээгдэхүүн</label>
-          <input type="text" id="editSaleProduct" />
+          <input type="text" id="editSaleProduct" list="productSuggest" />
         </div>
         <div>
-          <label>Хариуцсан ажилтан</label>
-          <select id="editSaleEmp"></select>
+          <label>Хариуцсан хүн / Ажилтан</label>
+          <input type="text" id="editSaleEmp" list="empSuggest" />
         </div>
       </div>
       <div class="grid-3" style="margin-bottom:16px;">
@@ -1236,15 +1240,8 @@
     let inspectedHistoryMonth = null;
     let pendingConfirmAction = null;
 
-    const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
-    const defaultEmployees = [
-      { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
-      { id: "emp2", name: "Сараа", branch: "Салбар 2", baseSalary: 1400000, monthlyTarget: 12000000, custTarget: 8 },
-      { id: "emp3", name: "Тэмүүлэн", branch: "Салбар 3", baseSalary: 1400000, monthlyTarget: 12000000, custTarget: 8 }
-    ];
-
     function getStorageKey() {
-      return `belen_sales_payroll_v12_${STATE_ROW_ID}`;
+      return `belen_sales_payroll_v13_${STATE_ROW_ID}`;
     }
 
     function createInitialState() {
@@ -1252,12 +1249,8 @@
         salesTx: [],
         statementLines: [],
         cashTx: [],
-        employees: JSON.parse(JSON.stringify(defaultEmployees)),
-        branchTargets: {
-          "Төв салбар": 20000000,
-          "Салбар 2": 15000000,
-          "Салбар 3": 15000000
-        },
+        employees: [],
+        branchTargets: {},
         kpiSettings: {
           branchMultEnabled: false,
           bonusOnlyReconciled: false,
@@ -1296,6 +1289,56 @@
     function fmtMoney(n) {
       const num = Number(n) || 0;
       return num.toLocaleString("mn-MN") + " ₮";
+    }
+
+    function getAllBranches() {
+      const set = new Set([
+        ...Object.keys(state.branchTargets || {}),
+        ...state.salesTx.map(s => (s.branch || "").trim()).filter(Boolean),
+        ...state.employees.map(e => (e.branch || "").trim()).filter(Boolean)
+      ]);
+      return [...set];
+    }
+
+    function getEmployeeLabel(empOrId) {
+      if (!empOrId) return "-";
+      const foundById = state.employees.find(e => e.id === empOrId);
+      if (foundById) return foundById.name;
+      const foundByName = state.employees.find(e => e.name.toLowerCase() === String(empOrId).trim().toLowerCase());
+      if (foundByName) return foundByName.name;
+      return String(empOrId);
+    }
+
+    function ensureEmployeeRecord(rawName, branchHint = "") {
+      const cleanName = (rawName || "").trim();
+      if (!cleanName) return { id: "", name: "" };
+      let existing = state.employees.find(e => e.name.toLowerCase() === cleanName.toLowerCase());
+      if (!existing) {
+        existing = {
+          id: "emp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name: cleanName,
+          branch: (branchHint || "").trim(),
+          baseSalary: 0,
+          monthlyTarget: 0,
+          custTarget: 0
+        };
+        state.employees.push(existing);
+      } else if (branchHint && !existing.branch) {
+        existing.branch = branchHint.trim();
+      }
+      return existing;
+    }
+
+    function ensureBranchRecord(rawBranch) {
+      const cleanBranch = (rawBranch || "").trim();
+      if (!cleanBranch) return "";
+      if (!state.branchTargets || typeof state.branchTargets !== "object") {
+        state.branchTargets = {};
+      }
+      if (state.branchTargets[cleanBranch] === undefined) {
+        state.branchTargets[cleanBranch] = 0;
+      }
+      return cleanBranch;
     }
 
     function computeNextInvoiceNumber() {
@@ -1680,8 +1723,20 @@
       const typeSel = document.getElementById("mergeEntityType");
       const oldSel = document.getElementById("mergeOldName");
       if (!typeSel || !oldSel) return;
-      const isCust = typeSel.value === "customer";
-      const list = [...new Set(state.salesTx.map(s => (isCust ? s.customer : s.product) || "").map(x => x.trim()).filter(Boolean))].sort();
+      const mode = typeSel.value;
+      let list = [];
+      if (mode === "customer") {
+        list = [...new Set(state.salesTx.map(s => (s.customer || "").trim()).filter(Boolean))];
+      } else if (mode === "product") {
+        list = [...new Set(state.salesTx.map(s => (s.product || "").trim()).filter(Boolean))];
+      } else if (mode === "branch") {
+        list = getAllBranches();
+      } else if (mode === "employee") {
+        const namesFromSales = state.salesTx.map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-");
+        const namesFromEmp = state.employees.map(e => e.name).filter(Boolean);
+        list = [...new Set([...namesFromSales, ...namesFromEmp])];
+      }
+      list.sort();
       oldSel.innerHTML = list.length === 0
         ? `<option value="">Өгөгдөл алга</option>`
         : list.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
@@ -1692,7 +1747,7 @@
         showToast("Хяналтын горим идэвхтэй үед нэр засах/нэгтгэх боломжгүй.");
         return;
       }
-      const isCust = document.getElementById("mergeEntityType").value === "customer";
+      const mode = document.getElementById("mergeEntityType").value;
       const oldVal = document.getElementById("mergeOldName").value;
       const newVal = (document.getElementById("mergeNewName").value || "").trim();
       if (!oldVal || !newVal) {
@@ -1700,61 +1755,90 @@
         return;
       }
       let changed = 0;
-      state.salesTx.forEach(s => {
-        if (isCust && s.customer === oldVal) {
-          s.customer = newVal;
-          changed++;
-        } else if (!isCust && s.product === oldVal) {
-          s.product = newVal;
-          changed++;
+
+      if (mode === "customer") {
+        state.salesTx.forEach(s => {
+          if (s.customer === oldVal) { s.customer = newVal; changed++; }
+        });
+      } else if (mode === "product") {
+        state.salesTx.forEach(s => {
+          if (s.product === oldVal) { s.product = newVal; changed++; }
+        });
+      } else if (mode === "branch") {
+        state.salesTx.forEach(s => {
+          if (s.branch === oldVal) { s.branch = newVal; changed++; }
+        });
+        state.employees.forEach(e => {
+          if (e.branch === oldVal) { e.branch = newVal; changed++; }
+        });
+        if (state.branchTargets && state.branchTargets[oldVal] !== undefined) {
+          const prevT = Number(state.branchTargets[oldVal]) || 0;
+          state.branchTargets[newVal] = Math.max(Number(state.branchTargets[newVal]) || 0, prevT);
+          delete state.branchTargets[oldVal];
         }
-      });
+      } else if (mode === "employee") {
+        const targetEmp = ensureEmployeeRecord(newVal);
+        state.salesTx.forEach(s => {
+          if (getEmployeeLabel(s.empId) === oldVal) {
+            s.empId = targetEmp.id;
+            s.empName = targetEmp.name;
+            changed++;
+          }
+        });
+        state.employees = state.employees.filter(e => e.name === oldVal ? false : true);
+        if (!state.employees.some(e => e.id === targetEmp.id)) {
+          state.employees.push(targetEmp);
+        }
+      }
+
       document.getElementById("mergeNewName").value = "";
       populateSelects();
       populateMergeOptions();
       saveState();
       renderAll();
-      showToast(`${changed} гүйлгээний нэр "${newVal}" болж нэгтгэгдлээ.`);
+      showToast(`"${oldVal}" нэр "${newVal}" болж шинэчлэгдлээ (${changed} бичлэг).`);
     }
 
     function populateSelects() {
-      const branches = [...new Set([...defaultBranches, ...Object.keys(state.branchTargets || {})])];
+      const branches = getAllBranches();
       const fltBranch = document.getElementById("fltBranch");
-      const saleBranch = document.getElementById("saleBranch");
-      const editSaleBranch = document.getElementById("editSaleBranch");
-      const newEmpBranch = document.getElementById("newEmpBranch");
       const prevFltBranch = fltBranch.value;
-      const prevSaleBranch = saleBranch.value;
 
       fltBranch.innerHTML = `<option value="Бүх салбар">Бүх салбар</option>` +
         branches.map(b => `<option value="${b}">${b}</option>`).join("");
-      const branchOpts = branches.map(b => `<option value="${b}">${b}</option>`).join("");
-      saleBranch.innerHTML = branchOpts;
-      editSaleBranch.innerHTML = branchOpts;
-      newEmpBranch.innerHTML = branchOpts;
+      if (prevFltBranch && [...fltBranch.options].some(o => o.value === prevFltBranch)) {
+        fltBranch.value = prevFltBranch;
+      } else {
+        fltBranch.value = "Бүх салбар";
+      }
 
-      if (prevFltBranch) fltBranch.value = prevFltBranch;
-      if (prevSaleBranch) saleBranch.value = prevSaleBranch;
+      document.getElementById("branchSuggest").innerHTML = branches
+        .map(b => `<option value="${b.replace(/"/g, "&quot;")}"></option>`)
+        .join("");
+
+      const empNames = [...new Set([
+        ...state.employees.map(e => e.name).filter(Boolean),
+        ...state.salesTx.map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-")
+      ])];
 
       const fltEmp = document.getElementById("fltEmp");
-      const saleEmp = document.getElementById("saleEmp");
-      const editSaleEmp = document.getElementById("editSaleEmp");
-      const targetEmp = document.getElementById("targetEmp");
       const prevFltEmp = fltEmp.value;
-
       fltEmp.innerHTML = `<option value="Бүх ажилтан">Бүх ажилтан</option>` +
-        state.employees.map(e => `<option value="${e.id}">${e.name} (${e.branch})</option>`).join("");
-      const empOpts = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.branch})</option>`).join("");
-      saleEmp.innerHTML = empOpts;
-      editSaleEmp.innerHTML = empOpts;
-      targetEmp.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+        empNames.map(name => `<option value="${name.replace(/"/g, "&quot;")}">${name}</option>`).join("");
+      if (prevFltEmp && [...fltEmp.options].some(o => o.value === prevFltEmp)) {
+        fltEmp.value = prevFltEmp;
+      } else {
+        fltEmp.value = "Бүх ажилтан";
+      }
 
-      if (prevFltEmp) fltEmp.value = prevFltEmp;
+      document.getElementById("empSuggest").innerHTML = empNames
+        .map(n => `<option value="${n.replace(/"/g, "&quot;")}"></option>`)
+        .join("");
 
       const custs = [...new Set(state.salesTx.map(s => s.customer).filter(Boolean))];
       const prods = [...new Set(state.salesTx.map(s => s.product).filter(Boolean))];
-      document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${c}"></option>`).join("");
-      document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${p}"></option>`).join("");
+      document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${c.replace(/"/g, "&quot;")}"></option>`).join("");
+      document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${p.replace(/"/g, "&quot;")}"></option>`).join("");
 
       refreshNextDocPlaceholder();
       populateMergeOptions();
@@ -1770,12 +1854,12 @@
       return state.salesTx.filter(tx => {
         if (m && tx.date && !tx.date.startsWith(m)) return false;
         if (br && br !== "Бүх салбар" && tx.branch !== br) return false;
-        if (emp && emp !== "Бүх ажилтан" && tx.empId !== emp) return false;
+        const txEmpName = getEmployeeLabel(tx.empId);
+        if (emp && emp !== "Бүх ажилтан" && txEmpName !== emp) return false;
         if (pt && pt !== "Бүгд" && tx.payType !== pt) return false;
         if (forceOnlyReconciled && !tx.reconciled) return false;
         if (q) {
-          const empObj = state.employees.find(e => e.id === tx.empId);
-          const hay = `${tx.doc || ""} ${tx.customer || ""} ${tx.product || ""} ${tx.branch || ""} ${empObj ? empObj.name : ""} ${tx.amount || ""}`.toLowerCase();
+          const hay = `${tx.doc || ""} ${tx.customer || ""} ${tx.product || ""} ${tx.branch || ""} ${txEmpName} ${tx.amount || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1784,11 +1868,18 @@
 
     function addSale() {
       const date = document.getElementById("saleDate").value || new Date().toISOString().slice(0, 10);
-      const branch = document.getElementById("saleBranch").value;
+      const rawBranch = document.getElementById("saleBranch").value.trim();
+      const branch = ensureBranchRecord(rawBranch) || "Үндсэн салбар";
+      if (!rawBranch) ensureBranchRecord(branch);
+
       const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
       const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
       const product = document.getElementById("saleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
-      const empId = document.getElementById("saleEmp").value;
+
+      const rawEmp = document.getElementById("saleEmp").value.trim();
+      const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, branch) : null;
+      const empId = empRec ? empRec.id : "";
+
       const amount = Number(document.getElementById("saleAmount").value) || 0;
       const payType = document.getElementById("salePayType").value;
       const newCust = Number(document.getElementById("saleNewCust").value) || 0;
@@ -1810,6 +1901,7 @@
         customer,
         product,
         empId,
+        empName: empRec ? empRec.name : "",
         amount,
         paid,
         paymentLogs,
@@ -1856,11 +1948,11 @@
       populateSelects();
       document.getElementById("editSaleId").value = s.id;
       document.getElementById("editSaleDate").value = s.date;
-      document.getElementById("editSaleBranch").value = s.branch;
+      document.getElementById("editSaleBranch").value = s.branch || "";
       document.getElementById("editSaleDoc").value = s.doc;
       document.getElementById("editSaleCustomer").value = s.customer;
       document.getElementById("editSaleProduct").value = s.product || "";
-      document.getElementById("editSaleEmp").value = s.empId;
+      document.getElementById("editSaleEmp").value = getEmployeeLabel(s.empId) === "-" ? "" : getEmployeeLabel(s.empId);
       document.getElementById("editSaleAmount").value = s.amount;
       document.getElementById("editSalePayType").value = s.payType;
       document.getElementById("editSaleNewCust").value = s.newCust || 0;
@@ -1877,11 +1969,16 @@
       if (!s) return;
 
       const newDate = document.getElementById("editSaleDate").value || s.date;
-      const newBranch = document.getElementById("editSaleBranch").value || s.branch;
+      const rawBranch = document.getElementById("editSaleBranch").value.trim();
+      const newBranch = ensureBranchRecord(rawBranch) || s.branch || "Үндсэн салбар";
       const newDoc = document.getElementById("editSaleDoc").value.trim() || s.doc;
       const newCustomer = document.getElementById("editSaleCustomer").value.trim() || s.customer;
       const newProduct = document.getElementById("editSaleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
-      const newEmpId = document.getElementById("editSaleEmp").value || s.empId;
+
+      const rawEmp = document.getElementById("editSaleEmp").value.trim();
+      const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, newBranch) : null;
+      const newEmpId = empRec ? empRec.id : "";
+
       const newAmount = Number(document.getElementById("editSaleAmount").value) || 0;
       const newPayType = document.getElementById("editSalePayType").value;
       const newCust = Number(document.getElementById("editSaleNewCust").value) || 0;
@@ -1898,6 +1995,7 @@
       s.customer = newCustomer;
       s.product = newProduct;
       s.empId = newEmpId;
+      s.empName = empRec ? empRec.name : "";
       s.amount = newAmount;
       s.payType = newPayType;
       s.newCust = newCust;
@@ -2374,13 +2472,46 @@
       return { bonus: Math.round(bonus), pct, ruleDesc };
     }
 
+    function getAllTrackedPeople() {
+      const map = new Map();
+      state.employees.forEach(e => {
+        map.set(e.name.toLowerCase(), {
+          id: e.id,
+          name: e.name,
+          branch: e.branch || "",
+          baseSalary: Number(e.baseSalary) || 0,
+          monthlyTarget: Number(e.monthlyTarget) || 0,
+          custTarget: Number(e.custTarget) || 0
+        });
+      });
+      state.salesTx.forEach(s => {
+        const nm = getEmployeeLabel(s.empId);
+        if (!nm || nm === "-") return;
+        const key = nm.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            id: s.empId || ("dyn_" + key),
+            name: nm,
+            branch: s.branch || "",
+            baseSalary: 0,
+            monthlyTarget: 0,
+            custTarget: 0
+          });
+        } else if (!map.get(key).branch && s.branch) {
+          map.get(key).branch = s.branch;
+        }
+      });
+      return [...map.values()];
+    }
+
     function computeEmployeeBonuses() {
       const m = document.getElementById("fltMonth").value;
       const onlyRec = Boolean(state.kpiSettings.bonusOnlyReconciled);
+      const people = getAllTrackedPeople();
 
-      return state.employees.map(emp => {
+      return people.map(emp => {
         const empSalesList = state.salesTx.filter(s => {
-          if (s.empId !== emp.id) return false;
+          if (getEmployeeLabel(s.empId) !== emp.name) return false;
           if (m && s.date && !s.date.startsWith(m)) return false;
           if (onlyRec && !s.reconciled) return false;
           return true;
@@ -2413,13 +2544,13 @@
       });
     }
 
-    function syncBonusToPayroll(empId, amount) {
+    function syncBonusToPayroll(empKey, amount) {
       const m = document.getElementById("fltMonth").value || "2026-12";
       if (state.payrollLockedMonths[m]) {
         showToast(`${m} сарын цалин түгжигдсэн байна.`);
         return;
       }
-      state.bonusSyncedMap[`${m}_${empId}`] = amount;
+      state.bonusSyncedMap[`${m}_${empKey}`] = amount;
       saveState();
       renderAll();
       showToast("Урамшуулал цалингийн тооцоонд татагдлаа.");
@@ -2432,7 +2563,8 @@
       const stats = computeEmployeeBonuses();
 
       return stats.map(st => {
-        const lockedRow = isLocked && lockedObj.rows && lockedObj.rows[st.emp.id];
+        const key = st.emp.name.toLowerCase();
+        const lockedRow = isLocked && lockedObj.rows && (lockedObj.rows[key] || lockedObj.rows[st.emp.id]);
         if (lockedRow) {
           return {
             ...lockedRow,
@@ -2442,7 +2574,7 @@
           };
         }
         const base = Number(st.emp.baseSalary) || 0;
-        const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
+        const synced = state.bonusSyncedMap[`${m}_${key}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
         const bonus = synced !== undefined ? synced : st.finalBonus;
         const gross = base + bonus;
         const ndsh = Math.round(gross * 0.115);
@@ -2450,7 +2582,7 @@
         const net = gross - ndsh - hhoat;
         return {
           name: st.emp.name,
-          branch: st.emp.branch,
+          branch: st.emp.branch || "—",
           targetSales: Number(st.emp.monthlyTarget) || 0,
           actualSales: st.actualSales,
           salesPct: st.salesPctRaw,
@@ -2502,7 +2634,7 @@
       const m = document.getElementById("fltMonth").value || "2026-12";
       const rows = getCurrentMonthPayrollRows();
       const headers = [
-        "Ажилтан",
+        "Хариуцсан хүн / Ажилтан",
         "Салбар",
         "Төлөвлөгөө (₮)",
         "Бодит борлуулалт (₮)",
@@ -2575,16 +2707,17 @@
       const stats = computeEmployeeBonuses();
       const snapshot = {};
       stats.forEach(st => {
+        const key = st.emp.name.toLowerCase();
         const base = Number(st.emp.baseSalary) || 0;
-        const synced = state.bonusSyncedMap[`${m}_${st.emp.id}`];
+        const synced = state.bonusSyncedMap[`${m}_${key}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
         const bonus = synced !== undefined ? synced : st.finalBonus;
         const gross = base + bonus;
         const ndsh = Math.round(gross * 0.115);
         const hhoat = Math.round((gross - ndsh) * 0.10);
         const net = gross - ndsh - hhoat;
-        snapshot[st.emp.id] = {
+        snapshot[key] = {
           name: st.emp.name,
-          branch: st.emp.branch,
+          branch: st.emp.branch || "—",
           targetSales: Number(st.emp.monthlyTarget) || 0,
           actualSales: st.actualSales,
           salesPct: st.salesPctRaw,
@@ -2664,13 +2797,17 @@
     }
 
     function saveEmpTarget() {
-      const empId = document.getElementById("targetEmp").value;
+      const rawName = (document.getElementById("targetEmp").value || "").trim();
+      if (!rawName) {
+        showToast("Ажилтан / Хариуцсан хүний нэрийг оруулна уу.");
+        return;
+      }
+      const emp = ensureEmployeeRecord(rawName);
       const salesVal = Number(document.getElementById("targetSalesVal").value);
       const custVal = Number(document.getElementById("targetCustVal").value);
-      const emp = state.employees.find(e => e.id === empId);
-      if (!emp) return;
-      if (!isNaN(salesVal) && salesVal > 0) emp.monthlyTarget = salesVal;
+      if (!isNaN(salesVal) && salesVal >= 0) emp.monthlyTarget = salesVal;
       if (!isNaN(custVal) && custVal >= 0) emp.custTarget = custVal;
+      populateSelects();
       saveState();
       renderAll();
       showToast(`${emp.name}-ийн төлөвлөгөө шинэчлэгдлээ.`);
@@ -2705,50 +2842,45 @@
 
     function addEmployee() {
       const name = document.getElementById("newEmpName").value.trim();
-      const branch = document.getElementById("newEmpBranch").value;
-      const baseSalary = Number(document.getElementById("newEmpBase").value) || 1400000;
-      const monthlyTarget = Number(document.getElementById("newEmpTarget").value) || 12000000;
-      const custTarget = Number(document.getElementById("newEmpCust").value) || 8;
+      const branch = ensureBranchRecord(document.getElementById("newEmpBranch").value.trim());
+      const baseSalary = Number(document.getElementById("newEmpBase").value) || 0;
+      const monthlyTarget = Number(document.getElementById("newEmpTarget").value) || 0;
+      const custTarget = Number(document.getElementById("newEmpCust").value) || 0;
       if (!name) {
-        showToast("Ажилтны нэрийг оруулна уу.");
+        showToast("Нэрийг оруулна уу.");
         return;
       }
-      state.employees.push({
-        id: "emp_" + Date.now(),
-        name,
-        branch,
-        baseSalary,
-        monthlyTarget,
-        custTarget
-      });
+      const emp = ensureEmployeeRecord(name, branch);
+      emp.branch = branch;
+      emp.baseSalary = baseSalary;
+      emp.monthlyTarget = monthlyTarget;
+      emp.custTarget = custTarget;
+
       document.getElementById("newEmpName").value = "";
+      document.getElementById("newEmpBranch").value = "";
       populateSelects();
       saveState();
       renderAll();
       showToast(`${name} нэмэгдлээ.`);
     }
 
-    function updateEmpBaseSalary(empId, val) {
-      const emp = state.employees.find(e => e.id === empId);
-      if (!emp) return;
+    function updateEmpBaseSalaryByName(empName, val) {
+      const emp = ensureEmployeeRecord(empName);
       emp.baseSalary = Number(val) || 0;
       saveState();
       renderAll();
     }
 
-    function deleteEmployee(empId) {
+    function deleteEmployeeByName(empName) {
       if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед ажилтан устгах боломжгүй.");
+        showToast("Хяналтын горим идэвхтэй үед устгах боломжгүй.");
         return;
       }
-      if (state.employees.length <= 1) {
-        showToast("Хамгийн багадаа 1 ажилтан үлдэх ёстой.");
-        return;
-      }
-      state.employees = state.employees.filter(e => e.id !== empId);
+      state.employees = state.employees.filter(e => e.name.toLowerCase() !== String(empName).toLowerCase());
       populateSelects();
       saveState();
       renderAll();
+      showToast(`${empName} жагсаалтаас хасагдлаа.`);
     }
 
     function addCashTx() {
@@ -2906,7 +3038,7 @@
       document.getElementById("receivableBody").innerHTML = recRows.length === 0
         ? `<tr><td colspan="11" class="muted">Авлагын гүйлгээ алга.</td></tr>`
         : recRows.map(s => {
-            const emp = state.employees.find(e => e.id === s.empId);
+            const empName = getEmployeeLabel(s.empId);
             const paid = Number(s.paid) || 0;
             const rem = Math.max(0, (Number(s.amount) || 0) - paid);
             const inputId = "pay_inp_" + s.id;
@@ -2929,9 +3061,9 @@
                 <td>${s.date}</td>
                 <td>${rem > 0 ? calcAgingBadge(s.date) : `<span class="badge b-ok">Төлөгдсөн</span>`}</td>
                 <td><b>${s.doc}</b></td>
-                <td>${s.branch}</td>
+                <td>${s.branch || "-"}</td>
                 <td>${s.customer}</td>
-                <td>${emp ? emp.name : "-"}</td>
+                <td>${empName}</td>
                 <td class="right">${fmtMoney(s.amount)}</td>
                 <td class="right">${fmtMoney(paid)}</td>
                 <td class="right"><b>${fmtMoney(rem)}</b></td>
@@ -2955,15 +3087,15 @@
       document.getElementById("salesBody").innerHTML = filtered.length === 0
         ? `<tr><td colspan="10" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>`
         : filtered.map(s => {
-            const emp = state.employees.find(e => e.id === s.empId);
+            const empName = getEmployeeLabel(s.empId);
             return `
               <tr>
                 <td>${s.date}</td>
                 <td><b>${s.doc}</b></td>
-                <td>${s.branch}</td>
+                <td>${s.branch || "-"}</td>
                 <td>${s.customer}</td>
                 <td>${s.product || "-"}</td>
-                <td>${emp ? emp.name : "-"}</td>
+                <td>${empName}</td>
                 <td>${s.payType}</td>
                 <td class="right"><b>${fmtMoney(s.amount)}</b></td>
                 <td>${s.reconciled ? `<span class="badge b-ok">Тулгагдсан</span>` : `<span class="badge b-bad">Тулгаагүй</span>`}</td>
@@ -3160,74 +3292,79 @@
       document.getElementById("multMid").value = state.kpiSettings.multMid;
       document.getElementById("multLow").value = state.kpiSettings.multLow;
 
-      const branches = [...new Set([...defaultBranches, ...Object.keys(state.branchTargets || {})])];
-      document.getElementById("branchPerfBody").innerHTML = branches.map(br => {
-        const target = Number(state.branchTargets[br]) || 0;
-        const actual = state.salesTx
-          .filter(s => s.branch === br && (!state.kpiSettings.bonusOnlyReconciled || s.reconciled))
-          .reduce((a, s) => a + (Number(s.amount) || 0), 0);
-        const pct = target > 0 ? (actual / target) * 100 : 0;
-        const info = getBranchMultiplier(br);
-        const widthPct = Math.min(100, Math.max(0, pct));
+      const branches = getAllBranches();
+      document.getElementById("branchPerfBody").innerHTML = branches.length === 0
+        ? `<tr><td colspan="5" class="muted">Салбарын мэдээлэл хараахан бүртгэгдээгүй байна. Борлуулалт эсвэл баг дээр салбарын нэр бичнэ үү.</td></tr>`
+        : branches.map(br => {
+            const target = Number(state.branchTargets[br]) || 0;
+            const actual = state.salesTx
+              .filter(s => s.branch === br && (!state.kpiSettings.bonusOnlyReconciled || s.reconciled))
+              .reduce((a, s) => a + (Number(s.amount) || 0), 0);
+            const pct = target > 0 ? (actual / target) * 100 : 0;
+            const info = getBranchMultiplier(br);
+            const widthPct = Math.min(100, Math.max(0, pct));
 
-        return `
-          <tr>
-            <td><b>${br}</b></td>
-            <td class="right">
-              <input type="number" value="${target}" onchange="updateBranchTarget('${br}', this.value)" style="width:140px; text-align:right;" />
-            </td>
-            <td class="right"><b>${fmtMoney(actual)}</b></td>
-            <td>
-              <div><b>${pct.toFixed(1)}%</b></div>
-              <div class="progress-wrap">
-                <div class="progress-fill ${pct >= 100 ? "over" : ""}" style="width:${widthPct}%"></div>
-              </div>
-            </td>
-            <td class="right"><b>×${info.mult.toFixed(2)}</b></td>
-          </tr>
-        `;
-      }).join("");
+            return `
+              <tr>
+                <td><b>${br}</b></td>
+                <td class="right">
+                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+                </td>
+                <td class="right"><b>${fmtMoney(actual)}</b></td>
+                <td>
+                  <div><b>${pct.toFixed(1)}%</b></div>
+                  <div class="progress-wrap">
+                    <div class="progress-fill ${pct >= 100 ? "over" : ""}" style="width:${widthPct}%"></div>
+                  </div>
+                </td>
+                <td class="right"><b>×${info.mult.toFixed(2)}</b></td>
+              </tr>
+            `;
+          }).join("");
 
       const m = document.getElementById("fltMonth").value || "2026-12";
       const stats = computeEmployeeBonuses();
 
-      document.getElementById("empReportBody").innerHTML = stats.map(st => {
-        const widthPct = Math.min(100, Math.max(0, st.salesPct));
-        const syncedVal = state.bonusSyncedMap[`${m}_${st.emp.id}`];
-        let syncBadge = `<span class="badge b-warn">Татаагүй</span>`;
-        if (syncedVal !== undefined) {
-          syncBadge = syncedVal === st.finalBonus
-            ? `<span class="badge b-ok">✓ Татагдсан</span>`
-            : `<span class="badge b-warn">↻ Шинэчлэх</span>`;
-        }
+      document.getElementById("empReportBody").innerHTML = stats.length === 0
+        ? `<tr><td colspan="9" class="muted">Хариуцсан хүний мэдээлэл хараахан алга. Борлуулалт бүртгэхдээ нэр бичихэд энд автоматаар гарна.</td></tr>`
+        : stats.map(st => {
+            const empKey = st.emp.name.toLowerCase();
+            const widthPct = Math.min(100, Math.max(0, st.salesPct));
+            const syncedVal = state.bonusSyncedMap[`${m}_${empKey}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
+            let syncBadge = `<span class="badge b-warn">Татаагүй</span>`;
+            if (syncedVal !== undefined) {
+              syncBadge = syncedVal === st.finalBonus
+                ? `<span class="badge b-ok">✓ Татагдсан</span>`
+                : `<span class="badge b-warn">↻ Шинэчлэх</span>`;
+            }
 
-        return `
-          <tr>
-            <td><b>${st.emp.name}</b><br><span class="muted">${st.emp.branch}</span></td>
-            <td class="right">${fmtMoney(st.actualSales)}<br><span class="muted">/ ${fmtMoney(st.emp.monthlyTarget)}</span></td>
-            <td>
-              <div><b>${st.salesPct.toFixed(1)}%</b></div>
-              <div class="progress-wrap">
-                <div class="progress-fill ${st.salesPct >= 100 ? "over" : ""}" style="width:${widthPct}%"></div>
-              </div>
-            </td>
-            <td class="right">${fmtMoney(st.salesBonus)}</td>
-            <td class="right">${fmtMoney(st.custBonus)}</td>
-            <td>
-              <div class="muted">Борлуулалт: ${st.salesDesc}</div>
-              <div class="muted">Шинэ харилцагч: ${st.custDesc}</div>
-            </td>
-            <td class="right">
-              <b>${fmtMoney(st.finalBonus)}</b>
-              ${state.kpiSettings.branchMultEnabled ? `<br><span class="muted">Суурь: ${fmtMoney(st.rawBonus)} (×${st.mult})</span>` : ""}
-            </td>
-            <td>${syncBadge}</td>
-            <td class="no-print">
-              <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${st.emp.id}', ${st.finalBonus})">Цалинд татах</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
+            return `
+              <tr>
+                <td><b>${st.emp.name}</b><br><span class="muted">${st.emp.branch || "—"}</span></td>
+                <td class="right">${fmtMoney(st.actualSales)}<br><span class="muted">/ ${fmtMoney(st.emp.monthlyTarget)}</span></td>
+                <td>
+                  <div><b>${st.salesPct.toFixed(1)}%</b></div>
+                  <div class="progress-wrap">
+                    <div class="progress-fill ${st.salesPct >= 100 ? "over" : ""}" style="width:${widthPct}%"></div>
+                  </div>
+                </td>
+                <td class="right">${fmtMoney(st.salesBonus)}</td>
+                <td class="right">${fmtMoney(st.custBonus)}</td>
+                <td>
+                  <div class="muted">Борлуулалт: ${st.salesDesc}</div>
+                  <div class="muted">Шинэ харилцагч: ${st.custDesc}</div>
+                </td>
+                <td class="right">
+                  <b>${fmtMoney(st.finalBonus)}</b>
+                  ${state.kpiSettings.branchMultEnabled ? `<br><span class="muted">Суурь: ${fmtMoney(st.rawBonus)} (×${st.mult})</span>` : ""}
+                </td>
+                <td>${syncBadge}</td>
+                <td class="no-print">
+                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\\'")}', ${st.finalBonus})">Цалинд татах</button>
+                </td>
+              </tr>
+            `;
+          }).join("");
 
       document.getElementById("tierRulesBody").innerHTML = state.tiers.length === 0
         ? `<tr><td colspan="5" class="muted">Дүрэм бүртгэгдээгүй байна.</td></tr>`
@@ -3244,7 +3381,7 @@
 
     function getProductMatrixRows() {
       const list = getFilteredSales(Boolean(state.reportOnlyReconciled));
-      const branches = [...new Set([...defaultBranches, ...Object.keys(state.branchTargets || {})])];
+      const branches = getAllBranches();
       const totalAmt = list.reduce((a, s) => a + (Number(s.amount) || 0), 0);
 
       const pMap = new Map();
@@ -3256,7 +3393,9 @@
         const item = pMap.get(name);
         item.amount += Number(s.amount) || 0;
         item.count += 1;
-        item.branches[s.branch] = (item.branches[s.branch] || 0) + (Number(s.amount) || 0);
+        if (s.branch) {
+          item.branches[s.branch] = (item.branches[s.branch] || 0) + (Number(s.amount) || 0);
+        }
       });
 
       const rows = [...pMap.values()].sort((a, b) => b.amount - a.amount);
@@ -3295,7 +3434,7 @@
           cMap.set(cname, { name: cname, branches: new Set(), count: 0, amount: 0, paid: 0 });
         }
         const item = cMap.get(cname);
-        item.branches.add(s.branch);
+        if (s.branch) item.branches.add(s.branch);
         item.count += 1;
         item.amount += Number(s.amount) || 0;
         item.paid += Number(s.paid) || 0;
@@ -3417,7 +3556,7 @@
           return `
             <tr>
               <td><b>${c.name}</b></td>
-              <td>${[...c.branches].join(", ")}</td>
+              <td>${[...c.branches].join(", ") || "—"}</td>
               <td class="right">${c.count}</td>
               <td class="right"><b>${fmtMoney(c.amount)}</b></td>
               <td class="right">${fmtMoney(c.paid)}</td>
@@ -3474,18 +3613,20 @@
       }
 
       const rows = getCurrentMonthPayrollRows();
-      document.getElementById("payrollBody").innerHTML = rows.map(r => `
-        <tr>
-          <td><b>${r.name}</b></td>
-          <td>${r.branch}</td>
-          <td class="right">${fmtMoney(r.base)}</td>
-          <td class="right">${fmtMoney(r.bonus)}</td>
-          <td class="right"><b>${fmtMoney(r.gross)}</b></td>
-          <td class="right">${fmtMoney(r.ndsh)}</td>
-          <td class="right">${fmtMoney(r.hhoat)}</td>
-          <td class="right"><b style="color:var(--success);">${fmtMoney(r.net)}</b></td>
-        </tr>
-      `).join("");
+      document.getElementById("payrollBody").innerHTML = rows.length === 0
+        ? `<tr><td colspan="8" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>`
+        : rows.map(r => `
+            <tr>
+              <td><b>${r.name}</b></td>
+              <td>${r.branch}</td>
+              <td class="right">${fmtMoney(r.base)}</td>
+              <td class="right">${fmtMoney(r.bonus)}</td>
+              <td class="right"><b>${fmtMoney(r.gross)}</b></td>
+              <td class="right">${fmtMoney(r.ndsh)}</td>
+              <td class="right">${fmtMoney(r.hhoat)}</td>
+              <td class="right"><b style="color:var(--success);">${fmtMoney(r.net)}</b></td>
+            </tr>
+          `).join("");
 
       const histEntries = Object.entries(state.payrollLockedMonths || {}).sort((a, b) => b[0].localeCompare(a[0]));
       document.getElementById("payrollHistoryBody").innerHTML = histEntries.length === 0
@@ -3526,7 +3667,7 @@
           <table>
             <thead>
               <tr>
-                <th>Ажилтан</th>
+                <th>Хариуцсан хүн</th>
                 <th>Салбар</th>
                 <th class="right">Үндсэн</th>
                 <th class="right">Урамшуулал</th>
@@ -3554,17 +3695,20 @@
         detailBox.style.display = "none";
       }
 
-      document.getElementById("empManageBody").innerHTML = state.employees.map(emp => `
-        <tr>
-          <td><b>${emp.name}</b></td>
-          <td>${emp.branch}</td>
-          <td class="right">
-            <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalary('${emp.id}', this.value)" style="width:140px; text-align:right;" />
-          </td>
-          <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-          <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployee('${emp.id}')">Устгах</button></td>
-        </tr>
-      `).join("");
+      const people = getAllTrackedPeople();
+      document.getElementById("empManageBody").innerHTML = people.length === 0
+        ? `<tr><td colspan="5" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>`
+        : people.map(emp => `
+            <tr>
+              <td><b>${emp.name}</b></td>
+              <td>${emp.branch || "—"}</td>
+              <td class="right">
+                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+              </td>
+              <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
+              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
+            </tr>
+          `).join("");
     }
 
     function getFilteredCashTx() {
@@ -3658,15 +3802,16 @@
 
     function exportSalesCSV() {
       const rows = getFilteredSales(false);
-      const headers = ["Огноо", "Баримт", "Салбар", "Харилцагч", "Бүтээгдэхүүн", "Төлбөр", "Дүн", "Төлсөн", "Тулгагдсан"];
+      const headers = ["Огноо", "Баримт", "Салбар", "Харилцагч", "Бүтээгдэхүүн", "Хариуцсан хүн", "Төлбөр", "Дүн", "Төлсөн", "Тулгагдсан"];
       const lines = [headers.join(",")];
       rows.forEach(s => {
         lines.push([
           s.date,
           `"${s.doc}"`,
-          `"${s.branch}"`,
+          `"${s.branch || ""}"`,
           `"${s.customer}"`,
           `"${s.product || ""}"`,
+          `"${getEmployeeLabel(s.empId)}"`,
           `"${s.payType}"`,
           s.amount,
           s.paid || 0,
