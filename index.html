@@ -1121,22 +1121,31 @@
     }
 
     function runAutoMatchStatement() {
-      const rawText = document.getElementById("stmtBulkInput").value || "";
-      const lines = rawText.split(/\r?\n/);
+      const box = document.getElementById("stmtBulkInput") || document.querySelector("textarea");
+      const rawText = box ? (box.value || "") : "";
+      const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       const parsedStmt = lines.map(parseStatementLine).filter(Boolean);
 
-      const m = document.getElementById("filterMonth").value;
-      const targetSales = state.salesTx.filter((x) => (!m || x.month === m) && x.payType !== "credit");
+      const m = (document.getElementById("filterMonth")?.value || "").trim();
+      const targetSales = state.salesTx.filter((x) => {
+        const txMonth = x.month || String(x.date || "").slice(0, 7);
+        return (!m || txMonth === m) && x.payType !== "credit";
+      });
 
       const usedSalesIds = new Set();
+      let matchedCount = 0;
+
       parsedStmt.forEach((st) => {
-        const found = targetSales.find((s) => !usedSalesIds.has(s.id) && Number(s.amount) === Number(st.amount));
+        const found = targetSales.find(
+          (s) => !usedSalesIds.has(s.id) && Number(s.amount) === Number(st.amount)
+        );
         if (found) {
           found.reconciled = true;
           found.reason = "Зөрүүгүй / Тулгагдсан";
           usedSalesIds.add(found.id);
           st.matched = true;
           st.note = `Баримт ${found.docNo} (${found.customer}) таарсан`;
+          matchedCount += 1;
         } else {
           st.matched = false;
           st.note = "Хуулгад орсон ч борлуулалт таараагүй";
@@ -1146,7 +1155,7 @@
       state.statementRows = parsedStmt;
       saveLocalBackup();
       renderAll();
-      showToast(`${parsedStmt.length} хуулгын мөр шалгаж, ${usedSalesIds.size} гүйлгээг автоматаар таарууллаа.`);
+      showToast(`${parsedStmt.length} хуулгын мөр шалгаж, ${matchedCount} гүйлгээг автоматаар таарууллаа.`);
     }
 
     function clearStatementRows() {
