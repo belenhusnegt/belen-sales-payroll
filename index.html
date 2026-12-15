@@ -35,7 +35,7 @@
     header {
       background: #0f172a;
       color: #fff;
-      padding: 18px 24px;
+      padding: 16px 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -43,8 +43,28 @@
       gap: 12px;
     }
 
-    header h1 { margin: 0; font-size: 20px; font-weight: 700; }
-    header p { margin: 3px 0 0; color: #cbd5e1; font-size: 13px; }
+    header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    header p { margin: 3px 0 0; color: #cbd5e1; font-size: 12.5px; }
+
+    .org-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      padding: 5px 8px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+    }
+
+    .org-box input {
+      width: 145px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+    }
 
     .print-header {
       display: none;
@@ -57,22 +77,22 @@
 
     .container {
       max-width: 1480px;
-      margin: 20px auto;
-      padding: 0 16px 56px;
+      margin: 18px auto;
+      padding: 0 14px 56px;
     }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .tab-btn {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 10px 15px;
+      padding: 9px 14px;
       border-radius: 10px;
       font-weight: 600;
       cursor: pointer;
@@ -92,13 +112,13 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 16px;
       margin-bottom: 16px;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
 
     .card h2 {
-      margin: 0 0 14px;
+      margin: 0 0 12px;
       font-size: 16px;
       font-weight: 700;
     }
@@ -114,7 +134,14 @@
       .grid-3 { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
+      header { padding: 14px; }
+      header h1 { font-size: 17px; }
       .grid-2, .grid-4, .grid-5, .grid-6 { grid-template-columns: 1fr; }
+      .card { padding: 13px; }
+      .org-box { width: 100%; justify-content: space-between; }
+      .org-box input { flex: 1; width: auto; }
+      th, td { padding: 8px 6px; font-size: 12px; }
+      .kpi .val { font-size: 18px; }
     }
 
     label {
@@ -257,6 +284,22 @@
       font-size: 13px;
     }
 
+    .health-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 11px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .health-banner.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
     .detail-box {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -326,6 +369,11 @@
       <p>Борлуулалт • Харилцагч & Авлага • Банкны хуулгын тулгалт • Салбар & Урамшуулал • Бүтээгдэхүүн матриц • Цалин</p>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <div class="org-box no-print">
+        <span style="font-size:11.5px; color:#cbd5e1; font-weight:600;">Байгууллагын код:</span>
+        <input type="text" id="orgCodeInput" placeholder="org_default_v1" onkeydown="if(event.key==='Enter') switchOrgWorkspace()" />
+        <button class="btn-primary btn-sm" onclick="switchOrgWorkspace()">Солих</button>
+      </div>
       <span id="dbStatus" class="badge b-warn">Supabase: Шалгаж байна...</span>
       <button class="btn-light btn-sm" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
       <button class="btn-light btn-sm" onclick="manualCloudPull()">Үүлнээс сэргээх</button>
@@ -357,6 +405,7 @@
     <div id="tab-dashboard" class="tab-panel active">
       <div class="card">
         <h2>Хяналтын самбар & Тайлангийн шүүлтүүр</h2>
+        <div id="dataHealthBanner" class="health-banner ok">Өгөгдлийн эрүүл мэндийн шалгуур хэвийн.</div>
         <div class="grid-5 no-print" style="margin-bottom:14px;">
           <div>
             <label>Тайлант сар</label>
@@ -390,6 +439,7 @@
           <button class="btn-light" onclick="exportSalesCSV()">CSV тайлан татах</button>
           <button class="btn-success" onclick="startNextMonthCycle()">Шинэ сар эхлүүлэх</button>
           <button class="btn-primary" onclick="addDemoData()">Жишээ өгөгдөл нэмэх</button>
+          <button class="btn-primary" onclick="seedFullCycleTestData()">25 гүйлгээт туршилт үүсгэх</button>
           <button class="btn-warn guard-lockable" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
         </div>
 
@@ -1173,21 +1223,25 @@
   <script>
     const SUPABASE_URL = "https://nuqpdgcjxufwvajqfdsm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_z9DtPYTz4SaNVT_oUa1ZvA_8XMTeErd";
-    const STATE_ROW_ID = "org_default_v1";
+    const ORG_KEY_STORE = "belen_active_org_code_v1";
 
+    let STATE_ROW_ID = localStorage.getItem(ORG_KEY_STORE) || "org_default_v1";
     let sbClient = null;
     let dbConnected = false;
     let cloudSaveTimer = null;
     let inspectedHistoryMonth = null;
     let pendingConfirmAction = null;
 
-    const STORAGE_KEY = "belen_sales_payroll_v11";
     const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
     const defaultEmployees = [
       { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
       { id: "emp2", name: "Сараа", branch: "Салбар 2", baseSalary: 1400000, monthlyTarget: 12000000, custTarget: 8 },
       { id: "emp3", name: "Тэмүүлэн", branch: "Салбар 3", baseSalary: 1400000, monthlyTarget: 12000000, custTarget: 8 }
     ];
+
+    function getStorageKey() {
+      return `belen_sales_payroll_v12_${STATE_ROW_ID}`;
+    }
 
     function createInitialState() {
       return {
@@ -1293,6 +1347,54 @@
       return `<span class="badge b-ok">${days} хоног</span>`;
     }
 
+    function renderDataHealthCheck() {
+      const banner = document.getElementById("dataHealthBanner");
+      if (!banner) return;
+      const issues = [];
+
+      state.salesTx.forEach(s => {
+        const amt = Number(s.amount) || 0;
+        const paid = Number(s.paid) || 0;
+        if (paid > amt) {
+          issues.push(`${s.doc} баримтын төлсөн дүн (${fmtMoney(paid)}) борлуулалтын дүнгээс (${fmtMoney(amt)}) их байна.`);
+        }
+      });
+
+      const { cashBal, bankBal } = getAccountBalances();
+      if (cashBal < 0) issues.push(`Бэлэн кассын үлдэгдэл сөрөг байна (${fmtMoney(cashBal)}).`);
+      if (bankBal < 0) issues.push(`Банкны дансны үлдэгдэл сөрөг байна (${fmtMoney(bankBal)}).`);
+
+      const unrecNonCredit = state.salesTx.filter(s => s.payType !== "Зээл" && !s.reconciled);
+      if (unrecNonCredit.length > 0) {
+        const sumUnrec = unrecNonCredit.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+        issues.push(`Тулгаагүй бэлэн/банк борлуулалт: ${unrecNonCredit.length} гүйлгээ (${fmtMoney(sumUnrec)}).`);
+      }
+
+      if (issues.length === 0) {
+        banner.className = "health-banner ok";
+        banner.innerHTML = `<b>Эрүүл мэндийн шалгуур хэвийн:</b> Авлагын зөрүү, сөрөг үлдэгдэл эсвэл тулгаагүй бэлэн/банк гүйлгээ илэрсэнгүй.`;
+      } else {
+        banner.className = "health-banner";
+        banner.innerHTML = `<b>Хяналтын сануулга (${issues.length}):</b> ${issues.join(" • ")}`;
+      }
+    }
+
+    async function switchOrgWorkspace() {
+      const rawCode = (document.getElementById("orgCodeInput").value || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+      if (!rawCode) {
+        showToast("Байгууллагын кодыг оруулна уу.");
+        return;
+      }
+      STATE_ROW_ID = rawCode;
+      localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
+      state = createInitialState();
+      loadLocal();
+      populateSelects();
+      renderAll();
+      await manualCloudPull();
+      showToast(`Байгууллагын орчин "${STATE_ROW_ID}" болж солигдлоо.`);
+    }
+
     function openConfirmModal(title, message, onOk, okLabel = "Баталгаажуулах", btnClass = "btn-danger") {
       document.getElementById("confirmTitle").textContent = title;
       document.getElementById("confirmMessage").textContent = message;
@@ -1323,19 +1425,19 @@
 
       document.getElementById("printTitle").textContent = `Бэлэн Хүснэгт — ${tabName}`;
       document.getElementById("printMeta").textContent =
-        `Тайлант сар: ${m} | Салбар: ${br} | Төлбөр: ${pt} | Хэвлэсэн: ${nowStr}`;
+        `Байгууллага: ${STATE_ROW_ID} | Тайлант сар: ${m} | Салбар: ${br} | Төлбөр: ${pt} | Хэвлэсэн: ${nowStr}`;
       window.print();
     }
 
     function saveState() {
       state.updatedAt = Date.now();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(getStorageKey(), JSON.stringify(state));
       scheduleCloudSave();
     }
 
     function loadLocal() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(getStorageKey());
         if (raw) {
           const parsed = JSON.parse(raw);
           state = {
@@ -1392,7 +1494,7 @@
             payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
             payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
           };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(getStorageKey(), JSON.stringify(state));
           populateSelects();
           renderAll();
           showToast("Үүлэн сангаас өгөгдөл сэргээгдлээ.");
@@ -1426,7 +1528,7 @@
         }
 
         dbConnected = true;
-        badge.textContent = "Supabase холбогдсон (Бүрэн синк)";
+        badge.textContent = `Supabase холбогдсон (${STATE_ROW_ID})`;
         badge.className = "badge b-ok";
 
         if (data && data.payload) {
@@ -1442,7 +1544,7 @@
               payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
               payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
             };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            localStorage.setItem(getStorageKey(), JSON.stringify(state));
             populateSelects();
             renderAll();
           }
@@ -1595,7 +1697,7 @@
         "Борлуулалт, авлага, банкны хуулга, касс/банкны гүйлгээ болон цалингийн түгжсэн түүхийг бүрэн устгаж шинэ төлөвт оруулах уу?",
         async () => {
           state = createInitialState();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(getStorageKey(), JSON.stringify(state));
           document.getElementById("stmtBulkInput").value = "";
           document.getElementById("saleDoc").value = "";
           inspectedHistoryMonth = null;
@@ -1999,6 +2101,98 @@
       showToast("Жишээ өгөгдөл нэмэгдэж, тулгалт хийгдлээ.");
     }
 
+    function seedFullCycleTestData() {
+      const m = document.getElementById("fltMonth").value || new Date().toISOString().slice(0, 7);
+      const customers = ["Номин ХХК", "Оргил", "Оргил заал", "Мөнх фитнес", "Эрүүл цэг", "Тэнгис спорт", "Хүч заал"];
+      const products = ["Whey Protein 2kg", "Creatine Monohydrate 500g", "BCAA 400g", "Omega-3 180caps"];
+      const branches = ["Төв салбар", "Салбар 2", "Салбар 3"];
+      const emps = ["emp1", "emp2", "emp3"];
+      const payTypes = ["Банк", "Бэлэн", "Зээл"];
+
+      const generatedSales = [];
+      const generatedCash = [];
+      const stmtLinesText = [];
+
+      for (let i = 1; i <= 25; i++) {
+        const day = String(Math.min(28, i)).padStart(2, "0");
+        const dateStr = `${m}-${day}`;
+        const doc = `INV-${String(200 + i).padStart(3, "0")}`;
+        const branch = branches[i % branches.length];
+        const empId = emps[i % emps.length];
+        const customer = customers[i % customers.length];
+        const product = products[i % products.length];
+        const payType = payTypes[i % payTypes.length];
+        const amount = (1200000 + (i % 6) * 850000);
+        const newCust = i % 4 === 0 ? 1 : 0;
+        const paid = payType === "Зээл" ? (i % 2 === 0 ? Math.round(amount * 0.4) : 0) : amount;
+        const saleId = `test_s_${m}_${i}`;
+
+        const logs = paid > 0
+          ? [{ id: `tpl_${i}`, date: dateStr, amount: paid, account: payType === "Бэлэн" ? "Бэлэн" : "Банк", note: payType === "Зээл" ? "Хэсэгчилсэн төлөлт" : "Бүрэн төлөлт" }]
+          : [];
+
+        generatedSales.push({
+          id: saleId,
+          date: dateStr,
+          branch,
+          doc,
+          customer,
+          product,
+          empId,
+          amount,
+          paid,
+          paymentLogs: logs,
+          payType,
+          newCust,
+          reconciled: false,
+          reconReason: payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй",
+          matchedFee: 0,
+          isDemo: true
+        });
+
+        if (paid > 0) {
+          const acc = payType === "Бэлэн" ? "Бэлэн" : "Банк";
+          const cTx = {
+            id: `test_c_${m}_${i}`,
+            date: dateStr,
+            type: "Орлого",
+            account: acc,
+            amount: paid,
+            desc: `[${branch}] ${doc} • ${customer} (${product})`,
+            sourceSaleId: saleId,
+            isDemo: true
+          };
+          generatedCash.push(cTx);
+          syncCashToDb(cTx);
+          if (acc === "Банк" && i <= 15) {
+            const fee = i % 5 === 0 ? 2000 : 0;
+            stmtLinesText.push(`${dateStr} | ${paid - fee} | ${fee} | ${doc} ${customer}`);
+          }
+        }
+      }
+
+      const expTx = {
+        id: `test_exp_${m}_1`,
+        date: `${m}-15`,
+        type: "Зарлага",
+        account: "Банк",
+        amount: 2450000,
+        desc: "Сарын түрээс & агуулахын зардал (туршилт)",
+        isDemo: true
+      };
+      generatedCash.push(expTx);
+      syncCashToDb(expTx);
+
+      state.salesTx = [...generatedSales, ...state.salesTx];
+      state.cashTx = [...generatedCash, ...state.cashTx];
+      document.getElementById("stmtBulkInput").value = stmtLinesText.join("\n");
+
+      populateSelects();
+      saveState();
+      runAutoMatchStatement();
+      showToast("25 борлуулалт, хуулга болон касс/банкны туршилтын өгөгдөл үүслээ.");
+    }
+
     function clearDemoData() {
       if (state.guardMode) {
         showToast("Хяналтын горим идэвхтэй үед жишээ өгөгдөл цэвэрлэх боломжгүй.");
@@ -2015,7 +2209,7 @@
       populateSelects();
       saveState();
       renderAll();
-      showToast("Жишээ өгөгдлүүд цэвэрлэгдлээ.");
+      showToast("Жишээ / туршилтын өгөгдлүүд цэвэрлэгдлээ.");
     }
 
     function parseStatementText(raw) {
@@ -2856,6 +3050,7 @@
     }
 
     function renderDashboard() {
+      renderDataHealthCheck();
       const filtered = getFilteredSales(false);
       const totalSales = filtered.reduce((a, s) => a + (Number(s.amount) || 0), 0);
       const totalNewCust = filtered.reduce((a, s) => a + (Number(s.newCust) || 0), 0);
@@ -3671,7 +3866,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `belen_husnegt_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `belen_husnegt_${STATE_ROW_ID}_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -3697,7 +3892,7 @@
             payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) },
             updatedAt: Date.now()
           };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(getStorageKey(), JSON.stringify(state));
           populateSelects();
           renderAll();
           scheduleCloudSave();
@@ -3711,6 +3906,7 @@
     }
 
     (async function boot() {
+      document.getElementById("orgCodeInput").value = STATE_ROW_ID;
       loadLocal();
       const now = new Date();
       const curMonth = now.toISOString().slice(0, 7);
