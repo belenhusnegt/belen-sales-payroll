@@ -1835,7 +1835,7 @@
       }
 
       const paid = payType === "Зээл" ? 0 : amount;
-      const paymentLogs = paid > 0 ? [{ id: "pl_init_" + Date.now(), date, amount: paid, account: payType === "Бэлэн" ? "Бэлэн" : "Банк", note: "Анхны төлөлт" }] : [];
+      const paymentLogs = [];
 
       const tx = {
         id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -1944,7 +1944,7 @@
         state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
       } else if (prevPayType === "Зээл" && newPayType !== "Зээл") {
         s.paid = newAmount;
-        s.paymentLogs = [{ id: "pl_init_" + Date.now(), date: newDate, amount: newAmount, account: newPayType === "Бэлэн" ? "Бэлэн" : "Банк", note: "Төлбөрийн хэлбэр өөрчлөгдсөн" }];
+        s.paymentLogs = [];
         const cTx = {
           id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           date: newDate,
@@ -2072,10 +2072,10 @@
     function addDemoData() {
       const m = document.getElementById("fltMonth").value || "2026-12";
       const demoSales = [
-        { id: "demo_s1", date: `${m}-05`, branch: "Төв салбар", doc: "INV-101", customer: "Номин ХХК", product: "Whey Protein 2kg", empId: "emp1", amount: 6500000, paid: 6500000, paymentLogs: [{ id: "dpl1", date: `${m}-05`, amount: 6500000, account: "Банк", note: "Бүрэн төлөлт" }], payType: "Банк", newCust: 2, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
-        { id: "demo_s2", date: `${m}-10`, branch: "Салбар 2", doc: "INV-102", customer: "Оргил заал", product: "Creatine Monohydrate 500g", empId: "emp2", amount: 4000000, paid: 4000000, paymentLogs: [{ id: "dpl2", date: `${m}-10`, amount: 4000000, account: "Банк", note: "Шилжүүлэг" }], payType: "Банк", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
+        { id: "demo_s1", date: `${m}-05`, branch: "Төв салбар", doc: "INV-101", customer: "Номин ХХК", product: "Whey Protein 2kg", empId: "emp1", amount: 6500000, paid: 6500000, paymentLogs: [], payType: "Банк", newCust: 2, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
+        { id: "demo_s2", date: `${m}-10`, branch: "Салбар 2", doc: "INV-102", customer: "Оргил заал", product: "Creatine Monohydrate 500g", empId: "emp2", amount: 4000000, paid: 4000000, paymentLogs: [], payType: "Банк", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
         { id: "demo_s3", date: `${m}-12`, branch: "Салбар 3", doc: "INV-103", customer: "Мөнх фитнес", product: "BCAA 400g", empId: "emp3", amount: 5000000, paid: 2000000, paymentLogs: [{ id: "dpl3", date: `${m}-13`, amount: 2000000, account: "Банк", note: "1-р хэсэгчилсэн төлөлт" }], payType: "Зээл", newCust: 1, reconciled: false, reconReason: "Хэсэгчилсэн төлөлт", matchedFee: 0, isDemo: true },
-        { id: "demo_s4", date: `${m}-14`, branch: "Төв салбар", doc: "INV-104", customer: "Эрүүл цэг", product: "Whey Protein 2kg", empId: "emp1", amount: 3000000, paid: 3000000, paymentLogs: [{ id: "dpl4", date: `${m}-14`, amount: 3000000, account: "Бэлэн", note: "Бэлэн" }], payType: "Бэлэн", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true }
+        { id: "demo_s4", date: `${m}-14`, branch: "Төв салбар", doc: "INV-104", customer: "Эрүүл цэг", product: "Whey Protein 2kg", empId: "emp1", amount: 3000000, paid: 3000000, paymentLogs: [], payType: "Бэлэн", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true }
       ];
 
       const existingIds = new Set(state.salesTx.map(s => s.id));
@@ -2127,8 +2127,8 @@
         const paid = payType === "Зээл" ? (i % 2 === 0 ? Math.round(amount * 0.4) : 0) : amount;
         const saleId = `test_s_${m}_${i}`;
 
-        const logs = paid > 0
-          ? [{ id: `tpl_${i}`, date: dateStr, amount: paid, account: payType === "Бэлэн" ? "Бэлэн" : "Банк", note: payType === "Зээл" ? "Хэсэгчилсэн төлөлт" : "Бүрэн төлөлт" }]
+        const logs = (payType === "Зээл" && paid > 0)
+          ? [{ id: `tpl_${i}`, date: dateStr, amount: paid, account: "Банк", note: "Хэсэгчилсэн төлөлт" }]
           : [];
 
         generatedSales.push({
@@ -3078,8 +3078,7 @@
 
       const recRows = state.salesTx.filter(s => {
         const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
-        const hasLogs = Array.isArray(s.paymentLogs) && s.paymentLogs.length > 0;
-        return rem > 0 || s.payType === "Зээл" || hasLogs;
+        return rem > 0 || s.payType === "Зээл";
       });
 
       document.getElementById("receivableBody").innerHTML = recRows.length === 0
