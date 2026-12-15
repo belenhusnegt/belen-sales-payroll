@@ -1039,35 +1039,86 @@
     }
 
     function parseStatementLine(line) {
-      const clean = line.trim();
-      if (!clean) return null;
-      let parts = clean.includes("|") ? clean.split("|") : clean.includes("\t") ? clean.split("\t") : clean.split(",");
-      parts = parts.map((p) => p.trim()).filter(Boolean);
+  const clean = String(line || "").trim();
+  if (!clean) return null;
 
-      let date = "";
-      let amount = 0;
-      let desc = clean;
+  const lower = clean.toLowerCase();
+  // Хоосон, толгой, хөл, нийлбэр болон зарлагын мөрүүдийг алгасна
+  if (
+    lower.includes("огноо") && (lower.includes("дүн") || lower.includes("орлого") || lower.includes("зарлага")) ||
+    lower.includes("нийт дүн") ||
+    lower.includes("эхний үлдэгдэл") ||
+    lower.includes("эцсийн үлдэгдэл") ||
+    lower.includes("дансны дугаар") ||
+    lower.startsWith("зарлага")
+  ) {
+    return null;
+  }
 
-      if (parts.length >= 2) {
-        date = parts[0];
-        amount = Number(String(parts[1]).replace(/[^\d.-]/g, "")) || 0;
-        desc = parts.slice(2).join(" ") || parts[1];
-      } else {
-        const numMatch = clean.match(/[\d,]{3,}/);
-        amount = numMatch ? Number(numMatch[0].replace(/,/g, "")) : 0;
+  let parts = clean.includes("|")
+    ? clean.split("|")
+    : clean.includes("\t")
+      ? clean.split("\t")
+      : clean.split(",");
+  parts = parts.map((p) => p.trim()).filter((p) => p !== "");
+
+  let date = "";
+  let amount = 0;
+  let desc = clean;
+
+  // Огноог ямар ч байрлалаас олно (YYYY-MM-DD, YYYY.MM.DD, DD/MM/YYYY гэх мэт)
+  const dateMatch = clean.match(/\b(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{4})\b/);
+  if (dateMatch) {
+    date = dateMatch[0].replace(/\./g, "-").replace(/\//g, "-");
+  }
+
+  // Багануудаас мөнгөн дүнг (таслал, зай, бутархайтай байсан ч) зөв гаргаж авна
+  for (const p of parts) {
+    if (dateMatch && p.includes(dateMatch[0])) continue;
+    const cleanedNum = p.replace(/[₮\s]/g, "").replace(/,/g, "");
+    if (/^-?\d+(\.\d+)?$/.test(cleanedNum)) {
+      const val = Number(cleanedNum);
+      if (val > 0) {
+        amount = val;
+        break;
       }
-
-      if (!amount) return null;
-      return {
-        id: Date.now() + Math.random(),
-        date: date || "2026-12-15",
-        month: (date || "2026-12").slice(0, 7),
-        amount,
-        desc,
-        matched: false,
-        note: "Хуулгад орсон ч борлуулалт таараагүй"
-      };
     }
+  }
+
+  // Хэрэв баганад ялгагдаагүй бол мөр доторх тоог хайна
+  if (!amount) {
+    const withoutDate = dateMatch ? clean.replace(dateMatch[0], "") : clean;
+    const numMatches = withoutDate.match(/\d[\d,\s.]*\d|\d+/g) || [];
+    for (const rawNum of numMatches) {
+      const n = Number(rawNum.replace(/[\s,]/g, ""));
+      if (n >= 100 && !/^\d{4}$/.test(rawNum.trim())) {
+        amount = n;
+        break;
+      }
+    }
+  }
+
+  if (!amount || amount <= 0) return null;
+
+  // Тайлбар / гүйлгээний утгыг цэвэрлэнэ
+  desc = parts
+    .filter((p) => {
+      const n = Number(p.replace(/[₮\s,]/g, ""));
+      return !(dateMatch && p.includes(dateMatch[0])) && !(n > 0 && p.replace(/[₮\s,.-]/g, "").length > 0 && /^\d[\d\s,₮.-]*$/.test(p));
+    })
+    .join(" ")
+    .trim() || clean;
+
+  return {
+    id: Date.now() + Math.random(),
+    date: date || "2026-12-15",
+    month: (date || "2026-12").slice(0, 7),
+    amount,
+    desc,
+    matched: false,
+    note: "Хуулгад орсон ч борлуулалт таараагүй"
+  };
+}
 
     function runAutoMatchStatement() {
       const rawText = document.getElementById("stmtBulkInput").value || "";
