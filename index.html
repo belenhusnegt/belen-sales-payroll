@@ -327,13 +327,14 @@
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <span id="dbStatus" class="badge b-warn">Supabase: Шалгаж байна...</span>
+      <button class="btn-light btn-sm" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
       <button class="btn-light btn-sm" onclick="manualCloudPull()">Үүлнээс сэргээх</button>
       <button class="btn-light btn-sm" onclick="exportAllJSON()">Нөөц JSON татах</button>
       <button class="btn-light btn-sm" onclick="document.getElementById('jsonImportInput').click()">JSON сэргээх</button>
       <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;" onchange="importAllJSON(event)" />
       <button class="btn-light btn-sm" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
-      <button class="btn-warn btn-sm" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
-      <button class="btn-danger btn-sm" onclick="wipeAllDataConfirmed()">Бүх өгөгдөл цэвэрлэх</button>
+      <button class="btn-warn btn-sm guard-lockable" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
+      <button class="btn-danger btn-sm guard-lockable" onclick="wipeAllDataConfirmed()">Бүх өгөгдөл цэвэрлэх</button>
     </div>
   </header>
 
@@ -389,7 +390,7 @@
           <button class="btn-light" onclick="exportSalesCSV()">CSV тайлан татах</button>
           <button class="btn-success" onclick="startNextMonthCycle()">Шинэ сар эхлүүлэх</button>
           <button class="btn-primary" onclick="addDemoData()">Жишээ өгөгдөл нэмэх</button>
-          <button class="btn-warn" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
+          <button class="btn-warn guard-lockable" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
         </div>
 
         <div class="grid-4">
@@ -428,7 +429,7 @@
             <select id="saleBranch"></select>
           </div>
           <div>
-            <label>Баримт №</label>
+            <label>Баримт № (Автомат)</label>
             <input type="text" id="saleDoc" placeholder="INV-001" />
           </div>
           <div>
@@ -474,12 +475,13 @@
       </div>
 
       <div class="card">
-        <h2>Авлага & Олон удаагийн хэсэгчилсэн төлөлт</h2>
+        <h2>Авлага & Насжилтын хяналт (Хугацаа хэтэрсэн авлага)</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>Огноо</th>
+                <th>Насжилт</th>
                 <th>Баримт</th>
                 <th>Салбар</th>
                 <th>Харилцагч</th>
@@ -518,6 +520,24 @@
           </table>
         </div>
       </div>
+
+      <div class="card">
+        <h2>Сонгосон сарын өдөр тутмын борлуулалт & Мөнгөн урсгал</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Огноо</th>
+                <th class="right">Борлуулалт (₮)</th>
+                <th class="right">Касс/Банк орлого (₮)</th>
+                <th class="right">Касс/Банк зарлага (₮)</th>
+                <th class="right">Өдрийн цэвэр мөнгөн урсгал (₮)</th>
+              </tr>
+            </thead>
+            <tbody id="dailySummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- 2. BANK RECONCILIATION -->
@@ -548,7 +568,7 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
               <button class="btn-primary" onclick="runAutoMatchStatement()">Хуулгыг задлах & Тааруулах</button>
               <button class="btn-warn" id="btnRecordFeeExp" onclick="recordFeeVarianceAsExpense()">Шимтгэлийн зөрүүг зарлага болгох</button>
-              <button class="btn-light" onclick="clearStatementLines()">Цэвэрлэх</button>
+              <button class="btn-light guard-lockable" onclick="clearStatementLines()">Цэвэрлэх</button>
             </div>
           </div>
         </div>
@@ -798,6 +818,30 @@
 
     <!-- 4. PRODUCT & CUSTOMER REPORT -->
     <div id="tab-products" class="tab-panel">
+      <div class="card no-print">
+        <h2>Харилцагч эсвэл Бүтээгдэхүүний нэр засах / нэгтгэх</h2>
+        <div class="grid-4">
+          <div>
+            <label>Төрөл</label>
+            <select id="mergeEntityType" onchange="populateMergeOptions()">
+              <option value="customer">Харилцагчийн нэр</option>
+              <option value="product">Бүтээгдэхүүний нэр</option>
+            </select>
+          </div>
+          <div>
+            <label>Хуучин / Зөрүүтэй нэр</label>
+            <select id="mergeOldName"></select>
+          </div>
+          <div>
+            <label>Шинэ / Нэгтгэх нэр</label>
+            <input type="text" id="mergeNewName" placeholder="Жишээ: Оргил заал" />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn-primary guard-lockable" style="width:100%;" onclick="applyEntityRenameMerge()">Нэр засах / Нэгтгэх</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
           <h2 style="margin:0;">Бүтээгдэхүүн × Салбарын матриц тайлан</h2>
@@ -1137,7 +1181,7 @@
     let inspectedHistoryMonth = null;
     let pendingConfirmAction = null;
 
-    const STORAGE_KEY = "belen_sales_payroll_v10";
+    const STORAGE_KEY = "belen_sales_payroll_v11";
     const defaultBranches = ["Төв салбар", "Салбар 2", "Салбар 3"];
     const defaultEmployees = [
       { id: "emp1", name: "Болд", branch: "Төв салбар", baseSalary: 1500000, monthlyTarget: 15000000, custTarget: 10 },
@@ -1164,6 +1208,7 @@
           multLow: 0.8
         },
         reportOnlyReconciled: false,
+        guardMode: false,
         tiers: [
           { id: "t1", metric: "sales", minPct: 100, type: "percent", value: 3 },
           { id: "t2", metric: "new_cust", minPct: 100, type: "per_unit", value: 50000 }
@@ -1193,6 +1238,59 @@
     function fmtMoney(n) {
       const num = Number(n) || 0;
       return num.toLocaleString("mn-MN") + " ₮";
+    }
+
+    function computeNextInvoiceNumber() {
+      let maxNum = 100;
+      state.salesTx.forEach(s => {
+        const m = String(s.doc || "").match(/(\d+)$/);
+        if (m) {
+          const val = parseInt(m[1], 10);
+          if (!isNaN(val) && val > maxNum) maxNum = val;
+        }
+      });
+      return "INV-" + String(maxNum + 1).padStart(3, "0");
+    }
+
+    function refreshNextDocPlaceholder() {
+      const inp = document.getElementById("saleDoc");
+      if (inp) {
+        const nextDoc = computeNextInvoiceNumber();
+        inp.placeholder = nextDoc;
+        if (!inp.value.trim()) inp.value = nextDoc;
+      }
+    }
+
+    function toggleGuardMode() {
+      state.guardMode = !state.guardMode;
+      saveState();
+      applyGuardModeUI();
+      showToast(state.guardMode ? "Хяналтын горим идэвхжлээ (устгах/цэвэрлэх түгжигдсэн)." : "Хяналтын горим суллагдлаа.");
+    }
+
+    function applyGuardModeUI() {
+      const locked = Boolean(state.guardMode);
+      const btn = document.getElementById("btnGuardToggle");
+      if (btn) {
+        btn.textContent = locked ? "Хяналтын горим: Түгжигдсэн" : "Хяналтын горим: Нээлттэй";
+        btn.className = locked ? "btn-warn btn-sm" : "btn-light btn-sm";
+      }
+      document.querySelectorAll(".guard-lockable").forEach(el => {
+        el.disabled = locked;
+      });
+    }
+
+    function calcAgingBadge(dateStr) {
+      if (!dateStr) return `<span class="badge b-info">—</span>`;
+      const d = new Date(dateStr + "T00:00:00");
+      if (isNaN(d.getTime())) return `<span class="badge b-info">—</span>`;
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.max(0, Math.floor((todayMidnight - d) / 86400000));
+      if (days > 30) return `<span class="badge b-bad">${days} хоног (30+)</span>`;
+      if (days > 14) return `<span class="badge b-bad">${days} хоног (15-30)</span>`;
+      if (days > 7) return `<span class="badge b-warn">${days} хоног (8-14)</span>`;
+      return `<span class="badge b-ok">${days} хоног</span>`;
     }
 
     function openConfirmModal(title, message, onOk, okLabel = "Баталгаажуулах", btnClass = "btn-danger") {
@@ -1488,6 +1586,10 @@
     }
 
     function wipeAllDataConfirmed() {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед өгөгдөл устгах боломжгүй.");
+        return;
+      }
       openConfirmModal(
         "Бүх өгөгдлийг цэвэрлэх",
         "Борлуулалт, авлага, банкны хуулга, касс/банкны гүйлгээ болон цалингийн түгжсэн түүхийг бүрэн устгаж шинэ төлөвт оруулах уу?",
@@ -1495,6 +1597,7 @@
           state = createInitialState();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           document.getElementById("stmtBulkInput").value = "";
+          document.getElementById("saleDoc").value = "";
           inspectedHistoryMonth = null;
           populateSelects();
           renderAll();
@@ -1504,6 +1607,47 @@
         "Тийм, бүгдийг устгах",
         "btn-danger"
       );
+    }
+
+    function populateMergeOptions() {
+      const typeSel = document.getElementById("mergeEntityType");
+      const oldSel = document.getElementById("mergeOldName");
+      if (!typeSel || !oldSel) return;
+      const isCust = typeSel.value === "customer";
+      const list = [...new Set(state.salesTx.map(s => (isCust ? s.customer : s.product) || "").map(x => x.trim()).filter(Boolean))].sort();
+      oldSel.innerHTML = list.length === 0
+        ? `<option value="">Өгөгдөл алга</option>`
+        : list.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+    }
+
+    function applyEntityRenameMerge() {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед нэр засах/нэгтгэх боломжгүй.");
+        return;
+      }
+      const isCust = document.getElementById("mergeEntityType").value === "customer";
+      const oldVal = document.getElementById("mergeOldName").value;
+      const newVal = (document.getElementById("mergeNewName").value || "").trim();
+      if (!oldVal || !newVal) {
+        showToast("Хуучин болон шинэ нэрийг сонгож оруулна уу.");
+        return;
+      }
+      let changed = 0;
+      state.salesTx.forEach(s => {
+        if (isCust && s.customer === oldVal) {
+          s.customer = newVal;
+          changed++;
+        } else if (!isCust && s.product === oldVal) {
+          s.product = newVal;
+          changed++;
+        }
+      });
+      document.getElementById("mergeNewName").value = "";
+      populateSelects();
+      populateMergeOptions();
+      saveState();
+      renderAll();
+      showToast(`${changed} гүйлгээний нэр "${newVal}" болж нэгтгэгдлээ.`);
     }
 
     function populateSelects() {
@@ -1544,6 +1688,9 @@
       const prods = [...new Set(state.salesTx.map(s => s.product).filter(Boolean))];
       document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${c}"></option>`).join("");
       document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${p}"></option>`).join("");
+
+      refreshNextDocPlaceholder();
+      populateMergeOptions();
     }
 
     function getFilteredSales(forceOnlyReconciled = false) {
@@ -1571,7 +1718,7 @@
     function addSale() {
       const date = document.getElementById("saleDate").value || new Date().toISOString().slice(0, 10);
       const branch = document.getElementById("saleBranch").value;
-      const doc = document.getElementById("saleDoc").value.trim() || ("INV-" + String(state.salesTx.length + 1).padStart(3, "0"));
+      const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
       const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
       const product = document.getElementById("saleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
       const empId = document.getElementById("saleEmp").value;
@@ -1633,7 +1780,7 @@
       populateSelects();
       saveState();
       renderAll();
-      showToast("Борлуулалт бүртгэгдлээ.");
+      showToast(`${doc} борлуулалт бүртгэгдлээ.`);
     }
 
     function openEditSaleModal(saleId) {
@@ -1775,6 +1922,10 @@
     }
 
     function removePaymentLogItem(saleId, logIdx) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед төлөлт буцаах боломжгүй.");
+        return;
+      }
       const tx = state.salesTx.find(s => s.id === saleId);
       if (!tx || !Array.isArray(tx.paymentLogs)) return;
       const targetLog = tx.paymentLogs[logIdx];
@@ -1799,13 +1950,11 @@
       showToast(`${fmtMoney(revAmt)} төлөлт буцаагдлаа.`);
     }
 
-    function undoLastPayment(saleId) {
-      const tx = state.salesTx.find(s => s.id === saleId);
-      if (!tx || !Array.isArray(tx.paymentLogs) || tx.paymentLogs.length === 0) return;
-      removePaymentLogItem(saleId, tx.paymentLogs.length - 1);
-    }
-
     function deleteSale(id) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед гүйлгээ устгах боломжгүй.");
+        return;
+      }
       const linkedCash = state.cashTx.filter(c => c.sourceSaleId === id);
       linkedCash.forEach(c => deleteCashFromDb(c.id));
       state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== id);
@@ -1851,6 +2000,10 @@
     }
 
     function clearDemoData() {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед жишээ өгөгдөл цэвэрлэх боломжгүй.");
+        return;
+      }
       const demoCashIds = state.cashTx.filter(c => c.isDemo).map(c => c.id);
       demoCashIds.forEach(id => deleteCashFromDb(id));
       state.salesTx = state.salesTx.filter(s => !s.isDemo);
@@ -1906,6 +2059,10 @@
     }
 
     function clearStatementLines() {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед хуулга цэвэрлэх боломжгүй.");
+        return;
+      }
       state.statementLines = [];
       document.getElementById("stmtBulkInput").value = "";
       state.salesTx.forEach(s => {
@@ -2449,6 +2606,10 @@
     }
 
     function deleteLockedMonth(monthKey) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед түүх устгах боломжгүй.");
+        return;
+      }
       delete state.payrollLockedMonths[monthKey];
       delete state.payrollCashRecordedMonths[monthKey];
       deletePayrollHistoryFromDb(monthKey);
@@ -2517,6 +2678,10 @@
     }
 
     function deleteTierRule(id) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед дүрэм устгах боломжгүй.");
+        return;
+      }
       state.tiers = state.tiers.filter(t => t.id !== id);
       saveState();
       renderAll();
@@ -2556,6 +2721,10 @@
     }
 
     function deleteEmployee(empId) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед ажилтан устгах боломжгүй.");
+        return;
+      }
       if (state.employees.length <= 1) {
         showToast("Хамгийн багадаа 1 ажилтан үлдэх ёстой.");
         return;
@@ -2587,6 +2756,10 @@
     }
 
     function deleteCashTx(id) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед гүйлгээ устгах боломжгүй.");
+        return;
+      }
       const target = state.cashTx.find(c => c.id === id);
       if (target) {
         if (target.linkedStmtId) {
@@ -2624,6 +2797,64 @@
       return { cashBal, bankBal, netBal: cashBal + bankBal };
     }
 
+    function renderDailySummary(filteredSales) {
+      const m = document.getElementById("fltMonth").value || new Date().toISOString().slice(0, 7);
+      const dayMap = new Map();
+
+      const ensureDay = (d) => {
+        if (!dayMap.has(d)) dayMap.set(d, { date: d, sales: 0, cashIn: 0, cashOut: 0 });
+        return dayMap.get(d);
+      };
+
+      filteredSales.forEach(s => {
+        if (!s.date) return;
+        const row = ensureDay(s.date);
+        row.sales += Number(s.amount) || 0;
+      });
+
+      state.cashTx.forEach(c => {
+        if (!c.date || (m && !c.date.startsWith(m))) return;
+        const row = ensureDay(c.date);
+        if (c.type === "Орлого") row.cashIn += Number(c.amount) || 0;
+        else row.cashOut += Number(c.amount) || 0;
+      });
+
+      const days = [...dayMap.values()].sort((a, b) => b.date.localeCompare(a.date));
+      const tbody = document.getElementById("dailySummaryBody");
+      if (!tbody) return;
+
+      if (days.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="muted">Сонгосон хугацаанд өдөр тутмын гүйлгээ алга.</td></tr>`;
+        return;
+      }
+
+      const totSales = days.reduce((a, x) => a + x.sales, 0);
+      const totIn = days.reduce((a, x) => a + x.cashIn, 0);
+      const totOut = days.reduce((a, x) => a + x.cashOut, 0);
+      const totNet = totIn - totOut;
+
+      tbody.innerHTML = days.map(d => {
+        const net = d.cashIn - d.cashOut;
+        return `
+          <tr>
+            <td><b>${d.date}</b></td>
+            <td class="right">${fmtMoney(d.sales)}</td>
+            <td class="right" style="color:var(--success);">${fmtMoney(d.cashIn)}</td>
+            <td class="right" style="color:var(--danger);">${fmtMoney(d.cashOut)}</td>
+            <td class="right"><b style="color:${net >= 0 ? "var(--success)" : "var(--danger)"};">${fmtMoney(net)}</b></td>
+          </tr>
+        `;
+      }).join("") + `
+        <tr class="total-row">
+          <td>НИЙТ</td>
+          <td class="right">${fmtMoney(totSales)}</td>
+          <td class="right">${fmtMoney(totIn)}</td>
+          <td class="right">${fmtMoney(totOut)}</td>
+          <td class="right">${fmtMoney(totNet)}</td>
+        </tr>
+      `;
+    }
+
     function renderDashboard() {
       const filtered = getFilteredSales(false);
       const totalSales = filtered.reduce((a, s) => a + (Number(s.amount) || 0), 0);
@@ -2657,7 +2888,7 @@
       });
 
       document.getElementById("receivableBody").innerHTML = recRows.length === 0
-        ? `<tr><td colspan="10" class="muted">Авлагын гүйлгээ алга.</td></tr>`
+        ? `<tr><td colspan="11" class="muted">Авлагын гүйлгээ алга.</td></tr>`
         : recRows.map(s => {
             const emp = state.employees.find(e => e.id === s.empId);
             const paid = Number(s.paid) || 0;
@@ -2672,7 +2903,7 @@
                   <div class="pay-log-line">
                     <span>${l.date} (${l.account || "Банк"}): <b>${fmtMoney(l.amount)}</b></span>
                     ${(l.cashId || logs.length > 1)
-                      ? `<button class="btn-light btn-sm no-print" style="padding:2px 6px; font-size:11px;" onclick="removePaymentLogItem('${s.id}', ${idx})">Буцаах</button>`
+                      ? `<button class="btn-light btn-sm no-print guard-lockable" style="padding:2px 6px; font-size:11px;" onclick="removePaymentLogItem('${s.id}', ${idx})">Буцаах</button>`
                       : ""}
                   </div>
                 `).join("");
@@ -2680,6 +2911,7 @@
             return `
               <tr>
                 <td>${s.date}</td>
+                <td>${rem > 0 ? calcAgingBadge(s.date) : `<span class="badge b-ok">Төлөгдсөн</span>`}</td>
                 <td><b>${s.doc}</b></td>
                 <td>${s.branch}</td>
                 <td>${s.customer}</td>
@@ -2722,12 +2954,15 @@
                 <td class="no-print">
                   <div class="row-actions">
                     <button class="btn-light btn-sm" onclick="openEditSaleModal('${s.id}')">Засах</button>
-                    <button class="btn-danger btn-sm" onclick="deleteSale('${s.id}')">Устгах</button>
+                    <button class="btn-danger btn-sm guard-lockable" onclick="deleteSale('${s.id}')">Устгах</button>
                   </div>
                 </td>
               </tr>
             `;
           }).join("");
+
+      renderDailySummary(filtered);
+      applyGuardModeUI();
     }
 
     function getReconcileFilteredSales() {
@@ -2986,7 +3221,7 @@
               <td class="right">${t.minPct}%</td>
               <td>${t.type}</td>
               <td class="right">${t.value}</td>
-              <td><button class="btn-danger btn-sm" onclick="deleteTierRule('${t.id}')">Устгах</button></td>
+              <td><button class="btn-danger btn-sm guard-lockable" onclick="deleteTierRule('${t.id}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -3255,7 +3490,7 @@
                 <td class="no-print">
                   <div class="row-actions">
                     <button class="btn-light btn-sm" onclick="inspectLockedMonth('${monthKey}')">Дэлгэрэнгүй</button>
-                    <button class="btn-danger btn-sm" onclick="deleteLockedMonth('${monthKey}')">Устгах</button>
+                    <button class="btn-danger btn-sm guard-lockable" onclick="deleteLockedMonth('${monthKey}')">Устгах</button>
                   </div>
                 </td>
               </tr>
@@ -3311,7 +3546,7 @@
             <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalary('${emp.id}', this.value)" style="width:140px; text-align:right;" />
           </td>
           <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-          <td><button class="btn-danger btn-sm" ${isLocked ? "disabled" : ""} onclick="deleteEmployee('${emp.id}')">Устгах</button></td>
+          <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployee('${emp.id}')">Устгах</button></td>
         </tr>
       `).join("");
     }
@@ -3390,7 +3625,7 @@
               <td>${c.account}</td>
               <td>${c.desc}</td>
               <td class="right"><b>${fmtMoney(c.amount)}</b></td>
-              <td class="no-print"><button class="btn-danger btn-sm" onclick="deleteCashTx('${c.id}')">Устгах</button></td>
+              <td class="no-print"><button class="btn-danger btn-sm guard-lockable" onclick="deleteCashTx('${c.id}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -3402,6 +3637,7 @@
       renderProductAndCustomerReports();
       renderPayroll();
       renderCash();
+      applyGuardModeUI();
     }
 
     function exportSalesCSV() {
