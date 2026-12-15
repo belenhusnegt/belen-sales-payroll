@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="mn">
 <head>
-  <meta charset="UTF-8" /> 
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Бэлэн Хүснэгт • Борлуулалт, Тулгалт, Авлага, Урамшуулал, Цалин & Касс</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -361,7 +361,7 @@
               <div class="stat-card">
                 <div class="label">Тулгалтын зөрүү</div>
                 <div id="recDiff" class="val">0 ₮</div>
-                <div id="recDiffNote" class="sub">0 ₮ бол таарсан</div>
+                <div class="sub">0 ₮ бол таарсан</div>
               </div>
               <div class="stat-card">
                 <div class="label">Автомат таарсан борлуулалт</div>
@@ -556,7 +556,6 @@
         </div>
         <div class="btn-row">
           <button type="button" class="btn-primary" onclick="addPayrollRow()">+ Цалин нэмэх</button>
-          <button type="button" class="btn-secondary" onclick="exportPayrollCsv()">Цалин CSV татах</button>
         </div>
         <div style="overflow-x:auto; margin-top:14px;">
           <table>
@@ -677,6 +676,7 @@
       tiers: cloneData(PRESETS.mixed),
       branchTargets: { "Төв салбар": 20000000, "Салбар 1": 15000000 },
       branchConfig: { useMultiplier: false, multHigh: 1.0, multMid: 0.8, multLow: 0.5 },
+      bonusSyncedMap: {},
       salesTx: [],
       statementRows: [],
       payrollRows: [],
@@ -712,7 +712,7 @@
 
     function describeRule(r) {
       const minTxt = `${Number(r.minPct || 0)}%`;
-      const maxTxt = (r.maxPct === null || r.maxPct === undefined) ? "∞" : `${Number(r.maxPct)}%`;
+      const maxTxt = (r.maxPct === null || r.maxPct === undefined || r.maxPct === "") ? "∞" : `${Number(r.maxPct)}%`;
       const val = Number(r.value || 0);
       if (r.rewardType === "fixed") return `${minTxt}–${maxTxt} → Тогтмол ${fmt(val)}`;
       if (r.rewardType === "per_unit") return `${minTxt}–${maxTxt} → Гүйцэтгэл × ${fmt(val)}`;
@@ -791,7 +791,7 @@
       const candidates = state.tiers.filter((rule) =>
         rule.metric === metric &&
         achPct >= Number(rule.minPct ?? 0) &&
-        (rule.maxPct === null || rule.maxPct === undefined || achPct <= Number(rule.maxPct))
+        (rule.maxPct === null || rule.maxPct === undefined || rule.maxPct === "" || achPct <= Number(rule.maxPct))
       );
       if (!candidates.length) return { pct: achPct, bonus: 0 };
       candidates.sort((x, y) => Number(y.minPct || 0) - Number(x.minPct || 0));
@@ -856,6 +856,7 @@
             tiers: parsed.tiers?.length ? parsed.tiers : cloneData(PRESETS.mixed),
             branchTargets: parsed.branchTargets || { "Төв салбар": 20000000, "Салбар 1": 15000000 },
             branchConfig: parsed.branchConfig || { useMultiplier: false, multHigh: 1.0, multMid: 0.8, multLow: 0.5 },
+            bonusSyncedMap: parsed.bonusSyncedMap || {},
             salesTx: (parsed.salesTx || []).map((x) => ({
               ...x,
               paidAmount: x.paidAmount !== undefined ? Number(x.paidAmount) : (x.payType === "credit" ? 0 : Number(x.amount || 0)),
@@ -1043,86 +1044,81 @@
     }
 
     function parseStatementLine(line) {
-  const clean = String(line || "").trim();
-  if (!clean) return null;
+      const clean = String(line || "").trim();
+      if (!clean) return null;
 
-  const lower = clean.toLowerCase();
-  // Хоосон, толгой, хөл, нийлбэр болон зарлагын мөрүүдийг алгасна
-  if (
-    lower.includes("огноо") && (lower.includes("дүн") || lower.includes("орлого") || lower.includes("зарлага")) ||
-    lower.includes("нийт дүн") ||
-    lower.includes("эхний үлдэгдэл") ||
-    lower.includes("эцсийн үлдэгдэл") ||
-    lower.includes("дансны дугаар") ||
-    lower.startsWith("зарлага")
-  ) {
-    return null;
-  }
-
-  let parts = clean.includes("|")
-    ? clean.split("|")
-    : clean.includes("\t")
-      ? clean.split("\t")
-      : clean.split(",");
-  parts = parts.map((p) => p.trim()).filter((p) => p !== "");
-
-  let date = "";
-  let amount = 0;
-  let desc = clean;
-
-  // Огноог ямар ч байрлалаас олно (YYYY-MM-DD, YYYY.MM.DD, DD/MM/YYYY гэх мэт)
-  const dateMatch = clean.match(/\b(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{4})\b/);
-  if (dateMatch) {
-    date = dateMatch[0].replace(/\./g, "-").replace(/\//g, "-");
-  }
-
-  // Багануудаас мөнгөн дүнг (таслал, зай, бутархайтай байсан ч) зөв гаргаж авна
-  for (const p of parts) {
-    if (dateMatch && p.includes(dateMatch[0])) continue;
-    const cleanedNum = p.replace(/[₮\s]/g, "").replace(/,/g, "");
-    if (/^-?\d+(\.\d+)?$/.test(cleanedNum)) {
-      const val = Number(cleanedNum);
-      if (val > 0) {
-        amount = val;
-        break;
+      const lower = clean.toLowerCase();
+      if (
+        (lower.includes("огноо") && (lower.includes("дүн") || lower.includes("орлого") || lower.includes("зарлага"))) ||
+        lower.includes("нийт дүн") ||
+        lower.includes("эхний үлдэгдэл") ||
+        lower.includes("эцсийн үлдэгдэл") ||
+        lower.includes("дансны дугаар") ||
+        lower.startsWith("зарлага")
+      ) {
+        return null;
       }
-    }
-  }
 
-  // Хэрэв баганад ялгагдаагүй бол мөр доторх тоог хайна
-  if (!amount) {
-    const withoutDate = dateMatch ? clean.replace(dateMatch[0], "") : clean;
-    const numMatches = withoutDate.match(/\d[\d,\s.]*\d|\d+/g) || [];
-    for (const rawNum of numMatches) {
-      const n = Number(rawNum.replace(/[\s,]/g, ""));
-      if (n >= 100 && !/^\d{4}$/.test(rawNum.trim())) {
-        amount = n;
-        break;
+      let parts = clean.includes("|")
+        ? clean.split("|")
+        : clean.includes("\t")
+          ? clean.split("\t")
+          : clean.split(",");
+      parts = parts.map((p) => p.trim()).filter((p) => p !== "");
+
+      let date = "";
+      let amount = 0;
+      let desc = clean;
+
+      const dateMatch = clean.match(/\b(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{4})\b/);
+      if (dateMatch) {
+        date = dateMatch[0].replace(/\./g, "-").replace(/\//g, "-");
       }
+
+      for (const p of parts) {
+        if (dateMatch && p.includes(dateMatch[0])) continue;
+        const cleanedNum = p.replace(/[₮\s]/g, "").replace(/,/g, "");
+        if (/^-?\d+(\.\d+)?$/.test(cleanedNum)) {
+          const val = Number(cleanedNum);
+          if (val > 0) {
+            amount = val;
+            break;
+          }
+        }
+      }
+
+      if (!amount) {
+        const withoutDate = dateMatch ? clean.replace(dateMatch[0], "") : clean;
+        const numMatches = withoutDate.match(/\d[\d,\s.]*\d|\d+/g) || [];
+        for (const rawNum of numMatches) {
+          const n = Number(rawNum.replace(/[\s,]/g, ""));
+          if (n >= 100 && !/^\d{4}$/.test(rawNum.trim())) {
+            amount = n;
+            break;
+          }
+        }
+      }
+
+      if (!amount || amount <= 0) return null;
+
+      desc = parts
+        .filter((p) => {
+          const n = Number(p.replace(/[₮\s,]/g, ""));
+          return !(dateMatch && p.includes(dateMatch[0])) && !(n > 0 && p.replace(/[₮\s,.-]/g, "").length > 0 && /^\d[\d\s,₮.-]*$/.test(p));
+        })
+        .join(" ")
+        .trim() || clean;
+
+      return {
+        id: Date.now() + Math.random(),
+        date: date || "2026-12-15",
+        month: (date || "2026-12").slice(0, 7),
+        amount,
+        desc,
+        matched: false,
+        note: "Хуулгад орсон ч борлуулалт таараагүй"
+      };
     }
-  }
-
-  if (!amount || amount <= 0) return null;
-
-  // Тайлбар / гүйлгээний утгыг цэвэрлэнэ
-  desc = parts
-    .filter((p) => {
-      const n = Number(p.replace(/[₮\s,]/g, ""));
-      return !(dateMatch && p.includes(dateMatch[0])) && !(n > 0 && p.replace(/[₮\s,.-]/g, "").length > 0 && /^\d[\d\s,₮.-]*$/.test(p));
-    })
-    .join(" ")
-    .trim() || clean;
-
-  return {
-    id: Date.now() + Math.random(),
-    date: date || "2026-12-15",
-    month: (date || "2026-12").slice(0, 7),
-    amount,
-    desc,
-    matched: false,
-    note: "Хуулгад орсон ч борлуулалт таараагүй"
-  };
-}
 
     function runAutoMatchStatement() {
       const rawText = document.getElementById("stmtBulkInput").value || "";
@@ -1166,57 +1162,76 @@
       renderAll();
     }
 
-   function sendEmpBonusToPayroll(empName, bonusAmount) {
-  const roundedBonus = Math.round(Number(bonusAmount) || 0);
-  if (roundedBonus <= 0) {
-    showToast("Татах урамшуулал 0 ₮ байна.");
-    return;
-  }
-  const payEmpEl = document.getElementById("payEmp");
-  const payBonusEl = document.getElementById("payBonus");
-  if (payEmpEl) payEmpEl.value = empName;
-  if (payBonusEl) payBonusEl.value = roundedBonus;
+    function sendEmpBonusToPayroll(empName, bonusAmount) {
+      const roundedBonus = Math.round(Number(bonusAmount) || 0);
+      if (roundedBonus <= 0) {
+        showToast("Татах урамшуулал 0 ₮ байна.");
+        return;
+      }
+      const payEmpEl = document.getElementById("payEmp");
+      const payBonusEl = document.getElementById("payBonus");
+      if (payEmpEl) payEmpEl.value = empName;
+      if (payBonusEl) payBonusEl.value = roundedBonus;
 
-  const baseInput = document.getElementById("payBase");
-  const ndsInput = document.getElementById("payNdsRate");
-  const pitInput = document.getElementById("payPitRate");
-  const baseSal = Number(baseInput ? baseInput.value : 0) || 0;
-  const ndsRate = Number(ndsInput ? ndsInput.value : 11.5) || 0;
-  const pitRate = Number(pitInput ? pitInput.value : 10) || 0;
+      const baseInput = document.getElementById("payBase");
+      const ndsInput = document.getElementById("payNdsRate");
+      const pitInput = document.getElementById("payPitRate");
+      const baseSal = Number(baseInput ? baseInput.value : 0) || 0;
+      const ndsRate = Number(ndsInput ? ndsInput.value : 11.5) || 0;
+      const pitRate = Number(pitInput ? pitInput.value : 10) || 0;
 
-  if (!Array.isArray(state.payrollRows)) state.payrollRows = [];
-  const existingIdx = state.payrollRows.findIndex((r) => r.emp === empName);
-  const gross = baseSal + roundedBonus;
-  const nds = Math.round(gross * (ndsRate / 100));
-  const pit = Math.round(gross * (pitRate / 100));
-  const net = gross - nds - pit;
+      if (!Array.isArray(state.payrollRows)) state.payrollRows = [];
+      const existingIdx = state.payrollRows.findIndex((r) => r.emp === empName);
+      const gross = baseSal + roundedBonus;
+      const nds = Math.round(gross * (ndsRate / 100));
+      const pit = Math.round((gross - nds) * (pitRate / 100));
+      const net = gross - nds - pit;
 
-  const rowData = {
-    emp: empName,
-    base: baseSal,
-    bonus: roundedBonus,
-    gross,
-    nds,
-    pit,
-    net
-  };
+      const rowData = { emp: empName, base: baseSal, bonus: roundedBonus, gross, nds, pit, net };
+      if (existingIdx >= 0) state.payrollRows[existingIdx] = rowData;
+      else state.payrollRows.unshift(rowData);
 
-  if (existingIdx >= 0) {
-    state.payrollRows[existingIdx] = rowData;
-  } else {
-    state.payrollRows.push(rowData);
-  }
+      if (!state.bonusSyncedMap || typeof state.bonusSyncedMap !== "object") {
+        state.bonusSyncedMap = {};
+      }
+      state.bonusSyncedMap[empName] = roundedBonus;
 
-  if (!state.bonusSyncedMap || typeof state.bonusSyncedMap !== "object") {
-    state.bonusSyncedMap = {};
-  }
-  state.bonusSyncedMap[empName] = roundedBonus;
+      saveLocalBackup();
+      renderAll();
+      showToast(empName + "-ийн урамшуулал цалинд татагдлаа.");
+    }
 
-  if (typeof saveLocalBackup === "function") saveLocalBackup();
-  if (typeof renderPayroll === "function") renderPayroll();
-  if (typeof renderAll === "function") renderAll();
-  showToast(empName + "-ийн урамшуулал цалинд татагдлаа.");
-}
+    function sendAllBonusesToPayroll() {
+      const filtered = getFilteredSales();
+      if (!filtered.length) {
+        showToast("Татах ажилтны борлуулалт алга.");
+        return;
+      }
+      const mFilter = document.getElementById("filterMonth").value;
+      const monthTx = mFilter ? state.salesTx.filter((x) => x.month === mFilter) : state.salesTx;
+      const branchSalesMap = new Map();
+      monthTx.forEach((x) => branchSalesMap.set(x.branch, (branchSalesMap.get(x.branch) || 0) + Number(x.amount || 0)));
+
+      const empTarget = Number(document.getElementById("empMonthlyTarget").value || 0);
+      const custTarget = Number(document.getElementById("empCustTarget").value || 0);
+      const empMap = new Map();
+
+      filtered.forEach((r) => {
+        const key = `${r.employee}__${r.branch}`;
+        const prev = empMap.get(key) || { employee: r.employee, branch: r.branch, sales: 0, newCust: 0 };
+        prev.sales += Number(r.amount || 0);
+        prev.newCust += Number(r.newCust || 0);
+        empMap.set(key, prev);
+      });
+
+      empMap.forEach((e) => {
+        const sCalc = calcMetricBonus("sales", empTarget, e.sales);
+        const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
+        const mult = getBranchMultiplier(e.branch, branchSalesMap);
+        const finalBonus = Math.round((sCalc.bonus + cCalc.bonus) * mult);
+        sendEmpBonusToPayroll(e.employee, finalBonus);
+      });
+    }
 
     function getFilteredSales() {
       const m = document.getElementById("filterMonth").value;
@@ -1425,45 +1440,30 @@
       });
 
       const empBody = document.getElementById("empReportBody");
-    empBody.innerHTML = "";
-    Array.from(empMap.values()).forEach((e) => {
-      const sCalc = calcMetricBonus("sales", empTarget, e.sales);
-      const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
-      const mult = getBranchMultiplier(e.branch, branchSalesMap);
-      const finalBonus = Math.round((sCalc.bonus + cCalc.bonus) * mult);
-      totalBonus += finalBonus;
+      empBody.innerHTML = "";
+      Array.from(empMap.values()).forEach((e) => {
+        const sCalc = calcMetricBonus("sales", empTarget, e.sales);
+        const cCalc = calcMetricBonus("new_customers", custTarget, e.newCust);
+        const mult = getBranchMultiplier(e.branch, branchSalesMap);
+        const finalBonus = Math.round((sCalc.bonus + cCalc.bonus) * mult);
+        totalBonus += finalBonus;
 
-      const syncedMap = (state && state.bonusSyncedMap && typeof state.bonusSyncedMap === "object") ? state.bonusSyncedMap : {};
-      const hasSynced = Object.prototype.hasOwnProperty.call(syncedMap, e.employee);
-      const syncedVal = Number(syncedMap[e.employee]);
-      const safeEmp = String(e.employee).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-      let label = "Цалинд татах";
-      let styleAttr = "";
-      if (hasSynced && syncedVal === finalBonus) {
-        label = "✓ Татагдсан";
-        styleAttr = ' style="background:#16a34a;color:#fff;border-color:#16a34a;"';
-      } else if (hasSynced && syncedVal !== finalBonus) {
-        label = "↻ Шинэчлэх";
-        styleAttr = ' style="background:#eab308;color:#111827;border-color:#eab308;"';
-      }
-      const btnHtml = `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
+        const syncedMap = (state && state.bonusSyncedMap && typeof state.bonusSyncedMap === "object") ? state.bonusSyncedMap : {};
+        const hasSynced = Object.prototype.hasOwnProperty.call(syncedMap, e.employee);
+        const syncedVal = Number(syncedMap[e.employee]);
+        const safeEmp = String(e.employee).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        let label = "Цалинд татах";
+        let styleAttr = "";
+        if (hasSynced && syncedVal === finalBonus) {
+          label = "✓ Татагдсан";
+          styleAttr = ' style="background:#16a34a;color:#fff;border-color:#16a34a;"';
+        } else if (hasSynced && syncedVal !== finalBonus) {
+          label = "↻ Шинэчлэх";
+          styleAttr = ' style="background:#eab308;color:#111827;border-color:#eab308;"';
+        }
+        const btnHtml = `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
 
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><b>${e.employee}</b></td>
-        <td>${e.branch}</td>
-        <td>${e.count}</td>
-        <td>${fmt(e.sales)}</td>
-        <td>${sCalc.pct.toFixed(1)}%</td>
-        <td>${state.branchConfig.useMultiplier ? `× ${mult}` : "—"}</td>
-        <td><b>${fmt(finalBonus)}</b></td>
-        <td>${btnHtml}</td>
-      `;
-      empBody.appendChild(tr);
-    });
-      
         const tr = document.createElement("tr");
-      
         tr.innerHTML = `
           <td><b>${e.employee}</b></td>
           <td>${e.branch}</td>
@@ -1471,23 +1471,9 @@
           <td>${fmt(e.sales)}</td>
           <td>${sCalc.pct.toFixed(1)}%</td>
           <td>${state.branchConfig.useMultiplier ? `× ${mult}` : "—"}</td>
-         <td><b>${fmt(finalBonus)}</b></td>
-        <td>${(() => {
-          const syncedMap = (state && state.bonusSyncedMap && typeof state.bonusSyncedMap === "object") ? state.bonusSyncedMap : {};
-          const hasSynced = Object.prototype.hasOwnProperty.call(syncedMap, e.employee);
-          const syncedVal = Number(syncedMap[e.employee]);
-          const safeEmp = String(e.employee).replace(/'/g, "\\'");
-          let label = "Цалинд татах";
-          let styleAttr = "";
-          if (hasSynced && syncedVal === finalBonus) {
-            label = "✓ Татагдсан";
-            styleAttr = ' style="background:#16a34a;color:#fff;border-color:#16a34a;"';
-          } else if (hasSynced && syncedVal !== finalBonus) {
-            label = "↻ Шинэчлэх";
-            styleAttr = ' style="background:#eab308;color:#111827;border-color:#eab308;"';
-          }
-          return `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
-        })()}</td>
+          <td><b>${fmt(finalBonus)}</b></td>
+          <td>${btnHtml}</td>
+        `;
         empBody.appendChild(tr);
       });
 
@@ -1513,6 +1499,7 @@
       document.getElementById("statTotalSales").textContent = fmt(totalSales);
       document.getElementById("statTxCount").textContent = `${filtered.length} гүйлгээ`;
       document.getElementById("statTotalBonus").textContent = fmt(totalBonus);
+      document.getElementById("statMultNote").textContent = state.branchConfig.useMultiplier ? "Салбарын үржүүлэгч: Идэвхтэй" : "Салбарын үржүүлэгч: Идэвхгүй";
       document.getElementById("statPaidSales").textContent = fmt(paidSales);
       document.getElementById("statCreditSales").textContent = `Үлдэгдэл авлага: ${fmt(remCredit)}`;
       document.getElementById("statNewCust").textContent = totalNewCust.toLocaleString("mn-MN");
@@ -1624,3 +1611,7 @@
   </script>
 </body>
 </html>
+
+ 
+
+     
