@@ -35,16 +35,23 @@
     header {
       background: #0f172a;
       color: #fff;
-      padding: 16px 22px;
+      padding: 15px 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    header h1 { margin: 0; font-size: 18.5px; font-weight: 700; }
     header p { margin: 3px 0 0; color: #cbd5e1; font-size: 12.5px; }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
 
     .org-box {
       display: flex;
@@ -368,21 +375,19 @@
       <h1>Бэлэн Хүснэгт • ЖДБ Борлуулалт & Удирдлагын Хяналт</h1>
       <p>Борлуулалт • Харилцагч & Авлага • Банкны хуулгын тулгалт • Салбар & Урамшуулал • Бүтээгдэхүүн матриц • Цалин</p>
     </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <div class="header-controls">
       <div class="org-box no-print">
-        <span style="font-size:11.5px; color:#cbd5e1; font-weight:600;">Байгууллагын код:</span>
+        <span style="font-size:11.5px; color:#cbd5e1; font-weight:600;">Байгууллага:</span>
         <input type="text" id="orgCodeInput" placeholder="org_default_v1" onkeydown="if(event.key==='Enter') switchOrgWorkspace()" />
         <button class="btn-primary btn-sm" onclick="switchOrgWorkspace()">Солих</button>
       </div>
       <span id="dbStatus" class="badge b-warn">Supabase: Шалгаж байна...</span>
-      <button class="btn-light btn-sm" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
-      <button class="btn-light btn-sm" onclick="manualCloudPull()">Үүлнээс сэргээх</button>
-      <button class="btn-light btn-sm" onclick="exportAllJSON()">Нөөц JSON татах</button>
-      <button class="btn-light btn-sm" onclick="document.getElementById('jsonImportInput').click()">JSON сэргээх</button>
+      <button class="btn-light btn-sm no-print" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
+      <button class="btn-light btn-sm no-print" onclick="manualCloudPull()">Үүлнээс сэргээх</button>
+      <button class="btn-light btn-sm no-print" onclick="exportAllJSON()">Нөөц JSON татах</button>
+      <button class="btn-light btn-sm no-print" onclick="document.getElementById('jsonImportInput').click()">JSON сэргээх</button>
       <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;" onchange="importAllJSON(event)" />
-      <button class="btn-light btn-sm" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
-      <button class="btn-warn btn-sm guard-lockable" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
-      <button class="btn-danger btn-sm guard-lockable" onclick="wipeAllDataConfirmed()">Бүх өгөгдөл цэвэрлэх</button>
+      <button class="btn-light btn-sm no-print" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
     </div>
   </header>
 
@@ -406,7 +411,7 @@
       <div class="card">
         <h2>Хяналтын самбар & Тайлангийн шүүлтүүр</h2>
         <div id="dataHealthBanner" class="health-banner ok">Өгөгдлийн эрүүл мэндийн шалгуур хэвийн.</div>
-        <div class="grid-5 no-print" style="margin-bottom:14px;">
+        <div class="grid-5 no-print" style="margin-bottom:12px;">
           <div>
             <label>Тайлант сар</label>
             <input type="month" id="fltMonth" onchange="renderAll()" />
@@ -430,17 +435,16 @@
           </div>
           <div>
             <label>Хайлт (Баримт / Харилцагч / Бүтээгдэхүүн)</label>
-            <input type="text" id="fltSaleSearch" oninput="renderAll()" placeholder="INV-101, Номин, Whey..." />
+            <input type="text" id="fltSaleSearch" oninput="renderAll()" placeholder="Баримт, харилцагч, бараа..." />
           </div>
         </div>
 
-        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-          <button class="btn-light" onclick="resetDashboardFilters()">Шүүлтүүр цэвэрлэх</button>
-          <button class="btn-light" onclick="exportSalesCSV()">CSV тайлан татах</button>
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-light" onclick="resetDashboardFilters()">Шүүлтүүр цэвэрлэх</button>
+            <button class="btn-light" onclick="exportSalesCSV()">CSV тайлан татах</button>
+          </div>
           <button class="btn-success" onclick="startNextMonthCycle()">Шинэ сар эхлүүлэх</button>
-          <button class="btn-primary" onclick="addDemoData()">Жишээ өгөгдөл нэмэх</button>
-          <button class="btn-primary" onclick="seedFullCycleTestData()">25 гүйлгээт туршилт үүсгэх</button>
-          <button class="btn-warn guard-lockable" onclick="clearDemoData()">Жишээ өгөгдөл цэвэрлэх</button>
         </div>
 
         <div class="grid-4">
@@ -480,16 +484,16 @@
           </div>
           <div>
             <label>Баримт № (Автомат)</label>
-            <input type="text" id="saleDoc" placeholder="INV-001" />
+            <input type="text" id="saleDoc" placeholder="INV-101" />
           </div>
           <div>
             <label>Харилцагч (Дэлгүүр / Заал / ХХК)</label>
-            <input type="text" id="saleCustomer" list="customerSuggest" placeholder="Жишээ: Оргил заал / Номин" />
+            <input type="text" id="saleCustomer" list="customerSuggest" placeholder="Харилцагчийн нэр" />
             <datalist id="customerSuggest"></datalist>
           </div>
           <div>
             <label>Бүтээгдэхүүн / Үйлчилгээ</label>
-            <input type="text" id="saleProduct" list="productSuggest" placeholder="Жишээ: Whey Protein 2kg" />
+            <input type="text" id="saleProduct" list="productSuggest" placeholder="Бүтээгдэхүүний нэр" />
             <datalist id="productSuggest"></datalist>
           </div>
         </div>
@@ -597,7 +601,7 @@
         <div class="grid-3 no-print" style="margin-bottom:12px;">
           <div>
             <label>Хуулгын мөрүүд (Огноо | Дүн | Шимтгэл | Тайлбар)</label>
-            <textarea id="stmtBulkInput" placeholder="2026-12-05 | 6500000 | 0 | Номин орлого&#10;2026-12-10 | 3998000 | 2000 | Оргил шилжүүлэг"></textarea>
+            <textarea id="stmtBulkInput" placeholder="2026-12-05 | 6500000 | 0 | Харилцагчийн орлого&#10;2026-12-10 | 3998000 | 2000 | Шилжүүлгийн орлого"></textarea>
           </div>
           <div>
             <label>CSV / TXT файл сонгох</label>
@@ -679,7 +683,7 @@
           </div>
           <div>
             <label>Хайлт (Дүн / Баримт / Харилцагч)</label>
-            <input type="text" id="recSearch" oninput="renderReconcile()" placeholder="Жишээ: 6500000 эсвэл INV-101" />
+            <input type="text" id="recSearch" oninput="renderReconcile()" placeholder="Баримт, дүн, харилцагч..." />
           </div>
           <div>
             <label>Төлөв шүүлтүүр</label>
@@ -884,7 +888,7 @@
           </div>
           <div>
             <label>Шинэ / Нэгтгэх нэр</label>
-            <input type="text" id="mergeNewName" placeholder="Жишээ: Оргил заал" />
+            <input type="text" id="mergeNewName" placeholder="Нэгтгэх нэр" />
           </div>
           <div style="display:flex; align-items:flex-end;">
             <button class="btn-primary guard-lockable" style="width:100%;" onclick="applyEntityRenameMerge()">Нэр засах / Нэгтгэх</button>
@@ -999,7 +1003,7 @@
         <div class="grid-6" style="margin-bottom:12px;">
           <div>
             <label>Ажилтны нэр</label>
-            <input type="text" id="newEmpName" placeholder="Жишээ: Ану" />
+            <input type="text" id="newEmpName" placeholder="Ажилтны нэр" />
           </div>
           <div>
             <label>Салбар</label>
@@ -1095,7 +1099,7 @@
           </div>
           <div>
             <label>Хайлт (Тайлбар / Дүн)</label>
-            <input type="text" id="cashFltSearch" oninput="renderCash()" placeholder="Шимтгэл, INV-101..." />
+            <input type="text" id="cashFltSearch" oninput="renderCash()" placeholder="Тайлбар, дүн..." />
           </div>
         </div>
 
@@ -1327,7 +1331,7 @@
       const btn = document.getElementById("btnGuardToggle");
       if (btn) {
         btn.textContent = locked ? "Хяналтын горим: Түгжигдсэн" : "Хяналтын горим: Нээлттэй";
-        btn.className = locked ? "btn-warn btn-sm" : "btn-light btn-sm";
+        btn.className = locked ? "btn-warn btn-sm no-print" : "btn-light btn-sm no-print";
       }
       document.querySelectorAll(".guard-lockable").forEach(el => {
         el.disabled = locked;
@@ -1583,21 +1587,6 @@
       }
     }
 
-    async function wipeCloudTables() {
-      if (!dbConnected || !sbClient) return;
-      try {
-        await sbClient.from("cash_transactions").delete().neq("id", "");
-        await sbClient.from("payroll_history").delete().neq("month_key", "");
-        await sbClient.from("app_state").upsert({
-          id: STATE_ROW_ID,
-          payload: state,
-          updated_at: new Date().toISOString()
-        });
-      } catch (e) {
-        console.warn("Cloud wipe warning:", e);
-      }
-    }
-
     async function syncPayrollHistoryToDb(monthKey, payloadObj) {
       if (!dbConnected || !sbClient) return;
       try {
@@ -1684,30 +1673,6 @@
         },
         "Шинэ сар эхлүүлэх",
         "btn-success"
-      );
-    }
-
-    function wipeAllDataConfirmed() {
-      if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед өгөгдөл устгах боломжгүй.");
-        return;
-      }
-      openConfirmModal(
-        "Бүх өгөгдлийг цэвэрлэх",
-        "Борлуулалт, авлага, банкны хуулга, касс/банкны гүйлгээ болон цалингийн түгжсэн түүхийг бүрэн устгаж шинэ төлөвт оруулах уу?",
-        async () => {
-          state = createInitialState();
-          localStorage.setItem(getStorageKey(), JSON.stringify(state));
-          document.getElementById("stmtBulkInput").value = "";
-          document.getElementById("saleDoc").value = "";
-          inspectedHistoryMonth = null;
-          populateSelects();
-          renderAll();
-          await wipeCloudTables();
-          showToast("Бүх өгөгдөл цэвэрлэгдлээ.");
-        },
-        "Тийм, бүгдийг устгах",
-        "btn-danger"
       );
     }
 
@@ -2067,149 +2032,6 @@
       showToast(linkedCash.length > 0
         ? `Борлуулалт болон холбоотой ${linkedCash.length} касс/банкны орлого устгагдлаа.`
         : "Гүйлгээ устгагдлаа.");
-    }
-
-    function addDemoData() {
-      const m = document.getElementById("fltMonth").value || "2026-12";
-      const demoSales = [
-        { id: "demo_s1", date: `${m}-05`, branch: "Төв салбар", doc: "INV-101", customer: "Номин ХХК", product: "Whey Protein 2kg", empId: "emp1", amount: 6500000, paid: 6500000, paymentLogs: [], payType: "Банк", newCust: 2, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
-        { id: "demo_s2", date: `${m}-10`, branch: "Салбар 2", doc: "INV-102", customer: "Оргил заал", product: "Creatine Monohydrate 500g", empId: "emp2", amount: 4000000, paid: 4000000, paymentLogs: [], payType: "Банк", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true },
-        { id: "demo_s3", date: `${m}-12`, branch: "Салбар 3", doc: "INV-103", customer: "Мөнх фитнес", product: "BCAA 400g", empId: "emp3", amount: 5000000, paid: 2000000, paymentLogs: [{ id: "dpl3", date: `${m}-13`, amount: 2000000, account: "Банк", note: "1-р хэсэгчилсэн төлөлт" }], payType: "Зээл", newCust: 1, reconciled: false, reconReason: "Хэсэгчилсэн төлөлт", matchedFee: 0, isDemo: true },
-        { id: "demo_s4", date: `${m}-14`, branch: "Төв салбар", doc: "INV-104", customer: "Эрүүл цэг", product: "Whey Protein 2kg", empId: "emp1", amount: 3000000, paid: 3000000, paymentLogs: [], payType: "Бэлэн", newCust: 1, reconciled: false, reconReason: "Тулгаагүй", matchedFee: 0, isDemo: true }
-      ];
-
-      const existingIds = new Set(state.salesTx.map(s => s.id));
-      demoSales.forEach(d => {
-        if (!existingIds.has(d.id)) state.salesTx.unshift(d);
-      });
-
-      state.statementLines = [
-        { id: "demo_st1", date: `${m}-05`, amount: 6500000, fee: 0, desc: "Номин орлого INV-101", status: "UNMATCHED", matchedDoc: "", matchedSaleId: "", imported: false, feeRecorded: false, isDemo: true },
-        { id: "demo_st2", date: `${m}-10`, amount: 3998000, fee: 2000, desc: "Оргил заал шилжүүлэг", status: "UNMATCHED", matchedDoc: "", matchedSaleId: "", imported: false, feeRecorded: false, isDemo: true },
-        { id: "demo_st3", date: `${m}-13`, amount: 2000000, fee: 0, desc: "Мөнх фитнес урьдчилгаа төлөлт", status: "UNMATCHED", matchedDoc: "", matchedSaleId: "", imported: false, feeRecorded: false, isDemo: true },
-        { id: "demo_st4", date: `${m}-14`, amount: 3000000, fee: 0, desc: "Эрүүл цэг бэлэн тушаалт", status: "UNMATCHED", matchedDoc: "", matchedSaleId: "", imported: false, feeRecorded: false, isDemo: true },
-        { id: "demo_st5", date: `${m}-15`, amount: 850000, fee: 0, desc: "Баримтгүй дансны орлого", status: "UNMATCHED", matchedDoc: "", matchedSaleId: "", imported: false, feeRecorded: false, isDemo: true }
-      ];
-      state.feeExpenseRecordedKey = "";
-      document.getElementById("stmtBulkInput").value = state.statementLines
-        .map(l => `${l.date} | ${l.amount} | ${l.fee} | ${l.desc}`)
-        .join("\n");
-
-      populateSelects();
-      saveState();
-      runAutoMatchStatement();
-      showToast("Жишээ өгөгдөл нэмэгдэж, тулгалт хийгдлээ.");
-    }
-
-    function seedFullCycleTestData() {
-      const m = document.getElementById("fltMonth").value || new Date().toISOString().slice(0, 7);
-      const customers = ["Номин ХХК", "Оргил", "Оргил заал", "Мөнх фитнес", "Эрүүл цэг", "Тэнгис спорт", "Хүч заал"];
-      const products = ["Whey Protein 2kg", "Creatine Monohydrate 500g", "BCAA 400g", "Omega-3 180caps"];
-      const branches = ["Төв салбар", "Салбар 2", "Салбар 3"];
-      const emps = ["emp1", "emp2", "emp3"];
-      const payTypes = ["Банк", "Бэлэн", "Зээл"];
-
-      const generatedSales = [];
-      const generatedCash = [];
-      const stmtLinesText = [];
-
-      for (let i = 1; i <= 25; i++) {
-        const day = String(Math.min(28, i)).padStart(2, "0");
-        const dateStr = `${m}-${day}`;
-        const doc = `INV-${String(200 + i).padStart(3, "0")}`;
-        const branch = branches[i % branches.length];
-        const empId = emps[i % emps.length];
-        const customer = customers[i % customers.length];
-        const product = products[i % products.length];
-        const payType = payTypes[i % payTypes.length];
-        const amount = (1200000 + (i % 6) * 850000);
-        const newCust = i % 4 === 0 ? 1 : 0;
-        const paid = payType === "Зээл" ? (i % 2 === 0 ? Math.round(amount * 0.4) : 0) : amount;
-        const saleId = `test_s_${m}_${i}`;
-
-        const logs = (payType === "Зээл" && paid > 0)
-          ? [{ id: `tpl_${i}`, date: dateStr, amount: paid, account: "Банк", note: "Хэсэгчилсэн төлөлт" }]
-          : [];
-
-        generatedSales.push({
-          id: saleId,
-          date: dateStr,
-          branch,
-          doc,
-          customer,
-          product,
-          empId,
-          amount,
-          paid,
-          paymentLogs: logs,
-          payType,
-          newCust,
-          reconciled: false,
-          reconReason: payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй",
-          matchedFee: 0,
-          isDemo: true
-        });
-
-        if (paid > 0) {
-          const acc = payType === "Бэлэн" ? "Бэлэн" : "Банк";
-          const cTx = {
-            id: `test_c_${m}_${i}`,
-            date: dateStr,
-            type: "Орлого",
-            account: acc,
-            amount: paid,
-            desc: `[${branch}] ${doc} • ${customer} (${product})`,
-            sourceSaleId: saleId,
-            isDemo: true
-          };
-          generatedCash.push(cTx);
-          syncCashToDb(cTx);
-          if (acc === "Банк" && i <= 15) {
-            const fee = i % 5 === 0 ? 2000 : 0;
-            stmtLinesText.push(`${dateStr} | ${paid - fee} | ${fee} | ${doc} ${customer}`);
-          }
-        }
-      }
-
-      const expTx = {
-        id: `test_exp_${m}_1`,
-        date: `${m}-15`,
-        type: "Зарлага",
-        account: "Банк",
-        amount: 2450000,
-        desc: "Сарын түрээс & агуулахын зардал (туршилт)",
-        isDemo: true
-      };
-      generatedCash.push(expTx);
-      syncCashToDb(expTx);
-
-      state.salesTx = [...generatedSales, ...state.salesTx];
-      state.cashTx = [...generatedCash, ...state.cashTx];
-      document.getElementById("stmtBulkInput").value = stmtLinesText.join("\n");
-
-      populateSelects();
-      saveState();
-      runAutoMatchStatement();
-      showToast("25 борлуулалт, хуулга болон касс/банкны туршилтын өгөгдөл үүслээ.");
-    }
-
-    function clearDemoData() {
-      if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед жишээ өгөгдөл цэвэрлэх боломжгүй.");
-        return;
-      }
-      const demoCashIds = state.cashTx.filter(c => c.isDemo).map(c => c.id);
-      demoCashIds.forEach(id => deleteCashFromDb(id));
-      state.salesTx = state.salesTx.filter(s => !s.isDemo);
-      state.statementLines = state.statementLines.filter(l => !l.isDemo);
-      state.cashTx = state.cashTx.filter(c => !c.isDemo);
-      if (state.statementLines.length === 0) {
-        document.getElementById("stmtBulkInput").value = "";
-      }
-      populateSelects();
-      saveState();
-      renderAll();
-      showToast("Жишээ / туршилтын өгөгдлүүд цэвэрлэгдлээ.");
     }
 
     function parseStatementText(raw) {
