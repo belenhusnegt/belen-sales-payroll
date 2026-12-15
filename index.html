@@ -1440,9 +1440,23 @@
           <td>${fmt(e.sales)}</td>
           <td>${sCalc.pct.toFixed(1)}%</td>
           <td>${state.branchConfig.useMultiplier ? `× ${mult}` : "—"}</td>
-          <td><b>${fmt(finalBonus)}</b></td>
-          <td><button type="button" class="btn-secondary" onclick="sendEmpBonusToPayroll('${e.employee.replace(/'/g, "\\'")}', ${finalBonus})">Цалинд татах</button></td>
-        `;
+         <td><b>${fmt(finalBonus)}</b></td>
+        <td>${(() => {
+          const syncedMap = (state && state.bonusSyncedMap && typeof state.bonusSyncedMap === "object") ? state.bonusSyncedMap : {};
+          const hasSynced = Object.prototype.hasOwnProperty.call(syncedMap, e.employee);
+          const syncedVal = Number(syncedMap[e.employee]);
+          const safeEmp = String(e.employee).replace(/'/g, "\\'");
+          let label = "Цалинд татах";
+          let styleAttr = "";
+          if (hasSynced && syncedVal === finalBonus) {
+            label = "✓ Татагдсан";
+            styleAttr = ' style="background:#16a34a;color:#fff;border-color:#16a34a;"';
+          } else if (hasSynced && syncedVal !== finalBonus) {
+            label = "↻ Шинэчлэх";
+            styleAttr = ' style="background:#eab308;color:#111827;border-color:#eab308;"';
+          }
+          return `<button type="button" class="btn-secondary"${styleAttr} onclick="sendEmpBonusToPayroll('${safeEmp}', ${finalBonus})">${label}</button>`;
+        })()}</td>
         empBody.appendChild(tr);
       });
 
