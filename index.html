@@ -1166,12 +1166,57 @@
       renderAll();
     }
 
-    function sendEmpBonusToPayroll(empName, bonusAmount) {
-      document.getElementById("payEmp").value = empName;
-      document.getElementById("payBonus").value = Math.round(bonusAmount);
-      switchTab("payroll");
-      showToast("Урамшуулал цалинд шилжлээ.");
-    }
+   function sendEmpBonusToPayroll(empName, bonusAmount) {
+  const roundedBonus = Math.round(Number(bonusAmount) || 0);
+  if (roundedBonus <= 0) {
+    showToast("Татах урамшуулал 0 ₮ байна.");
+    return;
+  }
+  const payEmpEl = document.getElementById("payEmp");
+  const payBonusEl = document.getElementById("payBonus");
+  if (payEmpEl) payEmpEl.value = empName;
+  if (payBonusEl) payBonusEl.value = roundedBonus;
+
+  const baseInput = document.getElementById("payBase");
+  const ndsInput = document.getElementById("payNdsRate");
+  const pitInput = document.getElementById("payPitRate");
+  const baseSal = Number(baseInput ? baseInput.value : 0) || 0;
+  const ndsRate = Number(ndsInput ? ndsInput.value : 11.5) || 0;
+  const pitRate = Number(pitInput ? pitInput.value : 10) || 0;
+
+  if (!Array.isArray(state.payrollRows)) state.payrollRows = [];
+  const existingIdx = state.payrollRows.findIndex((r) => r.emp === empName);
+  const gross = baseSal + roundedBonus;
+  const nds = Math.round(gross * (ndsRate / 100));
+  const pit = Math.round(gross * (pitRate / 100));
+  const net = gross - nds - pit;
+
+  const rowData = {
+    emp: empName,
+    base: baseSal,
+    bonus: roundedBonus,
+    gross,
+    nds,
+    pit,
+    net
+  };
+
+  if (existingIdx >= 0) {
+    state.payrollRows[existingIdx] = rowData;
+  } else {
+    state.payrollRows.push(rowData);
+  }
+
+  if (!state.bonusSyncedMap || typeof state.bonusSyncedMap !== "object") {
+    state.bonusSyncedMap = {};
+  }
+  state.bonusSyncedMap[empName] = roundedBonus;
+
+  if (typeof saveLocalBackup === "function") saveLocalBackup();
+  if (typeof renderPayroll === "function") renderPayroll();
+  if (typeof renderAll === "function") renderAll();
+  showToast(empName + "-ийн урамшуулал цалинд татагдлаа.");
+}
 
     function getFilteredSales() {
       const m = document.getElementById("filterMonth").value;
