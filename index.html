@@ -2640,6 +2640,10 @@
     function openEditSaleModal(saleId) {
       const s = state.salesTx.find(x => x.id === saleId);
       if (!s) return;
+      if (!isOrgAdmin() && currentAssignedBranch && (s.branch || "").trim() !== currentAssignedBranch) {
+        showToast("Зөвхөн өөрийн салбарын гүйлгээг засна.");
+        return;
+      }
       populateSelects();
       document.getElementById("editSaleId").value = s.id;
       document.getElementById("editSaleDate").value = s.date;
