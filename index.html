@@ -1411,14 +1411,16 @@
 
       const rows = Array.isArray(pins) ? pins : [];
       const activeCount = rows.filter(r => r.is_active).length;
-      const quota = Number(currentMaxBranchLogins) || 0;
+    const quota = Math.max(0, Number(currentMaxBranchLogins) || 0);
+    const remaining = Math.max(0, quota - activeCount);
 
-      infoEl.innerHTML = `Байгууллагын код: <code>${escapeHtmlAttr(STATE_ROW_ID)}</code> • Ашигласан салбарын эрх: <b>${activeCount} / ${quota}</b>`;
-      if (addBtn) {
-        addBtn.disabled = quota <= 0;
-        addBtn.textContent = quota <= 0 ? "Квот идэвхгүй (Зөвхөн Админ эрх)" : "+ Салбарын PIN үүсгэх / Шинэчлэх";
-      }
-
+    infoEl.innerHTML = `Байгууллагын код: <code>${escapeHtmlAttr(STATE_ROW_ID)}</code> • Нээх боломжтой эрх: <b>${remaining}</b> / ${quota} (Ашигласан: ${activeCount})`;
+    if (addBtn) {
+      addBtn.disabled = remaining <= 0;
+      addBtn.textContent = remaining <= 0
+        ? (quota <= 0 ? "Квот идэвхгүй (Зөвхөн Админ эрх)" : "Нээх эрх дууссан (0 үлдсэн)")
+        : `+ Салбарын PIN үүсгэх / Шинэчлэх (${remaining} үлдсэн)`;
+    }
       if (rows.length === 0) {
         listEl.innerHTML = quota <= 0
           ? '<p class="muted">Одоогоор 1 Админ эрхтэй байна. Та дуртай салбараа нээж борлуулалтаа бүртгэх боломжтой.</p>'
