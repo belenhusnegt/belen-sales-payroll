@@ -2669,6 +2669,10 @@
       const id = document.getElementById("editSaleId").value;
       const s = state.salesTx.find(x => x.id === id);
       if (!s) return;
+      if (!isOrgAdmin() && currentAssignedBranch && (s.branch || "").trim() !== currentAssignedBranch) {
+        showToast("Зөвхөн өөрийн салбарын гүйлгээг хадгална.");
+        return;
+      }
 
       const newDate = document.getElementById("editSaleDate").value || s.date;
       const rawBranch = document.getElementById("editSaleBranch").value.trim();
