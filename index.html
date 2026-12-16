@@ -2284,6 +2284,28 @@
           setAuthScreenVisible(true);
           badge.textContent = "Нэвтэрсний дараа холбогдоно";
           badge.className = "badge b-warn";
+          const savedPinRaw = sessionStorage.getItem("belen_branch_pin_session");
+            if (savedPinRaw) {
+              try {
+                const parsedPin = JSON.parse(savedPinRaw);
+                if (parsedPin && parsedPin.orgId && parsedPin.pin && parsedPin.branchName) {
+                  currentBranchPinSession = parsedPin;
+                  STATE_ROW_ID = parsedPin.orgId;
+                  localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
+                  const orgInput = document.getElementById("orgCodeInput");
+                  if (orgInput) orgInput.value = STATE_ROW_ID;
+                  state = createInitialState();
+                  loadLocal();
+                  populateSelects();
+                  renderAll();
+                  updateUserChip();
+                  setAuthScreenVisible(false);
+                  applyRoleUIRestrictions();
+                  await connectAndSyncOrgData();
+                  return;
+                }
+              } catch (_) {}
+            }
         }
       } catch (_) {
         setAuthScreenVisible(true);
