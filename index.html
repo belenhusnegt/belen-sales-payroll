@@ -2370,9 +2370,7 @@
     }
 
     function parseStatementText(raw) {
-      const lines = (raw || "").split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach((line, idx) => {
         const parts = line.split(/[|,;]/).map(p => p.trim());
