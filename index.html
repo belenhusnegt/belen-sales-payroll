@@ -1271,6 +1271,9 @@
     let currentAssignedBranch = "";
     let currentBranchPinSession = null;
     let currentMaxBranchLogins = 0;
+    function isOrgAdmin() {
+      return !currentBranchPinSession && String(currentUserRole || "admin").toLowerCase() === "admin";
+    }
 
     function switchAuthMode(mode) {
       showAuthError("");
