@@ -163,7 +163,6 @@
     }
     @media (max-width: 640px) {
       .grid-6, .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
-      th, td { padding: 7px 8px; font-size: 12px; }
     }
 
     .card {
@@ -379,8 +378,8 @@
       <span class="badge b-info">Борлуулалт • Урамшуулал • Цалин</span>
       <div class="org-box no-print" title="Байгууллагын тусдаа өгөгдлийн код">
         <span>Байгууллага:</span>
-        <input type="text" id="orgCodeInput" value="org_default_v1" />
-        <button class="btn-light btn-sm" onclick="switchOrgWorkspace()">Солих</button>
+        <input type="text" id="orgCodeInput" value="org_default_v1" disabled readonly />
+        <button class="btn-light btn-sm" onclick="switchOrgWorkspace()" disabled style="display:none;">Солих</button>
       </div>
     </div>
     <div class="top-actions">
@@ -610,30 +609,6 @@
           </table>
         </div>
       </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <h2 style="margin:0;">Сар бүрийн түүхэн харьцуулалт</h2>
-          <button class="btn-light btn-sm no-print" onclick="exportMonthlyHistoryCSV()">Сарын тайлан CSV татах</button>
-        </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Тайлант сар</th>
-                <th class="right">Гүйлгээ</th>
-                <th class="right">Нийт борлуулалт (₮)</th>
-                <th class="right">Цэвэр орлого (₮)</th>
-                <th class="right">НӨАТ (₮)</th>
-                <th class="right">Касс/Банк орлого (₮)</th>
-                <th class="right">Касс/Банк зарлага (₮)</th>
-                <th class="right">Цэвэр урсгал (₮)</th>
-              </tr>
-            </thead>
-            <tbody id="monthlyHistoryBody"></tbody>
-          </table>
-        </div>
-      </div>
     </div>
 
     <div id="tab-reconcile" class="tab-panel">
@@ -651,7 +626,7 @@
         <div class="kpi">
           <div class="title">Автоматаар таарсан</div>
           <div class="val" id="recAutoCount">0 / 0</div>
-          <div class="sub">Баримт, харилцагч, шимтгэлийн хүлцэлтэй тааруулалт</div>
+          <div class="sub">Шимтгэлийн хүлцэлтэй тааруулалт</div>
         </div>
       </div>
 
@@ -676,9 +651,9 @@
       <div class="card no-print">
         <h2>Банк / Посын хуулга оруулах ба Автомат тулгалт</h2>
         <p class="muted" style="margin-top:0;">
-          Мөр бүрийг <code>Огноо | Дүн | Шимтгэл(заавал биш) | Гүйлгээний утга</code> хэлбэрээр оруулна. Жишээ: <code>2026-12-05 | 1195000 | 5000 | INV-101 Харилцагч А шилжүүлэг</code>
+          Мөр бүрийг <code>Огноо | Дүн | Шимтгэл(заавал биш) | Гүйлгээний утга</code> хэлбэрээр оруулна. Жишээ: <code>2026-12-05 | 1195000 | 5000 | Харилцагч А шилжүүлэг</code>
         </p>
-        <textarea id="stmtBulkInput" rows="4" placeholder="2026-12-05 | 1195000 | 5000 | INV-101 Харилцагч А шилжүүлэг"></textarea>
+        <textarea id="stmtBulkInput" rows="4" placeholder="2026-12-05 | 1195000 | 5000 | Харилцагч А шилжүүлэг"></textarea>
         <div class="grid-4" style="margin-top:10px; align-items:end;">
           <div>
             <label>Шимтгэлийн зөрүүний хүлцэл (₮)</label>
@@ -945,30 +920,9 @@
     </div>
 
     <div id="tab-payroll" class="tab-panel">
-      <div class="card no-print">
-        <h2>Татвар &amp; Шимтгэлийн хувь тохируулах</h2>
-        <div class="grid-4" style="align-items:end;">
-          <div>
-            <label>НДШ суутгал (%)</label>
-            <input type="number" step="0.1" id="taxNdshRate" value="11.5" onchange="saveTaxSettings()" />
-          </div>
-          <div>
-            <label>ХХОАТ хувь (%)</label>
-            <input type="number" step="0.1" id="taxHhoatRate" value="10" onchange="saveTaxSettings()" />
-          </div>
-          <div>
-            <label>ХХОАТ чөлөөлөлт / Хасалт (₮)</label>
-            <input type="number" step="1000" id="taxHhoatExemption" value="0" onchange="saveTaxSettings()" />
-          </div>
-          <div class="muted" style="font-size:12px;">
-            Түгжээгүй сарын цалинд шинэ хувь шууд үйлчилнэ; баталж түгжсэн сарын түүх хэвээр хадгалагдана.
-          </div>
-        </div>
-      </div>
-
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h2 style="margin:0;" id="payrollHeading">Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ - ХХОАТ)</h2>
+          <h2 style="margin:0;">Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ 11.5% - ХХОАТ 10%)</h2>
           <div class="row-actions no-print">
             <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
             <button class="btn-primary btn-sm" onclick="exportPayrollExcel()">Excel рүү татах</button>
@@ -986,8 +940,8 @@
                 <th class="right">Үндсэн цалин</th>
                 <th class="right">Урамшуулал</th>
                 <th class="right">Нийт олгох</th>
-                <th class="right" id="thNdsh">НДШ (11.5%)</th>
-                <th class="right" id="thHhoat">ХХОАТ (10%)</th>
+                <th class="right">НДШ (11.5%)</th>
+                <th class="right">ХХОАТ (10%)</th>
                 <th class="right">Гарт олгох</th>
               </tr>
             </thead>
@@ -1253,13 +1207,19 @@
     let STATE_ROW_ID = localStorage.getItem(ORG_KEY_STORE) || "org_default_v1";
     let sbClient = null;
     let currentSessionUser = null;
+    let currentUserRole = "admin";
+    let currentAssignedBranch = "";
+
+    function isBranchRestrictedUser() {
+      return String(currentUserRole || "").trim().toLowerCase() === "branch_user" && Boolean(currentAssignedBranch);
+    }
     let dbConnected = false;
     let cloudSaveTimer = null;
     let inspectedHistoryMonth = null;
     let pendingConfirmAction = null;
 
     function getStorageKey() {
-      return "belen_sales_payroll_v14_" + STATE_ROW_ID;
+      return "belen_sales_payroll_v13_" + STATE_ROW_ID;
     }
 
     function createInitialState() {
@@ -1276,11 +1236,6 @@
           multHigh: 1.2,
           multMid: 1.0,
           multLow: 0.8
-        },
-        taxSettings: {
-          ndshRate: 11.5,
-          hhoatRate: 10,
-          hhoatExemption: 0
         },
         reportOnlyReconciled: false,
         guardMode: false,
@@ -1321,20 +1276,6 @@
 
     function getSaleCommissionBase(s) {
       return state.kpiSettings.bonusExclVat ? getSaleNetAmount(s) : (Number(s.amount) || 0);
-    }
-
-    function calcSalaryDeductions(gross, taxCfg = null) {
-      const cfg = taxCfg || state.taxSettings || { ndshRate: 11.5, hhoatRate: 10, hhoatExemption: 0 };
-      const ndshRate = Number(cfg.ndshRate) || 0;
-      const hhoatRate = Number(cfg.hhoatRate) || 0;
-      const hhoatExemption = Math.max(0, Number(cfg.hhoatExemption) || 0);
-
-      const g = Math.max(0, Number(gross) || 0);
-      const ndsh = Math.round(g * (ndshRate / 100));
-      const taxableBase = Math.max(0, g - ndsh - hhoatExemption);
-      const hhoat = Math.round(taxableBase * (hhoatRate / 100));
-      const net = Math.max(0, g - ndsh - hhoat);
-      return { ndsh, hhoat, net, ndshRate, hhoatRate, hhoatExemption };
     }
 
     function updateSaleVatPreview() {
@@ -1404,11 +1345,16 @@
       try {
         const { data, error } = await sbClient
           .from("user_profiles")
-          .select("org_id")
+          .select("org_id, role, assigned_branch")
           .eq("id", user.id)
           .maybeSingle();
-        if (!error && data && data.org_id && String(data.org_id).trim() !== "org_default_v1") {
-          return String(data.org_id).trim();
+
+        if (!error && data) {
+          currentUserRole = (data.role || "admin").trim();
+          currentAssignedBranch = (data.assigned_branch || "").trim();
+          if (data.org_id && String(data.org_id).trim() !== "org_default_v1") {
+            return String(data.org_id).trim();
+          }
         }
 
         const metaOrg = user.user_metadata && (user.user_metadata.org_id || user.user_metadata.orgCode);
@@ -1419,7 +1365,9 @@
         await sbClient.from("user_profiles").upsert({
           id: user.id,
           email: user.email || "",
-          org_id: assignedOrg
+          org_id: assignedOrg,
+          role: currentUserRole || "admin",
+          assigned_branch: currentAssignedBranch || null
         });
 
         return assignedOrg;
@@ -1467,6 +1415,8 @@
         } catch (_) {}
       }
       currentSessionUser = null;
+      currentUserRole = "admin";
+      currentAssignedBranch = "";
       dbConnected = false;
       localStorage.removeItem(ORG_KEY_STORE);
       STATE_ROW_ID = "org_default_v1";
@@ -1685,20 +1635,6 @@
       window.print();
     }
 
-    function mergeStateObject(parsed) {
-      const base = createInitialState();
-      return {
-        ...base,
-        ...parsed,
-        kpiSettings: { ...base.kpiSettings, ...(parsed.kpiSettings || {}) },
-        taxSettings: { ...base.taxSettings, ...(parsed.taxSettings || {}) },
-        branchTargets: { ...base.branchTargets, ...(parsed.branchTargets || {}) },
-        bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
-        payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
-        payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) }
-      };
-    }
-
     function saveState() {
       state.updatedAt = Date.now();
       localStorage.setItem(getStorageKey(), JSON.stringify(state));
@@ -1709,7 +1645,16 @@
       try {
         const raw = localStorage.getItem(getStorageKey());
         if (raw) {
-          state = mergeStateObject(JSON.parse(raw));
+          const parsed = JSON.parse(raw);
+          state = {
+            ...createInitialState(),
+            ...parsed,
+            kpiSettings: { ...state.kpiSettings, ...(parsed.kpiSettings || {}) },
+            branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
+            bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
+            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
+            payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) }
+          };
         }
       } catch (e) {
         console.error(e);
@@ -1731,7 +1676,6 @@
         }
       }, 450);
     }
-
     async function manualCloudPull() {
       if (!currentSessionUser) {
         setAuthScreenVisible(true);
@@ -1750,7 +1694,15 @@
 
         if (error) throw error;
         if (data && data.payload) {
-          state = mergeStateObject(data.payload);
+          state = {
+            ...createInitialState(),
+            ...data.payload,
+            kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
+            branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
+            bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
+            payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
+            payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
+          };
           localStorage.setItem(getStorageKey(), JSON.stringify(state));
           populateSelects();
           renderAll();
@@ -1795,7 +1747,15 @@
           const cloudUpdated = Number(data.payload.updatedAt) || 0;
           const localUpdated = Number(state.updatedAt) || 0;
           if (cloudUpdated >= localUpdated || (state.salesTx.length === 0 && (data.payload.salesTx || []).length > 0)) {
-            state = mergeStateObject(data.payload);
+            state = {
+              ...createInitialState(),
+              ...data.payload,
+              kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
+              branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
+              bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
+              payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
+              payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
+            };
             localStorage.setItem(getStorageKey(), JSON.stringify(state));
             populateSelects();
             renderAll();
@@ -1910,10 +1870,11 @@
     function resetDashboardFilters() {
       const curMonth = new Date().toISOString().slice(0, 7);
       document.getElementById("fltMonth").value = curMonth;
-      document.getElementById("fltBranch").value = "Бүх салбар";
+      document.getElementById("fltBranch").value = isBranchRestrictedUser() ? currentAssignedBranch : "Бүх салбар";
       document.getElementById("fltEmp").value = "Бүх ажилтан";
       document.getElementById("fltPayType").value = "Бүгд";
       document.getElementById("fltSaleSearch").value = "";
+      populateSelects();
       renderAll();
       showToast("Хяналтын самбарын шүүлтүүр цэвэрлэгдлээ.");
     }
@@ -1970,6 +1931,29 @@
       );
     }
 
+    function populateMergeOptions() {
+      const typeSel = document.getElementById("mergeEntityType");
+      const oldSel = document.getElementById("mergeOldName");
+      if (!typeSel || !oldSel) return;
+      const mode = typeSel.value;
+      let list = [];
+      if (mode === "customer") {
+        list = [...new Set(state.salesTx.map(s => (s.customer || "").trim()).filter(Boolean))];
+      } else if (mode === "product") {
+        list = [...new Set(state.salesTx.map(s => (s.product || "").trim()).filter(Boolean))];
+      } else if (mode === "branch") {
+        list = getAllBranches();
+      } else if (mode === "employee") {
+        const namesFromSales = state.salesTx.map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-");
+        const namesFromEmp = state.employees.map(e => e.name).filter(Boolean);
+        list = [...new Set([...namesFromSales, ...namesFromEmp])];
+      }
+      list.sort();
+      oldSel.innerHTML = list.length === 0
+        ? '<option value="">Өгөгдөл алга</option>'
+        : list.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+    }
+
     function populateSelects() {
       const branches = getAllBranches();
       const fltBranch = document.getElementById("fltBranch");
@@ -1981,6 +1965,22 @@
         fltBranch.value = prevFltBranch;
       } else {
         fltBranch.value = "Бүх салбар";
+      }
+
+      const saleBranchInp = document.getElementById("saleBranch");
+      if (isBranchRestrictedUser()) {
+        fltBranch.innerHTML = `<option value="${currentAssignedBranch.replace(/"/g, "&quot;")}">${currentAssignedBranch}</option>`;
+        fltBranch.value = currentAssignedBranch;
+        fltBranch.disabled = true;
+        if (saleBranchInp) {
+          saleBranchInp.value = currentAssignedBranch;
+          saleBranchInp.readOnly = true;
+        }
+      } else {
+        fltBranch.disabled = false;
+        if (saleBranchInp) {
+          saleBranchInp.readOnly = false;
+        }
       }
 
       document.getElementById("branchSuggest").innerHTML = branches
@@ -2022,6 +2022,7 @@
       document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${p.replace(/"/g, "&quot;")}"></option>`).join("");
 
       refreshNextDocPlaceholder();
+      populateMergeOptions();
     }
 
     function getFilteredSales(forceOnlyReconciled = false) {
@@ -2033,7 +2034,11 @@
 
       return state.salesTx.filter(tx => {
         if (m && tx.date && !tx.date.startsWith(m)) return false;
-        if (br && br !== "Бүх салбар" && tx.branch !== br) return false;
+        if (isBranchRestrictedUser()) {
+          if ((tx.branch || "").trim() !== currentAssignedBranch) return false;
+        } else if (br && br !== "Бүх салбар" && tx.branch !== br) {
+          return false;
+        }
         const txEmpName = getEmployeeLabel(tx.empId);
         if (emp && emp !== "Бүх ажилтан" && txEmpName !== emp) return false;
         if (pt && pt !== "Бүгд" && tx.payType !== pt) return false;
@@ -2048,7 +2053,9 @@
 
     function addSale() {
       const date = document.getElementById("saleDate").value || new Date().toISOString().slice(0, 10);
-      const rawBranch = document.getElementById("saleBranch").value.trim();
+      const rawBranch = isBranchRestrictedUser()
+        ? currentAssignedBranch
+        : document.getElementById("saleBranch").value.trim();
       const branch = ensureBranchRecord(rawBranch) || "Үндсэн салбар";
       if (!rawBranch) ensureBranchRecord(branch);
 
@@ -2094,7 +2101,8 @@
         newCust,
         reconciled: false,
         reconReason: payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй",
-        matchedFee: 0
+        matchedFee: 0,
+        isDemo: false
       };
 
       state.salesTx.unshift(tx);
@@ -2107,7 +2115,8 @@
           account: payType === "Бэлэн" ? "Бэлэн" : "Банк",
           amount,
           desc: `[${branch}] ${doc} • ${customer} (${product})`,
-          sourceSaleId: tx.id
+          sourceSaleId: tx.id,
+          isDemo: false
         };
         state.cashTx.unshift(cTx);
         syncCashToDb(cTx);
@@ -2207,7 +2216,8 @@
           account: newPayType === "Бэлэн" ? "Бэлэн" : "Банк",
           amount: newAmount,
           desc: `[${newBranch}] ${newDoc} • ${newCustomer} (${newProduct})`,
-          sourceSaleId: s.id
+          sourceSaleId: s.id,
+          isDemo: Boolean(s.isDemo)
         };
         state.cashTx.unshift(cTx);
         syncCashToDb(cTx);
@@ -2266,7 +2276,8 @@
         account,
         amount: payAmt,
         desc: `[${tx.branch}] Авлагын төлөлт (${account}) • ${tx.doc} (${tx.customer})`,
-        sourceSaleId: tx.id
+        sourceSaleId: tx.id,
+        isDemo: Boolean(tx.isDemo)
       };
       state.cashTx.unshift(cTx);
       syncCashToDb(cTx);
@@ -2323,9 +2334,7 @@
     }
 
     function parseStatementText(raw) {
-      const lines = (raw || "").split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach((line, idx) => {
         const parts = line.split(/[|,;]/).map(p => p.trim());
@@ -2345,7 +2354,8 @@
             matchedSaleId: "",
             computedDiffFee: 0,
             imported: false,
-            feeRecorded: false
+            feeRecorded: false,
+            isDemo: false
           });
         }
       });
@@ -2383,37 +2393,6 @@
     function getReconcilableExpectedAmount(s) {
       if (s.payType === "Зээл") return Number(s.paid) || 0;
       return Number(s.amount) || 0;
-    }
-
-    function scoreStatementCandidate(st, candidate, tol) {
-      if (candidate.reconciled) return -1;
-      const targetAmt = getReconcilableExpectedAmount(candidate);
-      if (targetAmt <= 0) return -1;
-      const diff = Math.abs(targetAmt - st.amount);
-      if (diff !== 0 && diff > tol) return -1;
-
-      let score = diff === 0 ? 100 : 80 - (diff / Math.max(1, tol)) * 10;
-      const descLower = String(st.desc || "").toLowerCase();
-      const docLower = String(candidate.doc || "").trim().toLowerCase();
-      const custLower = String(candidate.customer || "").trim().toLowerCase();
-
-      if (docLower && docLower.length >= 2 && descLower.includes(docLower)) {
-        score += 50;
-      }
-      if (custLower && custLower.length >= 2 && descLower.includes(custLower)) {
-        score += 30;
-      }
-      if (st.date && candidate.date) {
-        const d1 = new Date(st.date + "T00:00:00");
-        const d2 = new Date(candidate.date + "T00:00:00");
-        if (!isNaN(d1.getTime()) && !isNaN(d2.getTime())) {
-          const dayDiff = Math.abs((d1 - d2) / 86400000);
-          if (dayDiff === 0) score += 20;
-          else if (dayDiff <= 3) score += 10;
-          else if (dayDiff <= 7) score += 5;
-        }
-      }
-      return score;
     }
 
     function runAutoMatchStatement() {
@@ -2458,29 +2437,26 @@
 
       state.statementLines.forEach(st => {
         if (st.status !== "UNMATCHED") return;
-        let bestCandidate = null;
-        let bestScore = -1;
-
-        state.salesTx.forEach(s => {
-          const sc = scoreStatementCandidate(st, s, tol);
-          if (sc > bestScore) {
-            bestScore = sc;
-            bestCandidate = s;
-          }
+        const candidate = state.salesTx.find(s => {
+          if (s.reconciled) return false;
+          const targetAmt = getReconcilableExpectedAmount(s);
+          if (targetAmt <= 0) return false;
+          const diff = Math.abs(targetAmt - st.amount);
+          return diff === 0 || diff <= tol;
         });
 
-        if (bestCandidate) {
-          const targetAmt = getReconcilableExpectedAmount(bestCandidate);
+        if (candidate) {
+          const targetAmt = getReconcilableExpectedAmount(candidate);
           const diff = Math.abs(targetAmt - st.amount);
           const effFee = st.fee > 0 ? st.fee : diff;
-          bestCandidate.reconciled = true;
-          bestCandidate.matchedFee = effFee;
-          bestCandidate.reconReason = diff === 0
-            ? (bestCandidate.payType === "Зээл" ? "Хэсэгчилсэн төлөлт тулгагдсан" : "Зөрүүгүй / Тулгагдсан")
+          candidate.reconciled = true;
+          candidate.matchedFee = effFee;
+          candidate.reconReason = diff === 0
+            ? (candidate.payType === "Зээл" ? "Хэсэгчилсэн төлөлт тулгагдсан" : "Зөрүүгүй / Тулгагдсан")
             : "Шилжүүлгийн шимтгэл";
           st.status = diff === 0 ? "MATCHED" : "FEE_MATCHED";
-          st.matchedDoc = `${bestCandidate.doc} (${bestCandidate.customer})`;
-          st.matchedSaleId = bestCandidate.id;
+          st.matchedDoc = `${candidate.doc} (${candidate.customer})`;
+          st.matchedSaleId = candidate.id;
           st.computedDiffFee = effFee;
           matchedCount++;
         }
@@ -2560,7 +2536,8 @@
         account: "Банк",
         amount: feeAmt,
         desc: `Шимтгэлийн зарлага • ${st.desc}`,
-        linkedStmtId: st.id
+        linkedStmtId: st.id,
+        isDemo: Boolean(st.isDemo)
       };
       state.cashTx.unshift(cTx);
       st.feeRecorded = true;
@@ -2593,7 +2570,8 @@
         account: "Банк",
         amount: feeTotal,
         desc: "Банкны шилжүүлгийн шимтгэлийн зөрүү",
-        linkedBulkFeeKey: key
+        linkedBulkFeeKey: key,
+        isDemo: false
       };
       state.cashTx.unshift(cTx);
       state.feeExpenseRecordedKey = key;
@@ -2640,7 +2618,8 @@
         account: "Банк",
         amount: st.amount,
         desc: `Хуулгын орлого: ${st.desc}`,
-        linkedImportStmtId: st.id
+        linkedImportStmtId: st.id,
+        isDemo: Boolean(st.isDemo)
       };
       state.cashTx.unshift(cTx);
       st.imported = true;
@@ -2819,7 +2798,9 @@
         const synced = state.bonusSyncedMap[`${m}_${key}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
         const bonus = synced !== undefined ? synced : st.finalBonus;
         const gross = base + bonus;
-        const ded = calcSalaryDeductions(gross, state.taxSettings);
+        const ndsh = Math.round(gross * 0.115);
+        const hhoat = Math.round((gross - ndsh) * 0.10);
+        const net = gross - ndsh - hhoat;
         return {
           name: st.emp.name,
           branch: st.emp.branch || "—",
@@ -2829,9 +2810,9 @@
           base,
           bonus,
           gross,
-          ndsh: ded.ndsh,
-          hhoat: ded.hhoat,
-          net: ded.net
+          ndsh,
+          hhoat,
+          net
         };
       });
     }
@@ -2859,7 +2840,8 @@
         account: "Банк",
         amount: totalNet,
         desc: `${m} сарын цалингийн зарлага (гарт олгох дүн)`,
-        linkedPayrollMonth: m
+        linkedPayrollMonth: m,
+        isDemo: false
       };
       state.cashTx.unshift(cTx);
       state.payrollCashRecordedMonths[m] = cTx.id;
@@ -2881,8 +2863,8 @@
         "Үндсэн цалин",
         "Урамшуулал",
         "Нийт олгох",
-        "НДШ",
-        "ХХОАТ",
+        "НДШ (11.5%)",
+        "ХХОАТ (10%)",
         "Гарт олгох"
       ];
       const lines = [headers.join(",")];
@@ -2931,8 +2913,7 @@
         totNet
       ].join(","));
 
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -2952,7 +2933,9 @@
         const synced = state.bonusSyncedMap[`${m}_${key}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
         const bonus = synced !== undefined ? synced : st.finalBonus;
         const gross = base + bonus;
-        const ded = calcSalaryDeductions(gross, state.taxSettings);
+        const ndsh = Math.round(gross * 0.115);
+        const hhoat = Math.round((gross - ndsh) * 0.10);
+        const net = gross - ndsh - hhoat;
         snapshot[key] = {
           name: st.emp.name,
           branch: st.emp.branch || "—",
@@ -2962,14 +2945,13 @@
           base,
           bonus,
           gross,
-          ndsh: ded.ndsh,
-          hhoat: ded.hhoat,
-          net: ded.net
+          ndsh,
+          hhoat,
+          net
         };
       });
       const lockPayload = {
         lockedAt: new Date().toISOString().slice(0, 10),
-        taxSnapshot: { ...(state.taxSettings || {}) },
         rows: snapshot
       };
       state.payrollLockedMonths[m] = lockPayload;
@@ -3005,17 +2987,6 @@
       saveState();
       renderAll();
       showToast(`${monthKey} сарын түгжигдсэн цалингийн түүх устгагдлаа.`);
-    }
-
-    function saveTaxSettings() {
-      state.taxSettings = {
-        ndshRate: Math.max(0, Number(document.getElementById("taxNdshRate")?.value) || 0),
-        hhoatRate: Math.max(0, Number(document.getElementById("taxHhoatRate")?.value) || 0),
-        hhoatExemption: Math.max(0, Number(document.getElementById("taxHhoatExemption")?.value) || 0)
-      };
-      saveState();
-      renderAll();
-      showToast("Татварын хувь шинэчлэгдлээ.");
     }
 
     function saveKpiSettings() {
@@ -3196,7 +3167,7 @@
         showToast("Дүнг зөв оруулна уу.");
         return;
       }
-      const tx = { id: "c_" + Date.now(), date, type, account, amount, desc };
+      const tx = { id: "c_" + Date.now(), date, type, account, amount, desc, isDemo: false };
       state.cashTx.unshift(tx);
       syncCashToDb(tx);
       document.getElementById("cashAmount").value = "";
@@ -3246,108 +3217,6 @@
         else bankBal += delta;
       });
       return { cashBal, bankBal, netBal: cashBal + bankBal };
-    }
-
-    function getMonthlyHistoryRows() {
-      const mMap = new Map();
-      const ensureM = (ym) => {
-        if (!ym) return null;
-        if (!mMap.has(ym)) {
-          mMap.set(ym, { month: ym, count: 0, sales: 0, netSales: 0, vatSales: 0, cashIn: 0, cashOut: 0 });
-        }
-        return mMap.get(ym);
-      };
-
-      state.salesTx.forEach(s => {
-        const ym = (s.date || "").slice(0, 7);
-        const row = ensureM(ym);
-        if (!row) return;
-        row.count += 1;
-        row.sales += Number(s.amount) || 0;
-        row.netSales += getSaleNetAmount(s);
-        row.vatSales += getSaleVatAmount(s);
-      });
-
-      state.cashTx.forEach(c => {
-        const ym = (c.date || "").slice(0, 7);
-        const row = ensureM(ym);
-        if (!row) return;
-        if (c.type === "Орлого") row.cashIn += Number(c.amount) || 0;
-        else row.cashOut += Number(c.amount) || 0;
-      });
-
-      return [...mMap.values()].sort((a, b) => b.month.localeCompare(a.month));
-    }
-
-    function renderMonthlyHistory() {
-      const tbody = document.getElementById("monthlyHistoryBody");
-      if (!tbody) return;
-      const rows = getMonthlyHistoryRows();
-      if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="muted">Сар бүрийн түүхэн гүйлгээ хараахан алга.</td></tr>';
-        return;
-      }
-
-      const totCnt = rows.reduce((a, r) => a + r.count, 0);
-      const totSales = rows.reduce((a, r) => a + r.sales, 0);
-      const totNetSales = rows.reduce((a, r) => a + r.netSales, 0);
-      const totVatSales = rows.reduce((a, r) => a + r.vatSales, 0);
-      const totIn = rows.reduce((a, r) => a + r.cashIn, 0);
-      const totOut = rows.reduce((a, r) => a + r.cashOut, 0);
-      const totFlow = totIn - totOut;
-
-      tbody.innerHTML = rows.map(r => {
-        const flow = r.cashIn - r.cashOut;
-        return `
-          <tr>
-            <td><b>${r.month}</b></td>
-            <td class="right">${r.count}</td>
-            <td class="right"><b>${fmtMoney(r.sales)}</b></td>
-            <td class="right">${fmtMoney(r.netSales)}</td>
-            <td class="right">${fmtMoney(r.vatSales)}</td>
-            <td class="right" style="color:var(--success);">${fmtMoney(r.cashIn)}</td>
-            <td class="right" style="color:var(--danger);">${fmtMoney(r.cashOut)}</td>
-            <td class="right"><b style="color:${flow >= 0 ? "var(--success)" : "var(--danger)"};">${fmtMoney(flow)}</b></td>
-          </tr>
-        `;
-      }).join("") + `
-        <tr class="total-row">
-          <td>НИЙТ</td>
-          <td class="right">${totCnt}</td>
-          <td class="right">${fmtMoney(totSales)}</td>
-          <td class="right">${fmtMoney(totNetSales)}</td>
-          <td class="right">${fmtMoney(totVatSales)}</td>
-          <td class="right">${fmtMoney(totIn)}</td>
-          <td class="right">${fmtMoney(totOut)}</td>
-          <td class="right">${fmtMoney(totFlow)}</td>
-        </tr>
-      `;
-    }
-
-    function exportMonthlyHistoryCSV() {
-      const rows = getMonthlyHistoryRows();
-      const headers = ["Тайлант сар", "Гүйлгээ", "Нийт борлуулалт", "Цэвэр орлого", "НӨАТ", "Касс/Банк орлого", "Касс/Банк зарлага", "Цэвэр урсгал"];
-      const lines = [headers.join(",")];
-      rows.forEach(r => {
-        lines.push([
-          r.month,
-          r.count,
-          r.sales,
-          r.netSales,
-          r.vatSales,
-          r.cashIn,
-          r.cashOut,
-          r.cashIn - r.cashOut
-        ].join(","));
-      });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `monthly_summary_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
     }
 
     function renderDailySummary(filteredSales) {
@@ -3525,7 +3394,6 @@
           }).join("");
 
       renderDailySummary(filtered);
-      renderMonthlyHistory();
       applyGuardModeUI();
     }
 
@@ -3834,8 +3702,7 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3880,8 +3747,7 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4008,20 +3874,6 @@
       const lockedObj = state.payrollLockedMonths[m];
       const isLocked = Boolean(lockedObj);
       const isCashPaid = Boolean(state.payrollCashRecordedMonths && state.payrollCashRecordedMonths[m]);
-
-      const taxCfg = state.taxSettings || { ndshRate: 11.5, hhoatRate: 10, hhoatExemption: 0 };
-      const ndshInp = document.getElementById("taxNdshRate");
-      const hhoatInp = document.getElementById("taxHhoatRate");
-      const exInp = document.getElementById("taxHhoatExemption");
-      if (ndshInp && document.activeElement !== ndshInp) ndshInp.value = taxCfg.ndshRate;
-      if (hhoatInp && document.activeElement !== hhoatInp) hhoatInp.value = taxCfg.hhoatRate;
-      if (exInp && document.activeElement !== exInp) exInp.value = taxCfg.hhoatExemption;
-
-      const activeTax = (isLocked && lockedObj.taxSnapshot) ? lockedObj.taxSnapshot : taxCfg;
-      const thNdsh = document.getElementById("thNdsh");
-      const thHhoat = document.getElementById("thHhoat");
-      if (thNdsh) thNdsh.textContent = `НДШ (${activeTax.ndshRate}%)`;
-      if (thHhoat) thHhoat.textContent = `ХХОАТ (${activeTax.hhoatRate}%)`;
 
       const lockBadge = document.getElementById("payrollLockBadge");
       const lockBtn = document.getElementById("btnLockPayroll");
@@ -4176,8 +4028,7 @@
           c.amount
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4237,7 +4088,7 @@
 
     function exportSalesCSV() {
       const rows = getFilteredSales(false);
-      const headers = ["Огноо", "Баримт", "Салбар", "Харилцагч", "Бүтээгдэхүүн", "Хариуцсан хүн", "Төлбөр", "НӨАТ-тэй эсэх", "Цэвэр дүн", "НӨАТ (10%)", "Нийт дүн", "Төлсөн", "Тулгагдсан"];
+      const headers = ["Огноо", "Баримт", "Салбар", "Харилцагч", "Бүтээгдэхүүн", "Хариуцсан хүн", "Төлбөр", "Дүн", "Төлсөн", "Тулгагдсан"];
       const lines = [headers.join(",")];
       rows.forEach(s => {
         lines.push([
@@ -4248,16 +4099,12 @@
           `"${s.product || ""}"`,
           `"${getEmployeeLabel(s.empId)}"`,
           `"${s.payType}"`,
-          s.hasVat ? "Тийм" : "Үгүй",
-          getSaleNetAmount(s),
-          getSaleVatAmount(s),
           s.amount,
           s.paid || 0,
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4288,7 +4135,13 @@
             return;
           }
           state = {
-            ...mergeStateObject(parsed),
+            ...createInitialState(),
+            ...parsed,
+            kpiSettings: { ...state.kpiSettings, ...(parsed.kpiSettings || {}) },
+            branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
+            bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
+            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
+            payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) },
             updatedAt: Date.now()
           };
           localStorage.setItem(getStorageKey(), JSON.stringify(state));
