@@ -1145,11 +1145,37 @@
     </div>
 
     <div id="tab-admin" class="tab-panel">
+      <div class="card no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0;">Салбарын шуурхай нэвтрэлт (PIN код &amp; Квот)</h2>
+            <div class="muted" id="branchQuotaInfoText">Байгууллагын код: <b>—</b> • Ашигласан салбарын эрх: <b>0 / 0</b></div>
+          </div>
+          <button type="button" class="btn-light btn-sm" onclick="renderAdminRoleManager()">Шинэчлэх</button>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:12px; align-items:end;">
+          <div>
+            <label>Салбарын нэр</label>
+            <input type="text" id="newPinBranchName" list="branchSuggest" placeholder="Салбарын нэр..." />
+          </div>
+          <div>
+            <label>Нэвтрэх PIN код (4-6 оронтой тоо)</label>
+            <input type="text" id="newPinCodeVal" placeholder="Жнь: 1122" maxlength="12" />
+          </div>
+          <div>
+            <button type="button" class="btn-primary" id="btnAddBranchPin" style="width:100%;" onclick="addOrUpdateBranchPin()">+ Салбарын PIN үүсгэх</button>
+          </div>
+        </div>
+
+        <div id="branchPinsList"></div>
+      </div>
+
       <div id="adminRolePanel" class="card no-print">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
-            <h2 style="margin:0;">Хэрэглэгчийн эрх &amp; Салбар тохируулах (Зөвхөн Админ)</h2>
-            <div class="muted">Зөвхөн энэ байгууллагад (<code>org_id</code>) бүртгэгдсэн хэрэглэгчдийн <code>role</code> болон <code>assigned_branch</code>-ийг шинэчилнэ. Шинэ хэрэглэгч автоматаар үүсэхгүй.</div>
+            <h2 style="margin:0;">Имэйл хэрэглэгчийн эрх &amp; Салбар тохируулах (Зөвхөн Админ)</h2>
+            <div class="muted">Зөвхөн энэ байгууллагад (<code>org_id</code>) бүртгэгдсэн хэрэглэгчдийн <code>role</code> болон <code>assigned_branch</code>-ийг шинэчилнэ.</div>
           </div>
           <button type="button" class="btn-light btn-sm" onclick="renderAdminRoleManager()">Жагсаалт шинэчлэх</button>
         </div>
