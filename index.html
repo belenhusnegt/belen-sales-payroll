@@ -1874,6 +1874,10 @@
       currentSessionUser = null;
       currentUserRole = "admin";
       currentAssignedBranch = "";
+      currentBranchPinSession = null;
+      currentMaxBranchLogins = 0;
+      sessionStorage.removeItem("belen_branch_pin_session");
+      applyRoleUIRestrictions();
       const adminTabBtnEl = document.getElementById("adminTabBtn");
       if (adminTabBtnEl) adminTabBtnEl.style.display = "none";
       const adminListEl = document.getElementById("orgUsersList");
