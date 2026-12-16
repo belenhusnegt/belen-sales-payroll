@@ -461,6 +461,7 @@
           <div class="title">Нийт борлуулалт</div>
           <div class="val" id="kpiSalesTotal">0 ₮</div>
           <div class="sub" id="kpiSalesCount">0 гүйлгээ</div>
+          <div class="sub" id="kpiSalesVatSub" style="margin-top:2px;">Цэвэр: 0 ₮ • НӨАТ: 0 ₮</div>
         </div>
         <div class="kpi">
           <div class="title">Нийт урамшуулал</div>
@@ -510,7 +511,8 @@
         <div class="grid-4" style="align-items:end;">
           <div>
             <label>Борлуулалтын дүн (₮)</label>
-            <input type="number" id="saleAmount" placeholder="1200000" />
+            <input type="number" id="saleAmount" oninput="updateSaleVatPreview()" placeholder="1200000" />
+            <div id="saleVatPreview" class="muted" style="font-size:11px; margin-top:4px;">Цэвэр: 0 ₮ • НӨАТ (10%): 0 ₮</div>
           </div>
           <div>
             <label>Төлбөрийн хэлбэр</label>
@@ -524,7 +526,11 @@
             <label>Шинэ хэрэглэгч (тоо)</label>
             <input type="number" id="saleNewCust" value="0" min="0" />
           </div>
-          <div class="row-actions">
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+              <input type="checkbox" id="saleHasVat" checked onchange="updateSaleVatPreview()" style="width:auto;" />
+              <span><b>НӨАТ-тэй дүн (10%)</b></span>
+            </label>
             <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
               <input type="checkbox" id="saleAutoCash" checked style="width:auto;" />
               <span>Бэлэн/Банк бол Касс руу автоматаар татах</span>
@@ -574,7 +580,9 @@
                 <th>Бүтээгдэхүүн</th>
                 <th>Хариуцсан хүн</th>
                 <th>Төлбөр</th>
-                <th class="right">Дүн</th>
+                <th class="right">Цэвэр дүн</th>
+                <th class="right">НӨАТ (10%)</th>
+                <th class="right">Нийт дүн</th>
                 <th>Тулгалт</th>
                 <th class="no-print">Үйлдэл</th>
               </tr>
@@ -725,14 +733,23 @@
       <div class="card no-print">
         <h2>Урамшууллын тохиргоо &amp; Салбарын үржүүлэгч</h2>
         <div class="grid-4" style="align-items:center;">
-          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
-            <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
-            <span>Салбарын биелэлтийн үржүүлэгч идэвхжүүлэх</span>
-          </label>
-          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
-            <input type="checkbox" id="bonusOnlyReconciled" onchange="saveKpiSettings()" style="width:auto;" />
-            <span>Зөвхөн тулгагдсан борлуулалтаар урамшуулал бодох</span>
-          </label>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+              <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
+              <span>Салбарын биелэлтийн үржүүлэгч идэвхжүүлэх</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+              <input type="checkbox" id="bonusOnlyReconciled" onchange="saveKpiSettings()" style="width:auto;" />
+              <span>Зөвхөн тулгагдсан борлуулалтаар урамшуулал бодох</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+              <input type="checkbox" id="bonusExclVat" onchange="saveKpiSettings()" style="width:auto;" />
+              <span><b>Урамшууллыг НӨАТ-гүй цэвэр дүнгээс бодох</b></span>
+            </label>
+          </div>
+          <div class="muted" style="font-size:12px;">
+            НӨАТ-тэй борлуулалтаас 10% татварыг хассан цэвэр орлогоор урамшуулал болон төлөвлөгөөний биелэлтийг тооцно.
+          </div>
           <div>
             <label>100%+ үржүүлэгч / 80-99% / &lt;80%</label>
             <div class="row-actions">
@@ -1141,8 +1158,9 @@
       </div>
       <div class="grid-3" style="margin-bottom:16px;">
         <div>
-          <label>Дүн (₮)</label>
-          <input type="number" id="editSaleAmount" />
+          <label>Нийт дүн (₮)</label>
+          <input type="number" id="editSaleAmount" oninput="updateEditSaleVatPreview()" />
+          <div id="editSaleVatPreview" class="muted" style="font-size:11px; margin-top:4px;">Цэвэр: 0 ₮ • НӨАТ: 0 ₮</div>
         </div>
         <div>
           <label>Төлбөрийн хэлбэр</label>
@@ -1155,6 +1173,10 @@
         <div>
           <label>Шинэ хэрэглэгч</label>
           <input type="number" id="editSaleNewCust" min="0" />
+          <label style="display:flex; align-items:center; gap:6px; margin-top:8px; cursor:pointer;">
+            <input type="checkbox" id="editSaleHasVat" onchange="updateEditSaleVatPreview()" style="width:auto;" />
+            <span><b>НӨАТ-тэй (10%)</b></span>
+          </label>
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -1204,6 +1226,7 @@
         kpiSettings: {
           branchMultEnabled: false,
           bonusOnlyReconciled: false,
+          bonusExclVat: true,
           multHigh: 1.2,
           multMid: 1.0,
           multLow: 0.8
@@ -1222,6 +1245,55 @@
         stmtFeeTol: 5000,
         updatedAt: Date.now()
       };
+    }
+
+    function calcVatBreakdown(grossAmount, hasVat) {
+      const gross = Math.round(Number(grossAmount) || 0);
+      if (!hasVat || gross <= 0) {
+        return { gross, net: gross, vat: 0, hasVat: Boolean(hasVat) };
+      }
+      const net = Math.round(gross / 1.1);
+      const vat = gross - net;
+      return { gross, net, vat, hasVat: true };
+    }
+
+    function getSaleNetAmount(s) {
+      if (typeof s.netAmount === "number" && !isNaN(s.netAmount)) return s.netAmount;
+      const gross = Number(s.amount) || 0;
+      return s.hasVat ? Math.round(gross / 1.1) : gross;
+    }
+
+    function getSaleVatAmount(s) {
+      if (typeof s.vatAmount === "number" && !isNaN(s.vatAmount)) return s.vatAmount;
+      return Math.max(0, (Number(s.amount) || 0) - getSaleNetAmount(s));
+    }
+
+    function getSaleCommissionBase(s) {
+      return state.kpiSettings.bonusExclVat ? getSaleNetAmount(s) : (Number(s.amount) || 0);
+    }
+
+    function updateSaleVatPreview() {
+      const amt = Number(document.getElementById("saleAmount")?.value) || 0;
+      const hasVat = Boolean(document.getElementById("saleHasVat")?.checked);
+      const { net, vat } = calcVatBreakdown(amt, hasVat);
+      const el = document.getElementById("saleVatPreview");
+      if (el) {
+        el.textContent = hasVat
+          ? `Цэвэр: ${fmtMoney(net)} • НӨАТ (10%): ${fmtMoney(vat)}`
+          : `НӨАТ-гүй гүйлгээ • Цэвэр: ${fmtMoney(net)}`;
+      }
+    }
+
+    function updateEditSaleVatPreview() {
+      const amt = Number(document.getElementById("editSaleAmount")?.value) || 0;
+      const hasVat = Boolean(document.getElementById("editSaleHasVat")?.checked);
+      const { net, vat } = calcVatBreakdown(amt, hasVat);
+      const el = document.getElementById("editSaleVatPreview");
+      if (el) {
+        el.textContent = hasVat
+          ? `Цэвэр: ${fmtMoney(net)} • НӨАТ (10%): ${fmtMoney(vat)}`
+          : `НӨАТ-гүй гүйлгээ • Цэвэр: ${fmtMoney(net)}`;
+      }
     }
 
     let state = createInitialState();
@@ -1959,6 +2031,8 @@
       const empId = empRec ? empRec.id : "";
 
       const amount = Number(document.getElementById("saleAmount").value) || 0;
+      const hasVat = Boolean(document.getElementById("saleHasVat")?.checked);
+      const vatInfo = calcVatBreakdown(amount, hasVat);
       const payType = document.getElementById("salePayType").value;
       const newCust = Number(document.getElementById("saleNewCust").value) || 0;
       const autoCash = document.getElementById("saleAutoCash").checked;
@@ -1981,6 +2055,9 @@
         empId,
         empName: empRec ? empRec.name : "",
         amount,
+        hasVat: vatInfo.hasVat,
+        netAmount: vatInfo.net,
+        vatAmount: vatInfo.vat,
         paid,
         paymentLogs,
         payType,
@@ -2013,6 +2090,7 @@
       document.getElementById("saleProduct").value = "";
       document.getElementById("saleAmount").value = "";
       document.getElementById("saleNewCust").value = "0";
+      updateSaleVatPreview();
 
       populateSelects();
       saveState();
@@ -2034,6 +2112,9 @@
       document.getElementById("editSaleAmount").value = s.amount;
       document.getElementById("editSalePayType").value = s.payType;
       document.getElementById("editSaleNewCust").value = s.newCust || 0;
+      const editVatChk = document.getElementById("editSaleHasVat");
+      if (editVatChk) editVatChk.checked = Boolean(s.hasVat);
+      updateEditSaleVatPreview();
       document.getElementById("editSaleModal").style.display = "flex";
     }
 
@@ -2058,6 +2139,8 @@
       const newEmpId = empRec ? empRec.id : "";
 
       const newAmount = Number(document.getElementById("editSaleAmount").value) || 0;
+      const newHasVat = Boolean(document.getElementById("editSaleHasVat")?.checked);
+      const newVatInfo = calcVatBreakdown(newAmount, newHasVat);
       const newPayType = document.getElementById("editSalePayType").value;
       const newCust = Number(document.getElementById("editSaleNewCust").value) || 0;
 
@@ -2075,6 +2158,9 @@
       s.empId = newEmpId;
       s.empName = empRec ? empRec.name : "";
       s.amount = newAmount;
+      s.hasVat = newVatInfo.hasVat;
+      s.netAmount = newVatInfo.net;
+      s.vatAmount = newVatInfo.vat;
       s.payType = newPayType;
       s.newCust = newCust;
 
@@ -2515,7 +2601,7 @@
       if (target <= 0) return { mult: 1, pct: 0, active: true };
       const actual = state.salesTx
         .filter(s => s.branch === branchName && (!state.kpiSettings.bonusOnlyReconciled || s.reconciled))
-        .reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+        .reduce((acc, s) => acc + getSaleCommissionBase(s), 0);
       const pct = (actual / target) * 100;
       let mult = Number(state.kpiSettings.multLow) || 0.8;
       if (pct >= 100) mult = Number(state.kpiSettings.multHigh) || 1.2;
@@ -2594,7 +2680,7 @@
           if (onlyRec && !s.reconciled) return false;
           return true;
         });
-        const actualSales = empSalesList.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+        const actualSales = empSalesList.reduce((acc, s) => acc + getSaleCommissionBase(s), 0);
         const actualCust = empSalesList.reduce((acc, s) => acc + (Number(s.newCust) || 0), 0);
         const salesPctRaw = (Number(emp.monthlyTarget) || 0) > 0 ? (actualSales / Number(emp.monthlyTarget)) * 100 : 0;
 
@@ -2869,6 +2955,7 @@
     function saveKpiSettings() {
       state.kpiSettings.branchMultEnabled = document.getElementById("branchMultEnabled").checked;
       state.kpiSettings.bonusOnlyReconciled = document.getElementById("bonusOnlyReconciled").checked;
+      state.kpiSettings.bonusExclVat = Boolean(document.getElementById("bonusExclVat")?.checked);
       state.kpiSettings.multHigh = Number(document.getElementById("multHigh").value) || 1.2;
       state.kpiSettings.multMid = Number(document.getElementById("multMid").value) || 1.0;
       state.kpiSettings.multLow = Number(document.getElementById("multLow").value) || 0.8;
@@ -3169,8 +3256,14 @@
         return a + rem;
       }, 0);
 
+      const totalNetSales = filtered.reduce((a, s) => a + getSaleNetAmount(s), 0);
+      const totalVatSales = filtered.reduce((a, s) => a + getSaleVatAmount(s), 0);
       document.getElementById("kpiSalesTotal").textContent = fmtMoney(totalSales);
       document.getElementById("kpiSalesCount").textContent = `${filtered.length} гүйлгээ`;
+      const vatSubEl = document.getElementById("kpiSalesVatSub");
+      if (vatSubEl) {
+        vatSubEl.textContent = `Цэвэр: ${fmtMoney(totalNetSales)} • НӨАТ: ${fmtMoney(totalVatSales)}`;
+      }
       document.getElementById("kpiBonusTotal").textContent = fmtMoney(totalBonus);
       const multTxt = state.kpiSettings.branchMultEnabled ? "Үржүүлэгч: Идэвхтэй" : "Үржүүлэгч: Идэвхгүй";
       const recTxt = state.kpiSettings.bonusOnlyReconciled ? " • Тулгагдсан борлуулалт" : "";
@@ -3235,9 +3328,11 @@
           }).join("");
 
       document.getElementById("salesBody").innerHTML = filtered.length === 0
-        ? '<tr><td colspan="10" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
+        ? '<tr><td colspan="12" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
         : filtered.map(s => {
             const empName = getEmployeeLabel(s.empId);
+            const netAmt = getSaleNetAmount(s);
+            const vatAmt = getSaleVatAmount(s);
             return `
               <tr>
                 <td>${s.date}</td>
@@ -3247,6 +3342,8 @@
                 <td>${s.product || "-"}</td>
                 <td>${empName}</td>
                 <td>${s.payType}</td>
+                <td class="right">${fmtMoney(netAmt)}</td>
+                <td class="right">${s.hasVat ? fmtMoney(vatAmt) : '<span class="muted">0 ₮</span>'}</td>
                 <td class="right"><b>${fmtMoney(s.amount)}</b></td>
                 <td>${s.reconciled ? '<span class="badge b-ok">Тулгагдсан</span>' : '<span class="badge b-bad">Тулгаагүй</span>'}</td>
                 <td class="no-print">
@@ -3438,6 +3535,8 @@
     function renderKpi() {
       document.getElementById("branchMultEnabled").checked = Boolean(state.kpiSettings.branchMultEnabled);
       document.getElementById("bonusOnlyReconciled").checked = Boolean(state.kpiSettings.bonusOnlyReconciled);
+      const vatChk = document.getElementById("bonusExclVat");
+      if (vatChk) vatChk.checked = Boolean(state.kpiSettings.bonusExclVat);
       document.getElementById("multHigh").value = state.kpiSettings.multHigh;
       document.getElementById("multMid").value = state.kpiSettings.multMid;
       document.getElementById("multLow").value = state.kpiSettings.multLow;
@@ -3449,7 +3548,7 @@
             const target = Number(state.branchTargets[br]) || 0;
             const actual = state.salesTx
               .filter(s => s.branch === br && (!state.kpiSettings.bonusOnlyReconciled || s.reconciled))
-              .reduce((a, s) => a + (Number(s.amount) || 0), 0);
+              .reduce((a, s) => a + getSaleCommissionBase(s), 0);
             const pct = target > 0 ? (actual / target) * 100 : 0;
             const info = getBranchMultiplier(br);
             const widthPct = Math.min(100, Math.max(0, pct));
