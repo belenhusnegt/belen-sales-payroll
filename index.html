@@ -1786,9 +1786,13 @@
     function updateUserChip() {
       const chip = document.getElementById("currentUserChip");
       if (!chip) return;
-      chip.textContent = currentSessionUser
-        ? "Хэрэглэгч: " + (currentSessionUser.email || "Нэвтэрсэн")
-        : "Хэрэглэгч: —";
+      if (currentBranchPinSession) {
+        chip.textContent = `Салбар: ${currentBranchPinSession.branchName}`;
+      } else if (currentSessionUser) {
+        chip.textContent = "Хэрэглэгч: " + (currentSessionUser.email || "Нэвтэрсэн");
+      } else {
+        chip.textContent = "Хэрэглэгч: —";
+      }
     }
 
     async function resolveUserOrgId(user) {
