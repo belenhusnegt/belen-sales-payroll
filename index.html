@@ -2130,15 +2130,23 @@
     }
 
     function scheduleCloudSave() {
-      if (!dbConnected || !sbClient || !currentSessionUser) return;
+      if (!dbConnected || !sbClient || (!currentSessionUser && !currentBranchPinSession)) return;
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(async () => {
         try {
-          await sbClient.from("app_state").upsert({
-            id: STATE_ROW_ID,
-            payload: state,
-            updated_at: new Date().toISOString()
-          });
+          if (currentBranchPinSession) {
+            await sbClient.rpc("branch_pin_save_state", {
+              p_org_id: currentBranchPinSession.orgId,
+              p_pin: currentBranchPinSession.pin,
+              p_payload: state
+            });
+          } else {
+            await sbClient.from("app_state").upsert({
+              id: STATE_ROW_ID,
+              payload: state,
+              updated_at: new Date().toISOString()
+            });
+          }
         } catch (err) {
           console.warn("Cloud save error:", err);
         }
