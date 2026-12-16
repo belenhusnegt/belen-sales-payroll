@@ -2370,7 +2370,9 @@
     }
 
     function parseStatementText(raw) {
-      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = (raw || "").split(/
+?
+/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach((line, idx) => {
         const parts = line.split(/[|,;]/).map(p => p.trim());
@@ -2949,8 +2951,8 @@
         totNet
       ].join(","));
 
-      const blob = new Blob(["﻿" + lines.join("")], { type: "application/vnd.ms-excel;charset=utf-8;" });
-
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3726,8 +3728,8 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("")], { type: "text/csv;charset=utf-8;" });
-
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3772,8 +3774,8 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("")], { type: "text/csv;charset=utf-8;" });
-
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4054,8 +4056,8 @@
           c.amount
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("")], { type: "text/csv;charset=utf-8;" });
-
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4131,8 +4133,8 @@
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("")], { type: "text/csv;charset=utf-8;" });
-
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
