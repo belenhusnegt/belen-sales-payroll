@@ -1122,6 +1122,17 @@
         </div>
       </div>
     </div>
+
+    <div id="adminRolePanel" class="card no-print" style="display:none; margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Хэрэглэгчийн эрх &amp; Салбар тохируулах (Зөвхөн Админ)</h2>
+          <div class="muted">Зөвхөн энэ байгууллагад (<code>org_id</code>) бүртгэгдсэн хэрэглэгчдийн <code>role</code> болон <code>assigned_branch</code>-ийг шинэчилнэ. Шинэ хэрэглэгч автоматаар үүсэхгүй.</div>
+        </div>
+        <button type="button" class="btn-light btn-sm" onclick="renderAdminRoleManager()">Жагсаалт шинэчлэх</button>
+      </div>
+      <div id="orgUsersList"></div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="editSaleModal">
@@ -1212,6 +1223,164 @@
 
     function isBranchRestrictedUser() {
       return String(currentUserRole || "").trim().toLowerCase() === "branch_user" && Boolean(currentAssignedBranch);
+    }
+
+    function isAdminRoleUser() {
+      const r = String(currentUserRole || "").trim().toLowerCase();
+      return r === "admin" || r === "owner";
+    }
+
+    function escapeHtmlAttr(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    async function renderAdminRoleManager() {
+      const panel = document.getElementById("adminRolePanel");
+      const container = document.getElementById("orgUsersList");
+      if (!panel || !container) return;
+
+      const canManage = Boolean(currentSessionUser) && isAdminRoleUser();
+      panel.style.display = canManage ? "block" : "none";
+      if (!canManage) {
+        container.innerHTML = "";
+        return;
+      }
+
+      if (!sbClient || !STATE_ROW_ID) {
+        container.innerHTML = '<p class="muted">Supabase холболт идэвхгүй байна.</p>';
+        return;
+      }
+
+      container.innerHTML = '<p class="muted">Байгууллагын хэрэглэгчдийн мэдээллийг уншиж байна...</p>';
+
+      try {
+        const { data: profiles, error } = await sbClient
+          .from("user_profiles")
+          .select("id, email, org_id, role, assigned_branch")
+          .eq("org_id", STATE_ROW_ID);
+
+        if (error) {
+          container.innerHTML = `<div class="alert-banner" style="margin:0;">Профайл уншихад алдаа гарлаа: ${escapeHtmlAttr(error.message)}</div>`;
+          return;
+        }
+
+        const list = Array.isArray(profiles) ? profiles : [];
+        if (list.length === 0) {
+          container.innerHTML = '<p class="muted">Энэ байгууллагад бүртгэлтэй профайл олдсонгүй.</p>';
+          return;
+        }
+
+        const branchOptions = [...new Set([
+          ...getAllBranches(),
+          currentAssignedBranch
+        ].map(b => String(b || "").trim()).filter(Boolean))];
+
+        container.innerHTML = list.map((p) => {
+          const safeId = String(p.id || "");
+          const safeRole = String(p.role || "branch_user").trim().toLowerCase() === "admin" ? "admin" : "branch_user";
+          const safeBranch = String(p.assigned_branch || "").trim();
+          const dispEmail = String(p.email || "").trim();
+
+          const optsHtml = [
+            '<option value="">-- Салбар сонгох (admin бол хоосон) --</option>',
+            ...branchOptions.map(b => {
+              const sel = safeBranch === b ? "selected" : "";
+              return `<option value="${escapeHtmlAttr(b)}" ${sel}>${escapeHtmlAttr(b)}</option>`;
+            }),
+            (safeBranch && !branchOptions.includes(safeBranch))
+              ? `<option value="${escapeHtmlAttr(safeBranch)}" selected>${escapeHtmlAttr(safeBranch)}</option>`
+              : ""
+          ].join("");
+
+          return `
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; padding:10px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; flex-wrap:wrap;">
+              <div style="min-width:240px; flex:1 1 240px;">
+                <div style="font-weight:700; font-size:13px;">${escapeHtmlAttr(dispEmail || "Хэрэглэгчийн профайл")}</div>
+                <div class="muted" style="font-family:monospace; font-size:11px;">ID: ${escapeHtmlAttr(safeId)}</div>
+              </div>
+              <div style="min-width:140px;">
+                <label style="margin-bottom:2px;">Эрх (role)</label>
+                <select id="role_${escapeHtmlAttr(safeId)}" onchange="onAdminRoleSelectChange('${escapeHtmlAttr(safeId)}')">
+                  <option value="admin" ${safeRole === "admin" ? "selected" : ""}>admin</option>
+                  <option value="branch_user" ${safeRole === "branch_user" ? "selected" : ""}>branch_user</option>
+                </select>
+              </div>
+              <div style="min-width:220px; flex:1 1 220px;">
+                <label style="margin-bottom:2px;">Харьяалах салбар (assigned_branch)</label>
+                <select id="branch_${escapeHtmlAttr(safeId)}" ${safeRole === "admin" ? "disabled" : ""}>
+                  ${optsHtml}
+                </select>
+              </div>
+              <div style="display:flex; align-items:flex-end; padding-top:16px;">
+                <button type="button" class="btn-primary btn-sm" onclick="saveUserRole('${escapeHtmlAttr(safeId)}')">Хадгалах</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        container.innerHTML = `<div class="alert-banner" style="margin:0;">Хэрэглэгчийн жагсаалт ачаалахад алдаа гарлаа.</div>`;
+      }
+    }
+
+    function onAdminRoleSelectChange(userId) {
+      const roleSel = document.getElementById(`role_${userId}`);
+      const branchSel = document.getElementById(`branch_${userId}`);
+      if (!roleSel || !branchSel) return;
+      if (roleSel.value === "admin") {
+        branchSel.value = "";
+        branchSel.disabled = true;
+      } else {
+        branchSel.disabled = false;
+      }
+    }
+
+    async function saveUserRole(userId) {
+      if (!currentSessionUser || !isAdminRoleUser()) {
+        showToast("Зөвхөн админ эрхтэй хэрэглэгч өөрчлөх боломжтой.");
+        return;
+      }
+      if (!sbClient || !STATE_ROW_ID) {
+        showToast("Supabase холболт идэвхгүй байна.");
+        return;
+      }
+
+      const roleVal = document.getElementById(`role_${userId}`)?.value || "branch_user";
+      const branchValRaw = (document.getElementById(`branch_${userId}`)?.value || "").trim();
+      const assignedBranchVal = roleVal === "admin" ? null : (branchValRaw || null);
+
+      if (roleVal === "branch_user" && !assignedBranchVal) {
+        showToast("branch_user эрх дээр заавал салбар сонгоно уу.");
+        return;
+      }
+
+      const { error } = await sbClient
+        .from("user_profiles")
+        .update({
+          role: roleVal,
+          assigned_branch: assignedBranchVal
+        })
+        .eq("id", userId)
+        .eq("org_id", STATE_ROW_ID);
+
+      if (error) {
+        showToast("Хадгалахад алдаа гарлаа: " + error.message);
+        return;
+      }
+
+      if (currentSessionUser.id === userId) {
+        currentUserRole = roleVal;
+        currentAssignedBranch = assignedBranchVal || "";
+        populateSelects();
+        renderAll();
+      }
+
+      showToast("Эрх болон салбарын тохиргоо амжилттай хадгалагдлаа.");
+      await renderAdminRoleManager();
     }
     let dbConnected = false;
     let cloudSaveTimer = null;
@@ -1417,6 +1586,10 @@
       currentSessionUser = null;
       currentUserRole = "admin";
       currentAssignedBranch = "";
+      const adminPanelEl = document.getElementById("adminRolePanel");
+      if (adminPanelEl) adminPanelEl.style.display = "none";
+      const adminListEl = document.getElementById("orgUsersList");
+      if (adminListEl) adminListEl.innerHTML = "";
       dbConnected = false;
       localStorage.removeItem(ORG_KEY_STORE);
       STATE_ROW_ID = "org_default_v1";
@@ -4083,6 +4256,7 @@
       renderProductAndCustomerReports();
       renderPayroll();
       renderCash();
+      renderAdminRoleManager();
       applyGuardModeUI();
     }
 
