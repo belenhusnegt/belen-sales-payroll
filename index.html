@@ -3782,6 +3782,9 @@
     function renderDashboard() {
       renderDataHealthCheck();
       const filtered = getFilteredSales(false);
+      const scopedFiltered = (!isOrgAdmin() && currentAssignedBranch)
+        ? filtered.filter(s => (s.branch || "").trim() === currentAssignedBranch)
+        : filtered;
       const totalSales = filtered.reduce((a, s) => a + (Number(s.amount) || 0), 0);
       const totalNewCust = filtered.reduce((a, s) => a + (Number(s.newCust) || 0), 0);
 
