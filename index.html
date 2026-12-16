@@ -1263,19 +1263,32 @@
 
     async function resolveUserOrgId(user) {
       if (!user || !sbClient) return STATE_ROW_ID;
+      const fallbackOrg = "org_" + String(user.id || "").replace(/-/g, "").slice(0, 10);
       try {
         const { data, error } = await sbClient
           .from("user_profiles")
           .select("org_id")
           .eq("id", user.id)
           .maybeSingle();
-        if (!error && data && data.org_id) {
+        if (!error && data && data.org_id && String(data.org_id).trim() !== "org_default_v1") {
           return String(data.org_id).trim();
         }
-      } catch (_) {}
-      const metaOrg = user.user_metadata && (user.user_metadata.org_id || user.user_metadata.orgCode);
-      if (metaOrg) return String(metaOrg).trim();
-      return STATE_ROW_ID;
+
+        const metaOrg = user.user_metadata && (user.user_metadata.org_id || user.user_metadata.orgCode);
+        const assignedOrg = (metaOrg && String(metaOrg).trim() && String(metaOrg).trim() !== "org_default_v1")
+          ? String(metaOrg).trim()
+          : fallbackOrg;
+
+        await sbClient.from("user_profiles").upsert({
+          id: user.id,
+          email: user.email || "",
+          org_id: assignedOrg
+        });
+
+        return assignedOrg;
+      } catch (_) {
+        return fallbackOrg;
+      }
     }
 
     async function handleAuthLogin(event) {
@@ -1318,6 +1331,13 @@
       }
       currentSessionUser = null;
       dbConnected = false;
+      localStorage.removeItem(ORG_KEY_STORE);
+      STATE_ROW_ID = "org_default_v1";
+      state = createInitialState();
+      const orgInp = document.getElementById("orgCodeInput");
+      if (orgInp) orgInp.value = STATE_ROW_ID;
+      populateSelects();
+      renderAll();
       updateUserChip();
       setAuthScreenVisible(true);
       document.getElementById("loginPassword").value = "";
