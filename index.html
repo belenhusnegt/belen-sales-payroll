@@ -1523,6 +1523,7 @@
       if (!container) return;
 
       const canManage = Boolean(currentSessionUser) && isAdminRoleUser();
+      if (canManage) await renderBranchPinManager();
       if (tabBtn) tabBtn.style.display = canManage ? "inline-block" : "none";
       if (!canManage) {
         container.innerHTML = "";
