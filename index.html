@@ -403,6 +403,7 @@
     <button class="tab-btn" data-tab-label="Бүтээгдэхүүн &amp; Харилцагч" onclick="switchTab('reports', this)">4. Бүтээгдэхүүн &amp; Харилцагч</button>
     <button class="tab-btn" data-tab-label="Цалин &amp; Баг" onclick="switchTab('payroll', this)">5. Цалин &amp; Баг</button>
     <button class="tab-btn" data-tab-label="Касс &amp; Банк" onclick="switchTab('cash', this)">6. Касс &amp; Банк</button>
+    <button class="tab-btn no-print" id="adminTabBtn" data-tab-label="Эрх &amp; Салбар (Админ)" onclick="switchTab('admin', this)" style="display:none;">7. Эрх &amp; Салбар (Админ)</button>
   </div>
 
   <datalist id="branchSuggest"></datalist>
@@ -1123,15 +1124,17 @@
       </div>
     </div>
 
-    <div id="adminRolePanel" class="card no-print" style="display:none; margin-top:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-        <div>
-          <h2 style="margin:0;">Хэрэглэгчийн эрх &amp; Салбар тохируулах (Зөвхөн Админ)</h2>
-          <div class="muted">Зөвхөн энэ байгууллагад (<code>org_id</code>) бүртгэгдсэн хэрэглэгчдийн <code>role</code> болон <code>assigned_branch</code>-ийг шинэчилнэ. Шинэ хэрэглэгч автоматаар үүсэхгүй.</div>
+    <div id="tab-admin" class="tab-panel">
+      <div id="adminRolePanel" class="card no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0;">Хэрэглэгчийн эрх &amp; Салбар тохируулах (Зөвхөн Админ)</h2>
+            <div class="muted">Зөвхөн энэ байгууллагад (<code>org_id</code>) бүртгэгдсэн хэрэглэгчдийн <code>role</code> болон <code>assigned_branch</code>-ийг шинэчилнэ. Шинэ хэрэглэгч автоматаар үүсэхгүй.</div>
+          </div>
+          <button type="button" class="btn-light btn-sm" onclick="renderAdminRoleManager()">Жагсаалт шинэчлэх</button>
         </div>
-        <button type="button" class="btn-light btn-sm" onclick="renderAdminRoleManager()">Жагсаалт шинэчлэх</button>
+        <div id="orgUsersList"></div>
       </div>
-      <div id="orgUsersList"></div>
     </div>
   </div>
 
@@ -1240,14 +1243,19 @@
     }
 
     async function renderAdminRoleManager() {
-      const panel = document.getElementById("adminRolePanel");
+      const tabBtn = document.getElementById("adminTabBtn");
+      const adminTabPanel = document.getElementById("tab-admin");
       const container = document.getElementById("orgUsersList");
-      if (!panel || !container) return;
+      if (!container) return;
 
       const canManage = Boolean(currentSessionUser) && isAdminRoleUser();
-      panel.style.display = canManage ? "block" : "none";
+      if (tabBtn) tabBtn.style.display = canManage ? "inline-block" : "none";
       if (!canManage) {
         container.innerHTML = "";
+        if (adminTabPanel && adminTabPanel.classList.contains("active")) {
+          const firstTab = document.querySelector(".tab-btn");
+          if (firstTab) switchTab("dashboard", firstTab);
+        }
         return;
       }
 
@@ -1586,10 +1594,12 @@
       currentSessionUser = null;
       currentUserRole = "admin";
       currentAssignedBranch = "";
-      const adminPanelEl = document.getElementById("adminRolePanel");
-      if (adminPanelEl) adminPanelEl.style.display = "none";
+      const adminTabBtnEl = document.getElementById("adminTabBtn");
+      if (adminTabBtnEl) adminTabBtnEl.style.display = "none";
       const adminListEl = document.getElementById("orgUsersList");
       if (adminListEl) adminListEl.innerHTML = "";
+      const firstTabBtn = document.querySelector(".tab-btn");
+      if (firstTabBtn) switchTab("dashboard", firstTabBtn);
       dbConnected = false;
       localStorage.removeItem(ORG_KEY_STORE);
       STATE_ROW_ID = "org_default_v1";
