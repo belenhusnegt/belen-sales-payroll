@@ -784,7 +784,10 @@
       </div>
 
       <div class="card">
-        <h2>Хариуцсан хүний биелэлт & Урамшууллын задаргаа</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0;">Хариуцсан хүний биелэлт & Урамшууллын задаргаа</h2>
+          <button class="btn-success btn-sm no-print" onclick="syncAllBonusesToPayroll()">Бүх бонусыг цалинд татах</button>
+        </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -809,8 +812,9 @@
         <h2>Ажилтны сарын төлөвлөгөө & Шатлалт (KPI Rules)</h2>
         <div class="grid-4" style="margin-bottom:14px;">
           <div>
-            <label>Ажилтан / Хариуцсан хүн</label>
-            <input type="text" id="targetEmp" list="empSuggest" placeholder="Ажилтны нэр бичих..." />
+            <label>Хамрах хүрээ (Бүх ажилтан / Салбар / Нэр)</label>
+            <input type="text" id="targetEmp" list="targetScopeSuggest" placeholder="Бүх ажилтан, Салбар: ... эсвэл нэр" />
+            <datalist id="targetScopeSuggest"></datalist>
           </div>
           <div>
             <label>Борлуулалтын төлөвлөгөө (₮)</label>
@@ -1835,6 +1839,16 @@
         .map(n => `<option value="${n.replace(/"/g, "&quot;")}"></option>`)
         .join("");
 
+      const scopeList = [
+        "Бүх ажилтан",
+        ...branches.map(b => `Салбар: ${b}`),
+        ...empNames
+      ];
+      const scopeDl = document.getElementById("targetScopeSuggest");
+      if (scopeDl) {
+        scopeDl.innerHTML = scopeList.map(x => `<option value="${x.replace(/"/g, "&quot;")}"></option>`).join("");
+      }
+
       const custs = [...new Set(state.salesTx.map(s => s.customer).filter(Boolean))];
       const prods = [...new Set(state.salesTx.map(s => s.product).filter(Boolean))];
       document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${c.replace(/"/g, "&quot;")}"></option>`).join("");
@@ -2556,6 +2570,26 @@
       showToast("Урамшуулал цалингийн тооцоонд татагдлаа.");
     }
 
+    function syncAllBonusesToPayroll() {
+      const m = document.getElementById("fltMonth").value || "2026-12";
+      if (state.payrollLockedMonths[m]) {
+        showToast(`${m} сарын цалин түгжигдсэн тул өөрчлөх боломжгүй.`);
+        return;
+      }
+      const stats = computeEmployeeBonuses();
+      if (stats.length === 0) {
+        showToast("Цалинд татах ажилтны мэдээлэл алга.");
+        return;
+      }
+      stats.forEach(st => {
+        const empKey = st.emp.name.toLowerCase();
+        state.bonusSyncedMap[`${m}_${empKey}`] = st.finalBonus;
+      });
+      saveState();
+      renderAll();
+      showToast(`Нийт ${stats.length} хүний урамшуулал цалингийн тооцоонд татагдлаа.`);
+    }
+
     function getCurrentMonthPayrollRows() {
       const m = document.getElementById("fltMonth").value || "2026-12";
       const lockedObj = state.payrollLockedMonths[m];
@@ -2797,20 +2831,72 @@
     }
 
     function saveEmpTarget() {
-      const rawName = (document.getElementById("targetEmp").value || "").trim();
-      if (!rawName) {
-        showToast("Ажилтан / Хариуцсан хүний нэрийг оруулна уу.");
+      const rawScope = (document.getElementById("targetEmp").value || "").trim();
+      const salesRaw = document.getElementById("targetSalesVal").value;
+      const custRaw = document.getElementById("targetCustVal").value;
+      const salesVal = salesRaw === "" ? null : Number(salesRaw);
+      const custVal = custRaw === "" ? null : Number(custRaw);
+
+      if ((salesVal !== null && (isNaN(salesVal) || salesVal < 0)) || (custVal !== null && (isNaN(custVal) || custVal < 0))) {
+        showToast("Төлөвлөгөөний утгыг зөв оруулна уу.");
         return;
       }
-      const emp = ensureEmployeeRecord(rawName);
-      const salesVal = Number(document.getElementById("targetSalesVal").value);
-      const custVal = Number(document.getElementById("targetCustVal").value);
-      if (!isNaN(salesVal) && salesVal >= 0) emp.monthlyTarget = salesVal;
-      if (!isNaN(custVal) && custVal >= 0) emp.custTarget = custVal;
+
+      if (salesVal === null && custVal === null) {
+        showToast("Борлуулалт эсвэл шинэ хэрэглэгчийн төлөвлөгөөг оруулна уу.");
+        return;
+      }
+
+      const allPeople = getAllTrackedPeople();
+      let targetsToUpdate = [];
+      let scopeLabel = "";
+
+      const normalizedScope = rawScope.toLowerCase();
+      const isAllEmployees =
+        !rawScope ||
+        normalizedScope === "бүх ажилтан" ||
+        normalizedScope === "бүгд" ||
+        normalizedScope === "all";
+
+      if (isAllEmployees) {
+        targetsToUpdate = allPeople;
+        scopeLabel = "Бүх ажилтан";
+      } else if (normalizedScope.startsWith("салбар:") || normalizedScope.startsWith("салбар ")) {
+        const branchName = rawScope.replace(/^салбар[:\s]*/i, "").trim();
+        if (!branchName) {
+          showToast("Салбарын нэрийг бичнэ үү.");
+          return;
+        }
+        ensureBranchRecord(branchName);
+        targetsToUpdate = allPeople.filter(p => (p.branch || "").trim().toLowerCase() === branchName.toLowerCase());
+        scopeLabel = `Салбар: ${branchName}`;
+      } else {
+        const exactBranchMatch = getAllBranches().find(b => b.toLowerCase() === normalizedScope);
+        if (exactBranchMatch && !allPeople.some(p => p.name.toLowerCase() === normalizedScope)) {
+          targetsToUpdate = allPeople.filter(p => (p.branch || "").trim().toLowerCase() === normalizedScope);
+          scopeLabel = `Салбар: ${exactBranchMatch}`;
+        } else {
+          const singleEmp = ensureEmployeeRecord(rawScope);
+          targetsToUpdate = [singleEmp];
+          scopeLabel = singleEmp.name;
+        }
+      }
+
+      if (targetsToUpdate.length === 0) {
+        showToast(`${scopeLabel} дээр харьяалагдах ажилтан олдсонгүй.`);
+        return;
+      }
+
+      targetsToUpdate.forEach(p => {
+        const empRec = ensureEmployeeRecord(p.name, p.branch);
+        if (salesVal !== null) empRec.monthlyTarget = salesVal;
+        if (custVal !== null) empRec.custTarget = custVal;
+      });
+
       populateSelects();
       saveState();
       renderAll();
-      showToast(`${emp.name}-ийн төлөвлөгөө шинэчлэгдлээ.`);
+      showToast(`${scopeLabel} (${targetsToUpdate.length} хүн) төлөвлөгөө хадгалагдлаа.`);
     }
 
     function addTierRule() {
