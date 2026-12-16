@@ -1269,6 +1269,234 @@
     let currentSessionUser = null;
     let currentUserRole = "admin";
     let currentAssignedBranch = "";
+    let currentBranchPinSession = null;
+    let currentMaxBranchLogins = 0;
+
+    function switchAuthMode(mode) {
+      showAuthError("");
+      const isBranch = mode === "branch";
+      const adminForm = document.getElementById("adminLoginForm");
+      const branchForm = document.getElementById("branchLoginForm");
+      if (adminForm) adminForm.style.display = isBranch ? "none" : "block";
+      if (branchForm) branchForm.style.display = isBranch ? "block" : "none";
+      const btnAdmin = document.getElementById("btnModeAdmin");
+      const btnBranch = document.getElementById("btnModeBranch");
+      if (btnAdmin) btnAdmin.className = isBranch ? "btn-light btn-sm" : "btn-primary btn-sm";
+      if (btnBranch) btnBranch.className = isBranch ? "btn-primary btn-sm" : "btn-light btn-sm";
+    }
+
+    function applyRoleUIRestrictions() {
+      const restricted = isBranchRestrictedUser();
+      const allowedTabs = ["dashboard", "reports"];
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const oc = btn.getAttribute("onclick") || "";
+        const m = oc.match(/switchTab\('([^']+)'/);
+        const tabKey = m ? m[1] : "";
+        if (tabKey === "admin") {
+          btn.style.display = (!restricted && isAdminRoleUser() && currentSessionUser) ? "inline-block" : "none";
+        } else {
+          btn.style.display = (!restricted || allowedTabs.includes(tabKey)) ? "inline-block" : "none";
+        }
+      });
+
+      const activePanel = document.querySelector(".tab-panel.active");
+      const activeKey = activePanel ? activePanel.id.replace("tab-", "") : "dashboard";
+      if (restricted && !allowedTabs.includes(activeKey)) {
+        const firstTab = document.querySelector(".tab-btn");
+        if (firstTab) switchTab("dashboard", firstTab);
+      }
+
+      document.querySelectorAll(".top-actions button, .top-actions label").forEach(el => {
+        const txt = el.textContent || "";
+        if (txt.includes("Гарах")) return;
+        el.style.display = restricted ? "none" : "";
+      });
+
+      const bonusKpiCard = document.getElementById("kpiBonusTotal")?.closest(".kpi");
+      const cashKpiCard = document.getElementById("kpiCashBankTotal")?.closest(".kpi");
+      if (bonusKpiCard) bonusKpiCard.style.display = restricted ? "none" : "";
+      if (cashKpiCard) cashKpiCard.style.display = restricted ? "none" : "";
+    }
+
+    async function handleBranchPinLogin(event) {
+      event.preventDefault();
+      showAuthError("");
+      if (!sbClient) {
+        showAuthError("Supabase клиент эхлээгүй байна.");
+        return;
+      }
+      const orgCode = (document.getElementById("branchOrgCodeInput").value || "").trim();
+      const pinCode = (document.getElementById("branchPinInput").value || "").trim();
+      const btn = document.getElementById("branchLoginSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Шалгаж байна...";
+
+      try {
+        const { data, error } = await sbClient.rpc("branch_pin_login", {
+          p_org_id: orgCode,
+          p_pin: pinCode
+        });
+
+        if (error || !data || !data.ok) {
+          showAuthError((data && data.error) || "Байгууллагын код эсвэл PIN буруу байна.");
+          return;
+        }
+
+        currentSessionUser = null;
+        currentBranchPinSession = {
+          orgId: data.org_id,
+          branchName: data.branch_name,
+          pin: pinCode
+        };
+        sessionStorage.setItem("belen_branch_pin_session", JSON.stringify(currentBranchPinSession));
+
+        STATE_ROW_ID = data.org_id;
+        currentUserRole = "branch_user";
+        currentAssignedBranch = data.branch_name;
+        const orgInp = document.getElementById("orgCodeInput");
+        if (orgInp) orgInp.value = STATE_ROW_ID;
+
+        const base = createInitialState();
+        const remote = data.payload || {};
+        state = {
+          ...base,
+          ...remote,
+          kpiSettings: { ...base.kpiSettings, ...(remote.kpiSettings || {}) },
+          branchTargets: { ...(remote.branchTargets || {}) },
+          bonusSyncedMap: { ...(remote.bonusSyncedMap || {}) },
+          payrollLockedMonths: { ...(remote.payrollLockedMonths || {}) },
+          payrollCashRecordedMonths: { ...(remote.payrollCashRecordedMonths || {}) }
+        };
+        localStorage.setItem(getStorageKey(), JSON.stringify(state));
+
+        dbConnected = true;
+        const badge = document.getElementById("dbStatus");
+        badge.textContent = `Салбар: ${currentAssignedBranch}`;
+        badge.className = "badge b-ok";
+
+        updateUserChip();
+        setAuthScreenVisible(false);
+        applyRoleUIRestrictions();
+        populateSelects();
+        renderAll();
+        showToast(`"${currentAssignedBranch}" салбараар нэвтэрлээ.`);
+      } catch (err) {
+        showAuthError("Салбараар нэвтрэх үед алдаа гарлаа.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Салбараар нэвтрэх";
+      }
+    }
+
+    async function renderBranchPinManager() {
+      const infoEl = document.getElementById("branchQuotaInfoText");
+      const listEl = document.getElementById("branchPinsList");
+      const addBtn = document.getElementById("btnAddBranchPin");
+      if (!infoEl || !listEl || !sbClient) return;
+
+      const { data: pins, error } = await sbClient
+        .from("org_branch_pins")
+        .select("id, branch_name, pin_code, is_active")
+        .eq("org_id", STATE_ROW_ID)
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        listEl.innerHTML = `<div class="alert-banner" style="margin:0;">PIN жагсаалт уншихад алдаа гарлаа: ${escapeHtmlAttr(error.message)}</div>`;
+        return;
+      }
+
+      const rows = Array.isArray(pins) ? pins : [];
+      const activeCount = rows.filter(r => r.is_active).length;
+      const quota = Number(currentMaxBranchLogins) || 0;
+
+      infoEl.innerHTML = `Байгууллагын код: <code>${escapeHtmlAttr(STATE_ROW_ID)}</code> • Ашигласан салбарын эрх: <b>${activeCount} / ${quota}</b>`;
+      if (addBtn) {
+        addBtn.disabled = quota <= 0;
+        addBtn.textContent = quota <= 0 ? "Квот идэвхгүй (Зөвхөн Админ эрх)" : "+ Салбарын PIN үүсгэх / Шинэчлэх";
+      }
+
+      if (rows.length === 0) {
+        listEl.innerHTML = quota <= 0
+          ? '<p class="muted">Одоогоор 1 Админ эрхтэй байна. Та дуртай салбараа нээж борлуулалтаа бүртгэх боломжтой.</p>'
+          : '<p class="muted">Салбарын PIN хараахан үүсгээгүй байна.</p>';
+        return;
+      }
+
+      listEl.innerHTML = rows.map(r => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; margin-bottom:8px; flex-wrap:wrap;">
+          <div>
+            <b>${escapeHtmlAttr(r.branch_name)}</b>
+            <span class="badge b-info" style="margin-left:8px;">PIN: ${escapeHtmlAttr(r.pin_code)}</span>
+          </div>
+          <button type="button" class="btn-danger btn-sm" onclick="deleteBranchPin('${escapeHtmlAttr(r.id)}')">Устгах</button>
+        </div>
+      `).join("");
+    }
+
+    async function addOrUpdateBranchPin() {
+      if (!currentSessionUser || !isAdminRoleUser()) return;
+      const branchName = (document.getElementById("newPinBranchName")?.value || "").trim();
+      const pinCode = (document.getElementById("newPinCodeVal")?.value || "").trim();
+      const quota = Number(currentMaxBranchLogins) || 0;
+
+      if (!branchName || !pinCode) {
+        showToast("Салбарын нэр болон PIN кодыг оруулна уу.");
+        return;
+      }
+
+      const { data: existing } = await sbClient
+        .from("org_branch_pins")
+        .select("id, branch_name")
+        .eq("org_id", STATE_ROW_ID);
+
+      const list = Array.isArray(existing) ? existing : [];
+      const sameBranch = list.find(x => x.branch_name.toLowerCase() === branchName.toLowerCase());
+
+      if (!sameBranch && list.length >= quota) {
+        showToast(`Таны багцын салбарын эрхийн хязгаар (${quota}) дүүрсэн байна.`);
+        return;
+      }
+
+      ensureBranchRecord(branchName);
+      saveState();
+
+      const { error } = await sbClient
+        .from("org_branch_pins")
+        .upsert({
+          org_id: STATE_ROW_ID,
+          branch_name: branchName,
+          pin_code: pinCode,
+          is_active: true
+        }, { onConflict: "org_id,branch_name" });
+
+      if (error) {
+        showToast("Хадгалахад алдаа гарлаа (PIN давхардсан байж болзошгүй): " + error.message);
+        return;
+      }
+
+      document.getElementById("newPinBranchName").value = "";
+      document.getElementById("newPinCodeVal").value = "";
+      populateSelects();
+      await renderBranchPinManager();
+      showToast(`"${branchName}" салбарын PIN код хадгалагдлаа.`);
+    }
+
+    async function deleteBranchPin(pinId) {
+      if (!currentSessionUser || !isAdminRoleUser()) return;
+      const { error } = await sbClient
+        .from("org_branch_pins")
+        .delete()
+        .eq("id", pinId)
+        .eq("org_id", STATE_ROW_ID);
+
+      if (error) {
+        showToast("Устгахад алдаа гарлаа: " + error.message);
+        return;
+      }
+      await renderBranchPinManager();
+      showToast("Салбарын PIN устгагдлаа.");
+    }
 
     function isBranchRestrictedUser() {
       return String(currentUserRole || "").trim().toLowerCase() === "branch_user" && Boolean(currentAssignedBranch);
