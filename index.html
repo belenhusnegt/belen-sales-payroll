@@ -3,27 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бэлэн Хүснэгт • ЖДБ Борлуулалт, Тулгалт, Урамшуулал & Цалин</title>
+  <title>Бэлэн Хүснэгт — Борлуулалт, Тулгалт, Урамшуулал & Цалингийн Систем</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f4f6fa;
+      --bg: #f4f6f9;
       --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
+      --text: #16202a;
+      --muted: #5c6b7a;
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
+      --success: #0f766e;
       --warn: #b45309;
-      --warn-bg: #fef3c7;
-      --border: #e2e8f0;
-      --radius: 12px;
+      --danger: #b91c1c;
+      --border: #dde3ea;
+      --row-hover: #f8fafc;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
 
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -32,84 +31,201 @@
       line-height: 1.45;
     }
 
-    header {
-      background: #0f172a;
-      color: #fff;
-      padding: 15px 22px;
+    /* AUTH LOGIN SCREEN */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      justify-content: center;
+      z-index: 2500;
+      padding: 18px;
     }
 
-    header h1 { margin: 0; font-size: 18.5px; font-weight: 700; }
-    header p { margin: 3px 0 0; color: #cbd5e1; font-size: 12.5px; }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 26px;
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35);
+      border: 1px solid var(--border);
+    }
 
-    .header-controls {
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .auth-brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .auth-card h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .auth-sub {
+      margin: 6px 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .auth-error {
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--primary);
     }
 
     .org-box {
       display: flex;
       align-items: center;
       gap: 6px;
-      background: #1e293b;
-      padding: 5px 8px;
-      border-radius: 9px;
-      border: 1px solid #334155;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .org-box span {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     .org-box input {
-      width: 145px;
+      width: 135px;
       padding: 5px 8px;
-      font-size: 12.5px;
+      font-size: 12px;
       border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
     }
 
-    .print-header {
-      display: none;
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 10px;
-      margin-bottom: 16px;
+    .user-chip {
+      font-size: 12px;
+      color: var(--text);
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .print-header h2 { margin: 0 0 4px; font-size: 18px; }
-    .print-header .p-meta { font-size: 12px; color: #334155; }
 
-    .container {
-      max-width: 1480px;
-      margin: 18px auto;
-      padding: 0 14px 56px;
-    }
-
-    .tabs {
+    .top-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 16px;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-block;
+      white-space: nowrap;
+    }
+    .b-ok { background: #ccfbf1; color: #0f766e; }
+    .b-warn { background: #fef3c7; color: #b45309; }
+    .b-bad { background: #fee2e2; color: #b91c1c; }
+    .b-info { background: #dbeafe; color: #1d4ed8; }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-light:hover:not(:disabled) { background: #f8fafc; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .tabs-wrap {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
     }
 
     .tab-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 10px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      padding: 12px 15px;
+      color: var(--muted);
       font-weight: 600;
-      cursor: pointer;
-      font-size: 13px;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
     }
 
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
+    .container {
+      max-width: 1440px;
+      margin: 18px auto;
+      padding: 0 20px 40px;
     }
 
     .tab-panel { display: none; }
@@ -118,10 +234,10 @@
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
+      border-radius: 12px;
+      padding: 16px 18px;
       margin-bottom: 16px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--shadow);
     }
 
     .card h2 {
@@ -130,127 +246,79 @@
       font-weight: 700;
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-    .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 
     @media (max-width: 1100px) {
-      .grid-4, .grid-5, .grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .grid-3 { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 640px) {
-      header { padding: 14px; }
-      header h1 { font-size: 17px; }
-      .grid-2, .grid-4, .grid-5, .grid-6 { grid-template-columns: 1fr; }
-      .card { padding: 13px; }
-      .org-box { width: 100%; justify-content: space-between; }
-      .org-box input { flex: 1; width: auto; }
-      th, td { padding: 8px 6px; font-size: 12px; }
-      .kpi .val { font-size: 18px; }
+      .grid-6, .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
     }
 
     label {
       display: block;
       font-size: 12px;
-      font-weight: 600;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 4px;
+      font-weight: 600;
     }
 
     input, select, textarea {
       width: 100%;
-      padding: 9px 11px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13px;
       background: #fff;
       color: var(--text);
     }
-
-    textarea { min-height: 110px; font-family: monospace; font-size: 13px; }
-
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
     }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-warn { background: #d97706; color: #fff; }
-    .btn-light { background: #e2e8f0; color: var(--text); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
 
     .kpi {
-      background: #f8fafc;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
     }
-
     .kpi .title { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi .val { font-size: 21px; font-weight: 800; margin-top: 4px; }
-    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .kpi .val { font-size: 21px; font-weight: 700; margin: 5px 0 3px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); }
 
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
     }
-
     th, td {
+      padding: 9px 10px;
       border-bottom: 1px solid var(--border);
-      padding: 9px 8px;
       text-align: left;
       vertical-align: middle;
     }
-
     th {
       background: #f8fafc;
-      color: #334155;
+      color: var(--muted);
       font-weight: 700;
       font-size: 12px;
       white-space: nowrap;
     }
-
+    tr:hover td { background: var(--row-hover); }
     tr.total-row td {
       background: #f1f5f9;
       font-weight: 700;
       border-top: 2px solid #cbd5e1;
     }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .b-ok { background: var(--success-bg); color: var(--success); }
-    .b-bad { background: var(--danger-bg); color: var(--danger); }
-    .b-warn { background: var(--warn-bg); color: var(--warn); }
-    .b-info { background: #dbeafe; color: #1d4ed8; }
-
-    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .right { text-align: right; }
     .muted { color: var(--muted); font-size: 12px; }
-    .right { text-align: right; white-space: nowrap; }
 
     .progress-wrap {
-      width: 110px;
+      width: 100%;
       height: 8px;
       background: #e2e8f0;
       border-radius: 999px;
@@ -261,33 +329,76 @@
       height: 100%;
       background: var(--primary);
       border-radius: 999px;
-      transition: width 0.25s ease;
     }
     .progress-fill.over { background: var(--success); }
 
-    .breakdown-box {
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pay-log-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      padding: 2px 0;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .pay-log-line:last-child { border-bottom: none; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 2000;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1500;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 680px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+
+    .detail-box {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
-      margin-top: 6px;
+      padding: 12px 14px;
+      margin-top: 12px;
     }
-    .breakdown-item {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      padding: 4px 0;
-      border-bottom: 1px dashed #e2e8f0;
-    }
-    .breakdown-item:last-child { border-bottom: none; }
 
     .alert-banner {
       background: #fef2f2;
       border: 1px solid #fecaca;
       color: #991b1b;
-      padding: 12px 14px;
       border-radius: 10px;
-      margin-bottom: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
       font-size: 13px;
     }
 
@@ -295,243 +406,259 @@
       background: #fffbeb;
       border: 1px solid #fde68a;
       color: #92400e;
-      padding: 11px 14px;
       border-radius: 10px;
+      padding: 10px 14px;
       margin-bottom: 14px;
       font-size: 13px;
     }
-
     .health-banner.ok {
       background: #f0fdf4;
       border-color: #bbf7d0;
       color: #166534;
     }
 
-    .detail-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-top: 12px;
-    }
-
-    .pay-log-line {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      padding: 2px 0;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9990;
-    }
-
-    .modal-card {
-      background: #fff;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      max-width: 720px;
-      width: 100%;
-      padding: 20px;
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
-    }
-
-    .toast {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      background: #0f172a;
-      color: #fff;
-      padding: 11px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
-      z-index: 9999;
+    .print-header {
       display: none;
     }
 
     @media print {
-      header, .tabs, .no-print, .toast, .modal-backdrop { display: none !important; }
-      .print-header { display: block !important; }
-      body { background: #fff; }
-      .container { max-width: 100%; margin: 0; padding: 0; }
-      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 11px !important;
+      }
+      .topbar, .tabs-wrap, .toast, .modal-backdrop, .no-print, #authScreen {
+        display: none !important;
+      }
+      .container {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .tab-panel {
+        display: block !important;
+      }
+      .card, .kpi {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      .print-header {
+        display: block !important;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+      .print-header h1 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+      .print-header .p-meta {
+        font-size: 11px;
+        color: #475569;
+      }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Бэлэн Хүснэгт • ЖДБ Борлуулалт & Удирдлагын Хяналт</h1>
-      <p>Борлуулалт • Харилцагч & Авлага • Банкны хуулгын тулгалт • Салбар & Урамшуулал • Бүтээгдэхүүн матриц • Цалин</p>
-    </div>
-    <div class="header-controls">
-      <div class="org-box no-print">
-        <span style="font-size:11.5px; color:#cbd5e1; font-weight:600;">Байгууллага:</span>
-        <input type="text" id="orgCodeInput" placeholder="org_default_v1" onkeydown="if(event.key==='Enter') switchOrgWorkspace()" />
-        <button class="btn-primary btn-sm" onclick="switchOrgWorkspace()">Солих</button>
+
+  <!-- AUTH LOGIN GATEWAY -->
+  <div class="auth-screen" id="authScreen">
+    <form class="auth-card" onsubmit="handleAuthLogin(event)">
+      <div class="auth-brand">
+        <span class="auth-brand-dot"></span>
+        <h1>Бэлэн Хүснэгт — Системд нэвтрэх</h1>
       </div>
-      <span id="dbStatus" class="badge b-warn">Supabase: Шалгаж байна...</span>
-      <button class="btn-light btn-sm no-print" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
-      <button class="btn-light btn-sm no-print" onclick="manualCloudPull()">Үүлнээс сэргээх</button>
-      <button class="btn-light btn-sm no-print" onclick="exportAllJSON()">Нөөц JSON татах</button>
-      <button class="btn-light btn-sm no-print" onclick="document.getElementById('jsonImportInput').click()">JSON сэргээх</button>
-      <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;" onchange="importAllJSON(event)" />
-      <button class="btn-light btn-sm no-print" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
+      <p class="auth-sub">Байгууллагын борлуулалт, тулгалт, урамшуулал болон цалингийн системд нэвтрэхийн тулд бүртгэлтэй имэйл, нууц үгээ оруулна уу.</p>
+
+      <div class="auth-error" id="authErrorBox"></div>
+
+      <div style="margin-bottom:12px;">
+        <label for="loginEmail">Имэйл хаяг</label>
+        <input type="email" id="loginEmail" placeholder="name@company.mn" required autocomplete="username" />
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label for="loginPassword">Нууц үг</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+      </div>
+
+      <button type="submit" class="btn-primary" id="loginSubmitBtn" style="width:100%;">Нэвтрэх</button>
+    </form>
+  </div>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Бэлэн Хүснэгт</span>
+      <span class="badge b-info">Борлуулалт • Урамшуулал • Цалин</span>
+      <div class="org-box no-print" title="Байгууллагын тусдаа өгөгдлийн код">
+        <span>Байгууллага:</span>
+        <input type="text" id="orgCodeInput" value="org_default_v1" />
+        <button class="btn-light btn-sm" onclick="switchOrgWorkspace()">Солих</button>
+      </div>
     </div>
-  </header>
+    <div class="top-actions">
+      <span class="user-chip" id="currentUserChip">Хэрэглэгч: —</span>
+      <span id="dbStatus" class="badge b-warn">Холбогдож байна...</span>
+      <button class="btn-light btn-sm no-print" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
+      <button class="btn-light btn-sm no-print" onclick="manualCloudPull()">Үүлнээс татах</button>
+      <button class="btn-light btn-sm no-print" onclick="exportAllJSON()">JSON нөөцлөх</button>
+      <label class="btn-light btn-sm no-print" style="margin:0; cursor:pointer;">
+        JSON сэргээх <input type="file" accept=".json" style="display:none;" onchange="importAllJSON(event)" />
+      </label>
+      <button class="btn-light btn-sm no-print" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
+      <button class="btn-danger btn-sm no-print" onclick="handleAuthLogout()">Гарах</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-wrap">
+    <button class="tab-btn active" data-tab-label="Хяналтын самбар & Борлуулалт" onclick="switchTab('dashboard', this)">1. Хяналтын самбар & Борлуулалт</button>
+    <button class="tab-btn" data-tab-label="Дансны хуулга тулгалт" onclick="switchTab('reconcile', this)">2. Дансны хуулга тулгалт</button>
+    <button class="tab-btn" data-tab-label="KPI & Урамшуулал" onclick="switchTab('kpi', this)">3. KPI & Урамшуулал</button>
+    <button class="tab-btn" data-tab-label="Бүтээгдэхүүн & Харилцагч" onclick="switchTab('reports', this)">4. Бүтээгдэхүүн & Харилцагч</button>
+    <button class="tab-btn" data-tab-label="Цалин & Баг" onclick="switchTab('payroll', this)">5. Цалин & Баг</button>
+    <button class="tab-btn" data-tab-label="Касс & Банк" onclick="switchTab('cash', this)">6. Касс & Банк</button>
+  </div>
+
+  <!-- SHARED AUTOCOMPLETE DATALISTS -->
+  <datalist id="branchSuggest"></datalist>
+  <datalist id="empSuggest"></datalist>
+  <datalist id="customerSuggest"></datalist>
+  <datalist id="productSuggest"></datalist>
+  <datalist id="targetScopeSuggest"></datalist>
 
   <div class="container">
-    <div class="print-header" id="printHeaderBox">
-      <h2 id="printTitle">Бэлэн Хүснэгт — Санхүү & Борлуулалтын тайлан</h2>
+    <div class="print-header" id="printHeader">
+      <h1 id="printTitle">Бэлэн Хүснэгт — Тайлан</h1>
       <div class="p-meta" id="printMeta"></div>
     </div>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab-label="Хяналтын самбар" onclick="switchTab('dashboard', this)">Хяналтын самбар</button>
-      <button class="tab-btn" data-tab-label="Банкны хуулга & Тулгалт" onclick="switchTab('reconcile', this)">Банкны хуулга & Тулгалт</button>
-      <button class="tab-btn" data-tab-label="Урамшуулал & Салбар" onclick="switchTab('kpi', this)">Урамшуулал & Салбар</button>
-      <button class="tab-btn" data-tab-label="Бүтээгдэхүүн & Харилцагч" onclick="switchTab('products', this)">Бүтээгдэхүүн & Харилцагч</button>
-      <button class="tab-btn" data-tab-label="Цалин & Баг" onclick="switchTab('payroll', this)">Цалин & Баг</button>
-      <button class="tab-btn" data-tab-label="Касс & Банкны гүйлгээ" onclick="switchTab('cash', this)">Касс & Банкны гүйлгээ</button>
+    <div id="dataHealthBanner" class="health-banner ok no-print"></div>
+
+    <!-- GLOBAL FILTER BAR -->
+    <div class="card no-print">
+      <div class="grid-5">
+        <div>
+          <label>Тайлант сар</label>
+          <input type="month" id="fltMonth" onchange="renderAll()" />
+        </div>
+        <div>
+          <label>Салбар</label>
+          <select id="fltBranch" onchange="renderAll()"></select>
+        </div>
+        <div>
+          <label>Хариуцсан хүн / Ажилтан</label>
+          <select id="fltEmp" onchange="renderAll()"></select>
+        </div>
+        <div>
+          <label>Төлбөрийн хэлбэр</label>
+          <select id="fltPayType" onchange="renderAll()">
+            <option value="Бүгд">Бүгд</option>
+            <option value="Банк">Банк</option>
+            <option value="Бэлэн">Бэлэн</option>
+            <option value="Зээл">Зээл</option>
+          </select>
+        </div>
+        <div>
+          <label>Хайлт (Баримт / Харилцагч / Бараа)</label>
+          <input type="text" id="fltSaleSearch" oninput="renderAll()" placeholder="Баримт, харилцагч..." />
+        </div>
+      </div>
+      <div class="row-actions" style="margin-top:10px; justify-content:space-between;">
+        <div class="row-actions">
+          <button class="btn-light btn-sm" onclick="resetDashboardFilters()">Шүүлтүүр цэвэрлэх</button>
+        </div>
+        <button class="btn-success btn-sm" onclick="startNextMonthCycle()">+ Шинэ сар эхлүүлэх</button>
+      </div>
     </div>
 
     <!-- 1. DASHBOARD & SALES -->
     <div id="tab-dashboard" class="tab-panel active">
-      <div class="card">
-        <h2>Хяналтын самбар & Тайлангийн шүүлтүүр</h2>
-        <div id="dataHealthBanner" class="health-banner ok">Өгөгдлийн эрүүл мэндийн шалгуур хэвийн.</div>
-        <div class="grid-5 no-print" style="margin-bottom:12px;">
-          <div>
-            <label>Тайлант сар</label>
-            <input type="month" id="fltMonth" onchange="renderAll()" />
-          </div>
-          <div>
-            <label>Салбар</label>
-            <select id="fltBranch" onchange="renderAll()"></select>
-          </div>
-          <div>
-            <label>Хариуцсан хүн / Ажилтан</label>
-            <select id="fltEmp" onchange="renderAll()"></select>
-          </div>
-          <div>
-            <label>Төлбөрийн хэлбэр</label>
-            <select id="fltPayType" onchange="renderAll()">
-              <option value="Бүгд">Бүгд</option>
-              <option value="Бэлэн">Бэлэн</option>
-              <option value="Банк">Банк</option>
-              <option value="Зээл">Зээл</option>
-            </select>
-          </div>
-          <div>
-            <label>Хайлт (Баримт / Харилцагч / Бүтээгдэхүүн)</label>
-            <input type="text" id="fltSaleSearch" oninput="renderAll()" placeholder="Баримт, харилцагч, бараа..." />
-          </div>
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="kpi">
+          <div class="title">Нийт борлуулалт</div>
+          <div class="val" id="kpiSalesTotal">0 ₮</div>
+          <div class="sub" id="kpiSalesCount">0 гүйлгээ</div>
         </div>
-
-        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-light" onclick="resetDashboardFilters()">Шүүлтүүр цэвэрлэх</button>
-            <button class="btn-light" onclick="exportSalesCSV()">CSV тайлан татах</button>
-          </div>
-          <button class="btn-success" onclick="startNextMonthCycle()">Шинэ сар эхлүүлэх</button>
+        <div class="kpi">
+          <div class="title">Нийт урамшуулал</div>
+          <div class="val" id="kpiBonusTotal">0 ₮</div>
+          <div class="sub" id="kpiMultInfo">Үржүүлэгч: Идэвхгүй</div>
         </div>
-
-        <div class="grid-4">
-          <div class="kpi">
-            <div class="title">Нийт борлуулалт</div>
-            <div class="val" id="kpiSalesTotal">0 ₮</div>
-            <div class="sub" id="kpiSalesCount">0 гүйлгээ</div>
-          </div>
-          <div class="kpi">
-            <div class="title">Нийт урамшуулал</div>
-            <div class="val" id="kpiBonusTotal">0 ₮</div>
-            <div class="sub" id="kpiMultInfo">Салбарын үржүүлэгч: Идэвхгүй</div>
-          </div>
-          <div class="kpi">
-            <div class="title">Бэлэн & Дансны цэвэр үлдэгдэл</div>
-            <div class="val" id="kpiCashBankTotal">0 ₮</div>
-            <div class="sub" id="kpiCashBankSplitSub">Бэлэн: 0 ₮ • Банк: 0 ₮</div>
-          </div>
-          <div class="kpi">
-            <div class="title">Шинэ хэрэглэгч / Үлдэгдэл авлага</div>
-            <div class="val" id="kpiNewCustTotal">0</div>
-            <div class="sub" id="kpiReceivableSub">Үлдэгдэл авлага: 0 ₮</div>
-          </div>
+        <div class="kpi">
+          <div class="title">Касс & Банкны үлдэгдэл</div>
+          <div class="val" id="kpiCashBankTotal">0 ₮</div>
+          <div class="sub" id="kpiCashBankSplitSub">Бэлэн: 0 ₮ • Банк: 0 ₮</div>
+        </div>
+        <div class="kpi">
+          <div class="title">Шинэ хэрэглэгч</div>
+          <div class="val" id="kpiNewCustTotal">0</div>
+          <div class="sub" id="kpiReceivableSub">Үлдэгдэл авлага: 0 ₮</div>
         </div>
       </div>
 
+      <!-- ADD SALE -->
       <div class="card no-print">
-        <h2>Шинэ борлуулалт бүртгэх</h2>
-        <div class="grid-5" style="margin-bottom:10px;">
+        <h2>Шинэ борлуулалт бүртгэх (Салбар, хариуцсан хүн, бүтээгдэхүүн чөлөөтэй бичнэ)</h2>
+        <div class="grid-6" style="margin-bottom:10px;">
           <div>
             <label>Огноо</label>
             <input type="date" id="saleDate" />
           </div>
           <div>
-            <label>Салбар (Өөрөө бичих эсвэл сонгох)</label>
-            <input type="text" id="saleBranch" list="branchSuggest" placeholder="Салбарын нэр бичих..." />
-            <datalist id="branchSuggest"></datalist>
+            <label>Салбар</label>
+            <input type="text" id="saleBranch" list="branchSuggest" placeholder="Салбарын нэр..." />
           </div>
           <div>
-            <label>Баримт № (Автомат)</label>
+            <label>Баримт №</label>
             <input type="text" id="saleDoc" placeholder="INV-101" />
           </div>
           <div>
-            <label>Харилцагч (Дэлгүүр / Заал / ХХК)</label>
-            <input type="text" id="saleCustomer" list="customerSuggest" placeholder="Харилцагчийн нэр" />
-            <datalist id="customerSuggest"></datalist>
+            <label>Харилцагч</label>
+            <input type="text" id="saleCustomer" list="customerSuggest" placeholder="Харилцагчийн нэр..." />
           </div>
           <div>
             <label>Бүтээгдэхүүн / Үйлчилгээ</label>
-            <input type="text" id="saleProduct" list="productSuggest" placeholder="Бүтээгдэхүүний нэр" />
-            <datalist id="productSuggest"></datalist>
+            <input type="text" id="saleProduct" list="productSuggest" placeholder="Бүтээгдэхүүний нэр..." />
+          </div>
+          <div>
+            <label>Хариуцсан хүн / Ажилтан</label>
+            <input type="text" id="saleEmp" list="empSuggest" placeholder="Ажилтны нэр..." />
           </div>
         </div>
-        <div class="grid-5" style="margin-bottom:12px;">
+        <div class="grid-4" style="align-items:end;">
           <div>
-            <label>Хариуцсан хүн / Ажилтан (Өөрөө бичих)</label>
-            <input type="text" id="saleEmp" list="empSuggest" placeholder="Хариуцсан хүний нэр..." />
-            <datalist id="empSuggest"></datalist>
-          </div>
-          <div>
-            <label>Дүн (₮)</label>
-            <input type="number" id="saleAmount" placeholder="2500000" />
+            <label>Борлуулалтын дүн (₮)</label>
+            <input type="number" id="saleAmount" placeholder="1200000" />
           </div>
           <div>
             <label>Төлбөрийн хэлбэр</label>
             <select id="salePayType">
               <option value="Банк">Банк</option>
               <option value="Бэлэн">Бэлэн</option>
-              <option value="Зээл">Зээл</option>
+              <option value="Зээл">Зээл (Авлага үүснэ)</option>
             </select>
           </div>
           <div>
             <label>Шинэ хэрэглэгч (тоо)</label>
             <input type="number" id="saleNewCust" value="0" min="0" />
           </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button class="btn-primary" style="width:100%;" onclick="addSale()">+ Борлуулалт бүртгэх</button>
+          <div class="row-actions">
+            <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+              <input type="checkbox" id="saleAutoCash" checked style="width:auto;" />
+              <span>Бэлэн/Банк бол Касс руу автоматаар татах</span>
+            </label>
+            <button class="btn-primary" onclick="addSale()">+ Борлуулалт нэмэх</button>
           </div>
         </div>
-        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
-          <input type="checkbox" id="saleAutoCash" checked style="width:auto;" />
-          Бэлэн/Банк бол Касс/Банкны гүйлгээнд шууд тусгах
-        </label>
       </div>
 
+      <!-- RECEIVABLES -->
       <div class="card">
-        <h2>Авлага & Насжилтын хяналт (Хугацаа хэтэрсэн авлага)</h2>
+        <h2>Зээлийн борлуулалт & Авлагын бүртгэл (Хэсэгчилсэн төлөлт)</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -554,8 +681,12 @@
         </div>
       </div>
 
+      <!-- SALES LIST -->
       <div class="card">
-        <h2>Борлуулалтын гүйлгээний жагсаалт</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0;">Борлуулалтын гүйлгээний жагсаалт</h2>
+          <button class="btn-light btn-sm no-print" onclick="exportSalesCSV()">CSV татах</button>
+        </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -577,14 +708,15 @@
         </div>
       </div>
 
+      <!-- DAILY SUMMARY -->
       <div class="card">
-        <h2>Сонгосон сарын өдөр тутмын борлуулалт & Мөнгөн урсгал</h2>
+        <h2>Өдөр тутмын борлуулалт & Касс/Банкны хураангуй</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>Огноо</th>
-                <th class="right">Борлуулалт (₮)</th>
+                <th class="right">Өдрийн борлуулалт (₮)</th>
                 <th class="right">Касс/Банк орлого (₮)</th>
                 <th class="right">Касс/Банк зарлага (₮)</th>
                 <th class="right">Өдрийн цэвэр мөнгөн урсгал (₮)</th>
@@ -596,107 +728,85 @@
       </div>
     </div>
 
-    <!-- 2. BANK RECONCILIATION -->
+    <!-- 2. RECONCILE -->
     <div id="tab-reconcile" class="tab-panel">
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="kpi">
+          <div class="title">Хуулгын нийт дүн</div>
+          <div class="val" id="recStmtTotal">0 ₮</div>
+          <div class="sub" id="recUnimportedSub">Шингээгүй хуулга: 0 ₮</div>
+        </div>
+        <div class="kpi">
+          <div class="title">Нийт зөрүү</div>
+          <div class="val" id="recDiffTotal">0 ₮</div>
+          <div class="sub" id="recMatchedSummary">0 гүйлгээ таарсан</div>
+        </div>
+        <div class="kpi">
+          <div class="title">Автоматаар таарсан</div>
+          <div class="val" id="recAutoCount">0 / 0</div>
+          <div class="sub">Шимтгэлийн хүлцэлтэй тааруулалт</div>
+        </div>
+      </div>
+
       <div class="card">
-        <h2>Банкны хуулга задлах & Автомат тулгалт</h2>
-        <div class="grid-3 no-print" style="margin-bottom:12px;">
-          <div>
-            <label>Хуулгын мөрүүд (Огноо | Дүн | Шимтгэл | Тайлбар)</label>
-            <textarea id="stmtBulkInput" placeholder="2026-12-05 | 6500000 | 0 | Харилцагчийн орлого&#10;2026-12-10 | 3998000 | 2000 | Шилжүүлгийн орлого"></textarea>
+        <h2>Зөрүүний задаргаа (Unmatched & Fee Variance Bridge)</h2>
+        <div class="grid-3">
+          <div class="detail-box" style="margin-top:0;">
+            <div class="muted">1. Хуулга дээр тусгагдаагүй борлуулалт</div>
+            <div style="font-size:18px; font-weight:700; margin-top:4px;" id="brUnmatchedSales">0 ₮</div>
           </div>
-          <div>
-            <label>CSV / TXT файл сонгох</label>
-            <input type="file" id="stmtFileInput" accept=".csv,.txt" onchange="handleStmtFile(event)" />
-            <div class="muted" style="margin-top:6px;">
-              Багана бүр <code>|</code>, <code>,</code> эсвэл <code>;</code>-ээр тусгаарлагдсан байж болно.
-            </div>
-            <div style="margin-top:10px;">
-              <label>Шимтгэлийн зөрүүний босго (₮)</label>
-              <input type="number" id="stmtFeeTol" value="5000" />
-            </div>
+          <div class="detail-box" style="margin-top:0;">
+            <div class="muted">2. Борлуулалтад холбогдоогүй хуулгын мөр</div>
+            <div style="font-size:18px; font-weight:700; margin-top:4px;" id="brUnmatchedStmt">0 ₮</div>
           </div>
-          <div>
-            <label>Тайлбар & Нийт шимтгэлийн бүртгэл</label>
-            <div class="muted">
-              ±босго хүртэлх зөрүүг <b>Шилжүүлгийн шимтгэл</b> гэж танина. Шимтгэлийг нийтээр нь эсвэл доорх хүснэгтийн мөр бүрээр зарлага болгож бүртгэнэ.
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-              <button class="btn-primary" onclick="runAutoMatchStatement()">Хуулгыг задлах & Тааруулах</button>
-              <button class="btn-warn" id="btnRecordFeeExp" onclick="recordFeeVarianceAsExpense()">Шимтгэлийн зөрүүг зарлага болгох</button>
-              <button class="btn-light guard-lockable" onclick="clearStatementLines()">Цэвэрлэх</button>
-            </div>
+          <div class="detail-box" style="margin-top:0;">
+            <div class="muted">3. Шилжүүлгийн шимтгэлийн зөрүү</div>
+            <div style="font-size:18px; font-weight:700; margin-top:4px;" id="brFeeDiff">0 ₮</div>
           </div>
         </div>
+      </div>
 
-        <div class="grid-4" style="margin-top:14px;">
-          <div class="kpi">
-            <div class="title">Хуулгын нийт орлого</div>
-            <div class="val" id="recStmtTotal">0 ₮</div>
-            <div class="sub" id="recUnimportedSub">Шингээгүй хуулга: 0 ₮</div>
+      <div class="card no-print">
+        <h2>Банк / Посын хуулга оруулах ба Автомат тулгалт</h2>
+        <p class="muted" style="margin-top:0;">
+          Мөр бүрийг <code>Огноо | Дүн | Шимтгэл(заавал биш) | Гүйлгээний утга</code> хэлбэрээр оруулна. Жишээ: <code>2026-12-05 | 1195000 | 5000 | Харилцагч А шилжүүлэг</code>
+        </p>
+        <textarea id="stmtBulkInput" rows="4" placeholder="2026-12-05 | 1195000 | 5000 | Харилцагч А шилжүүлэг"></textarea>
+        <div class="grid-4" style="margin-top:10px; align-items:end;">
+          <div>
+            <label>Шимтгэлийн зөрүүний хүлцэл (₮)</label>
+            <input type="number" id="stmtFeeTol" value="5000" />
           </div>
-          <div class="kpi">
-            <div class="title">Тулгалтын нийт зөрүү</div>
-            <div class="val" id="recDiffTotal" style="color:var(--danger);">0 ₮</div>
-            <div class="sub" id="recMatchedSummary">0 гүйлгээ таарсан</div>
+          <div>
+            <label>CSV / TXT файл уншуулах</label>
+            <input type="file" accept=".csv,.txt" onchange="handleStmtFile(event)" />
           </div>
-          <div class="kpi">
-            <div class="title">Автомат таарсан гүйлгээ</div>
-            <div class="val" id="recAutoCount">0 / 0</div>
-            <div class="sub">Тулгагдсан гүйлгээ</div>
+          <div class="row-actions">
+            <button class="btn-primary" onclick="runAutoMatchStatement()">Автоматаар тулгах</button>
+            <button class="btn-light guard-lockable" onclick="clearStatementLines()">Хуулга цэвэрлэх</button>
           </div>
-          <div class="kpi">
-            <div class="title">Зөрүүний дэлгэрэнгүй задаргаа</div>
-            <div class="breakdown-box">
-              <div class="breakdown-item">
-                <span>Тулгаагүй борлуулалт:</span>
-                <b id="brUnmatchedSales">0 ₮</b>
-              </div>
-              <div class="breakdown-item">
-                <span>Хуулгад орсон баримтгүй орлого:</span>
-                <b id="brUnmatchedStmt">0 ₮</b>
-              </div>
-              <div class="breakdown-item">
-                <span>Шимтгэлийн зөрүү:</span>
-                <b id="brFeeDiff">0 ₮</b>
-              </div>
-            </div>
+          <div style="text-align:right;">
+            <button class="btn-warn" id="btnRecordFeeExp" onclick="recordFeeVarianceAsExpense()">Шимтгэлийн зөрүүг зарлагад бүртгэх</button>
           </div>
         </div>
       </div>
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h2 style="margin:0;">Борлуулалт ба Төлөлтийн тулгалт (Сар / Огнооны завсрын шүүлтүүртэй)</h2>
-          <button class="btn-light btn-sm no-print" onclick="resetReconcileFilters()">Тулгалтын шүүлтүүр цэвэрлэх</button>
-        </div>
-        <div class="grid-5 no-print" style="margin-bottom:12px;">
-          <div>
-            <label>Тулгалтын сар шүүлтүүр</label>
-            <input type="month" id="recMonthFilter" onchange="renderReconcile()" />
-          </div>
-          <div>
-            <label>Энэ огнооноос хойш</label>
-            <input type="date" id="recFromDate" onchange="renderReconcile()" />
-          </div>
-          <div>
-            <label>Энэ огноо хүртэл</label>
-            <input type="date" id="recToDate" onchange="renderReconcile()" />
-          </div>
-          <div>
-            <label>Хайлт (Дүн / Баримт / Харилцагч)</label>
-            <input type="text" id="recSearch" oninput="renderReconcile()" placeholder="Баримт, дүн, харилцагч..." />
-          </div>
-          <div>
-            <label>Төлөв шүүлтүүр</label>
-            <select id="recFilter" onchange="renderReconcile()">
-              <option value="ALL">Бүх гүйлгээ</option>
+          <h2 style="margin:0;">Тулгалтын шүүлтүүр ба Борлуулалтын жагсаалт</h2>
+          <div class="row-actions no-print">
+            <input type="month" id="recMonthFilter" onchange="renderReconcile()" style="width:150px;" />
+            <input type="date" id="recFromDate" onchange="renderReconcile()" style="width:142px;" title="Эхлэх огноо" />
+            <input type="date" id="recToDate" onchange="renderReconcile()" style="width:142px;" title="Дуусах огноо" />
+            <input type="text" id="recSearch" oninput="renderReconcile()" placeholder="Дүн, баримт, харилцагчаар хайх..." style="width:210px;" />
+            <select id="recFilter" onchange="renderReconcile()" style="width:165px;">
+              <option value="ALL">Бүгд</option>
               <option value="MATCHED">Тулгагдсан</option>
               <option value="UNMATCHED">Тулгаагүй</option>
             </select>
+            <button class="btn-light btn-sm" onclick="resetReconcileFilters()">Шүүлтүүр цэвэрлэх</button>
           </div>
         </div>
-
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -708,7 +818,7 @@
                 <th class="right">Тулгах дүн</th>
                 <th>Төлөв</th>
                 <th>Зөрүүний шалтгаан</th>
-                <th class="no-print">Үйлдэл</th>
+                <th class="no-print">Гар тулгалт</th>
               </tr>
             </thead>
             <tbody id="recSalesBody"></tbody>
@@ -717,17 +827,17 @@
       </div>
 
       <div class="card">
-        <h2>Банкны хуулга дээрх орлогын гүйлгээнүүд (Гараар баримт холбох боломжтой)</h2>
+        <h2>Хуулгын мөрүүд (Гар холболт & Касс/Банк руу орлого татах)</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>Огноо</th>
-                <th>Тайлбар</th>
-                <th class="right">Орлого (₮)</th>
-                <th class="right">Шимтгэл / Зөрүү (₮)</th>
-                <th>Холбосон баримт / Гараар сонгох</th>
-                <th>Таарц</th>
+                <th>Утга</th>
+                <th class="right">Дүн</th>
+                <th class="right">Шимтгэл</th>
+                <th>Холбогдсон баримт / Гар холболт</th>
+                <th>Төлөв</th>
                 <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
@@ -737,36 +847,35 @@
       </div>
     </div>
 
-    <!-- 3. KPI & BRANCH BONUS -->
+    <!-- 3. KPI & BONUS -->
     <div id="tab-kpi" class="tab-panel">
-      <div class="card">
-        <h2>Салбарын төлөвлөгөө, биелэлт & Бонусын бодолтын нөхцөл</h2>
-        <div class="grid-2 no-print" style="margin-bottom:12px;">
-          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+      <div class="card no-print">
+        <h2>Урамшууллын тохиргоо & Салбарын үржүүлэгч</h2>
+        <div class="grid-4" style="align-items:center;">
+          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
             <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
-            Салбарын төлөвлөгөөний биелэлтээр ажилтны бонусыг үржүүлэх
+            <span>Салбарын биелэлтийн үржүүлэгч идэвхжүүлэх</span>
           </label>
-          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
             <input type="checkbox" id="bonusOnlyReconciled" onchange="saveKpiSettings()" style="width:auto;" />
-            Зөвхөн тулгагдсан борлуулалтаар урамшуулал бодох
+            <span>Зөвхөн тулгагдсан борлуулалтаар урамшуулал бодох</span>
           </label>
-        </div>
-
-        <div class="grid-3 no-print" style="margin-bottom:14px;">
           <div>
-            <label>Салбар 100%+ биелбэл үржүүлэгч</label>
-            <input type="number" step="0.05" id="multHigh" value="1.2" onchange="saveKpiSettings()" />
+            <label>100%+ үржүүлэгч / 80-99% / &lt;80%</label>
+            <div class="row-actions">
+              <input type="number" step="0.05" id="multHigh" value="1.2" onchange="saveKpiSettings()" style="width:72px;" />
+              <input type="number" step="0.05" id="multMid" value="1.0" onchange="saveKpiSettings()" style="width:72px;" />
+              <input type="number" step="0.05" id="multLow" value="0.8" onchange="saveKpiSettings()" style="width:72px;" />
+            </div>
           </div>
-          <div>
-            <label>Салбар 80–99.9% биелбэл үржүүлэгч</label>
-            <input type="number" step="0.05" id="multMid" value="1.0" onchange="saveKpiSettings()" />
-          </div>
-          <div>
-            <label>Салбар &lt;80% бол үржүүлэгч</label>
-            <input type="number" step="0.05" id="multLow" value="0.8" onchange="saveKpiSettings()" />
+          <div style="text-align:right;">
+            <button class="btn-success" onclick="syncAllBonusesToPayroll()">Бүх урамшууллыг цалинд татах</button>
           </div>
         </div>
+      </div>
 
+      <div class="card">
+        <h2>Салбарын төлөвлөгөө & Гүйцэтгэл</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -774,7 +883,7 @@
                 <th>Салбар</th>
                 <th class="right">Сарын төлөвлөгөө (₮)</th>
                 <th class="right">Бодит борлуулалт (₮)</th>
-                <th>Биелэлт</th>
+                <th style="width:260px;">Биелэлт (%)</th>
                 <th class="right">Үржүүлэгч</th>
               </tr>
             </thead>
@@ -784,22 +893,19 @@
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h2 style="margin:0;">Хариуцсан хүний биелэлт & Урамшууллын задаргаа</h2>
-          <button class="btn-success btn-sm no-print" onclick="syncAllBonusesToPayroll()">Бүх бонусыг цалинд татах</button>
-        </div>
+        <h2>Хариуцсан хүн / Ажилтны KPI & Урамшууллын тайлан</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
-                <th>Хариуцсан хүн / Салбар</th>
+                <th>Хариуцсан хүн / Ажилтан</th>
                 <th class="right">Борлуулалт / Төлөвлөгөө</th>
-                <th>Биелэлт</th>
+                <th style="width:180px;">Биелэлт</th>
                 <th class="right">Борлуулалтын бонус</th>
-                <th class="right">Шинэ хэрэглэгчийн бонус</th>
-                <th>Бодолтын тайлбар</th>
-                <th class="right">Эцсийн бонус</th>
-                <th>Цалингийн төлөв</th>
+                <th class="right">Шинэ харилцагчийн бонус</th>
+                <th>Хэрэгжсэн босго / Дүрэм</th>
+                <th class="right">Нийт урамшуулал</th>
+                <th>Цалинд татсан эсэх</th>
                 <th class="no-print">Үйлдэл</th>
               </tr>
             </thead>
@@ -808,63 +914,60 @@
         </div>
       </div>
 
-      <div class="card no-print">
-        <h2>Ажилтны сарын төлөвлөгөө & Шатлалт (KPI Rules)</h2>
-        <div class="grid-4" style="margin-bottom:14px;">
-          <div>
-            <label>Хамрах хүрээ (Бүх ажилтан / Салбар / Нэр)</label>
-            <input type="text" id="targetEmp" list="targetScopeSuggest" placeholder="Бүх ажилтан, Салбар: ... эсвэл нэр" />
-            <datalist id="targetScopeSuggest"></datalist>
+      <div class="grid-2 no-print">
+        <div class="card">
+          <h2>Төлөвлөгөө оноох (Хүн, Салбар эсвэл Бүх ажилтан)</h2>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div>
+              <label>Хамрах хүрээ (Нэр / Салбар / Бүх ажилтан)</label>
+              <input type="text" id="targetEmp" list="targetScopeSuggest" value="Бүх ажилтан" placeholder="Бүх ажилтан, Салбар: Төв эсвэл Нэр..." />
+            </div>
+            <div>
+              <label>Борлуулалтын төлөвлөгөө (₮)</label>
+              <input type="number" id="targetSalesVal" placeholder="10000000" />
+            </div>
+            <div>
+              <label>Шинэ хэрэглэгч төлөвлөгөө</label>
+              <input type="number" id="targetCustVal" placeholder="10" />
+            </div>
           </div>
-          <div>
-            <label>Борлуулалтын төлөвлөгөө (₮)</label>
-            <input type="number" id="targetSalesVal" placeholder="15000000" />
-          </div>
-          <div>
-            <label>Шинэ хэрэглэгчийн төлөвлөгөө</label>
-            <input type="number" id="targetCustVal" placeholder="10" />
-          </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button class="btn-primary" style="width:100%;" onclick="saveEmpTarget()">Төлөвлөгөө хадгалах</button>
-          </div>
+          <button class="btn-primary" onclick="saveEmpTarget()">Төлөвлөгөө хадгалах</button>
         </div>
 
-        <div class="grid-5" style="margin-bottom:12px;">
-          <div>
-            <label>Үзүүлэлт</label>
-            <select id="tierMetric">
-              <option value="sales">Борлуулалт</option>
-              <option value="new_cust">Шинэ хэрэглэгч</option>
-            </select>
+        <div class="card">
+          <h2>Урамшууллын шатлал / Дүрэм нэмэх</h2>
+          <div class="grid-4" style="margin-bottom:10px;">
+            <div>
+              <label>Үзүүлэлт</label>
+              <select id="tierMetric">
+                <option value="sales">Борлуулалт</option>
+                <option value="new_cust">Шинэ хэрэглэгч</option>
+              </select>
+            </div>
+            <div>
+              <label>Босго (%)</label>
+              <input type="number" id="tierMinPct" value="100" />
+            </div>
+            <div>
+              <label>Төрөл</label>
+              <select id="tierType">
+                <option value="percent">Борлуулалтын %</option>
+                <option value="fixed">Тогтмол дүн (₮)</option>
+                <option value="per_unit">Нэгж тутамд (₮)</option>
+                <option value="excess_percent">Давсан дүнгийн %</option>
+              </select>
+            </div>
+            <div>
+              <label>Утга</label>
+              <input type="number" id="tierVal" value="3" />
+            </div>
           </div>
-          <div>
-            <label>Босго биелэлт (%)</label>
-            <input type="number" id="tierMinPct" value="100" />
-          </div>
-          <div>
-            <label>Бодолтын төрөл</label>
-            <select id="tierType">
-              <option value="percent">Хувь (%)</option>
-              <option value="fixed">Тогтмол дүн (₮)</option>
-              <option value="per_unit">Нэгж бүрээр (₮)</option>
-              <option value="excess_percent">Давсан дүнгийн %</option>
-            </select>
-          </div>
-          <div>
-            <label>Утга (% эсвэл ₮)</label>
-            <input type="number" step="0.1" id="tierVal" value="3" />
-          </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button class="btn-success" style="width:100%;" onclick="addTierRule()">+ Дүрэм нэмэх</button>
-          </div>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table>
+          <button class="btn-primary" onclick="addTierRule()">+ Дүрэм нэмэх</button>
+          <table style="margin-top:12px;">
             <thead>
               <tr>
                 <th>Үзүүлэлт</th>
-                <th class="right">Босго (%)</th>
+                <th class="right">Босго</th>
                 <th>Төрөл</th>
                 <th class="right">Утга</th>
                 <th>Устгах</th>
@@ -876,43 +979,17 @@
       </div>
     </div>
 
-    <!-- 4. PRODUCT & CUSTOMER REPORT -->
-    <div id="tab-products" class="tab-panel">
-      <div class="card no-print">
-        <h2>Харилцагч, Бүтээгдэхүүн, Салбар эсвэл Хариуцсан хүний нэр засах / нэгтгэх</h2>
-        <div class="grid-4">
-          <div>
-            <label>Төрөл</label>
-            <select id="mergeEntityType" onchange="populateMergeOptions()">
-              <option value="customer">Харилцагчийн нэр</option>
-              <option value="product">Бүтээгдэхүүний нэр</option>
-              <option value="branch">Салбарын нэр</option>
-              <option value="employee">Хариуцсан хүний нэр</option>
-            </select>
-          </div>
-          <div>
-            <label>Хуучин / Зөрүүтэй нэр</label>
-            <select id="mergeOldName"></select>
-          </div>
-          <div>
-            <label>Шинэ / Нэгтгэх нэр</label>
-            <input type="text" id="mergeNewName" placeholder="Нэгтгэх нэр" />
-          </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button class="btn-primary guard-lockable" style="width:100%;" onclick="applyEntityRenameMerge()">Нэр засах / Нэгтгэх</button>
-          </div>
-        </div>
-      </div>
-
+    <!-- 4. PRODUCT & CUSTOMER REPORTS -->
+    <div id="tab-reports" class="tab-panel">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
-          <h2 style="margin:0;">Бүтээгдэхүүн × Салбарын матриц тайлан</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0;">Бүтээгдэхүүний борлуулалтын тайлан (Салбар × Бүтээгдэхүүн матриц)</h2>
           <div class="row-actions no-print">
-            <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
+            <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
               <input type="checkbox" id="reportOnlyReconciled" onchange="toggleReportOnlyReconciled(this.checked)" style="width:auto;" />
-              Зөвхөн тулгагдсан борлуулалтаар
+              <span>Зөвхөн тулгагдсан борлуулалт</span>
             </label>
-            <button class="btn-light btn-sm" onclick="exportProductMatrixCSV()">Бүтээгдэхүүний Excel/CSV татах</button>
+            <button class="btn-light btn-sm" onclick="exportProductMatrixCSV()">Бүтээгдэхүүний CSV татах</button>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -924,11 +1001,11 @@
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
-          <h2 style="margin:0;">Харилцагчийн нэгдсэн тооцоо & Өндөр авлагын анхааруулга</h2>
-          <div class="no-print" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <label style="margin:0; white-space:nowrap;">Өндөр авлагын босго (₮):</label>
-            <input type="number" id="highRecThresholdInput" value="2000000" onchange="updateHighRecThreshold(this.value)" style="width:150px;" />
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0;">Харилцагчийн борлуулалт & Авлагын тайлан</h2>
+          <div class="row-actions no-print">
+            <label style="margin:0;">Өндөр авлагын босго (₮):</label>
+            <input type="number" id="highRecThresholdInput" value="2000000" onchange="updateHighRecThreshold(this.value)" style="width:130px; padding:5px 8px;" />
             <button class="btn-light btn-sm" onclick="exportCustomerReportCSV()">Харилцагчийн Excel/CSV татах</button>
           </div>
         </div>
@@ -1239,6 +1316,7 @@
 
     let STATE_ROW_ID = localStorage.getItem(ORG_KEY_STORE) || "org_default_v1";
     let sbClient = null;
+    let currentSessionUser = null;
     let dbConnected = false;
     let cloudSaveTimer = null;
     let inspectedHistoryMonth = null;
@@ -1288,6 +1366,108 @@
       window.__toastTimer = setTimeout(() => {
         box.style.display = "none";
       }, 2800);
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById("authErrorBox");
+      if (!box) return;
+      if (!msg) {
+        box.style.display = "none";
+        box.textContent = "";
+      } else {
+        box.style.display = "block";
+        box.textContent = msg;
+      }
+    }
+
+    function setAuthScreenVisible(visible) {
+      const screen = document.getElementById("authScreen");
+      if (screen) screen.style.display = visible ? "flex" : "none";
+    }
+
+    function updateUserChip() {
+      const chip = document.getElementById("currentUserChip");
+      if (!chip) return;
+      chip.textContent = currentSessionUser
+        ? `Хэрэглэгч: ${currentSessionUser.email || "Нэвтэрсэн"}`
+        : "Хэрэглэгч: —";
+    }
+
+    async function resolveUserOrgId(user) {
+      if (!user || !sbClient) return STATE_ROW_ID;
+      try {
+        const { data, error } = await sbClient
+          .from("user_profiles")
+          .select("org_id")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!error && data && data.org_id) {
+          return String(data.org_id).trim();
+        }
+      } catch (_) {}
+      const metaOrg = user.user_metadata && (user.user_metadata.org_id || user.user_metadata.orgCode);
+      if (metaOrg) return String(metaOrg).trim();
+      return STATE_ROW_ID;
+    }
+
+    async function handleAuthLogin(event) {
+      event.preventDefault();
+      showAuthError("");
+      if (!sbClient) {
+        showAuthError("Supabase клиент эхлээгүй байна.");
+        return;
+      }
+      const email = (document.getElementById("loginEmail").value || "").trim();
+      const password = document.getElementById("loginPassword").value || "";
+      const btn = document.getElementById("loginSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Нэвтэрч байна...";
+
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthError("Имэйл эсвэл нууц үг буруу байна.");
+          return;
+        }
+        currentSessionUser = data.user || (data.session && data.session.user) || null;
+        updateUserChip();
+        setAuthScreenVisible(false);
+        await activateAuthenticatedSession(currentSessionUser);
+        showToast("Амжилттай нэвтэрлээ.");
+      } catch (err) {
+        showAuthError("Нэвтрэх үед алдаа гарлаа.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Нэвтрэх";
+      }
+    }
+
+    async function handleAuthLogout() {
+      if (sbClient) {
+        try {
+          await sbClient.auth.signOut();
+        } catch (_) {}
+      }
+      currentSessionUser = null;
+      dbConnected = false;
+      updateUserChip();
+      setAuthScreenVisible(true);
+      document.getElementById("loginPassword").value = "";
+      showToast("Системээс гарлаа.");
+    }
+
+    async function activateAuthenticatedSession(user) {
+      const assignedOrg = await resolveUserOrgId(user);
+      if (assignedOrg) {
+        STATE_ROW_ID = assignedOrg;
+        localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
+        document.getElementById("orgCodeInput").value = STATE_ROW_ID;
+      }
+      state = createInitialState();
+      loadLocal();
+      populateSelects();
+      renderAll();
+      await connectAndSyncOrgData();
     }
 
     function fmtMoney(n) {
@@ -1507,7 +1687,7 @@
     }
 
     function scheduleCloudSave() {
-      if (!dbConnected || !sbClient) return;
+      if (!dbConnected || !sbClient || !currentSessionUser) return;
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(async () => {
         try {
@@ -1523,8 +1703,12 @@
     }
 
     async function manualCloudPull() {
+      if (!currentSessionUser) {
+        setAuthScreenVisible(true);
+        return;
+      }
       if (!dbConnected || !sbClient) {
-        showToast("Supabase холболт идэвхгүй байна.");
+        await connectAndSyncOrgData();
         return;
       }
       try {
@@ -1557,16 +1741,15 @@
       }
     }
 
-    async function initSupabase() {
+    async function connectAndSyncOrgData() {
       const badge = document.getElementById("dbStatus");
-      if (!window.supabase || SUPABASE_URL.includes("YOUR_PROJECT")) {
+      if (!currentSessionUser || !sbClient) {
         dbConnected = false;
-        badge.textContent = "Local горим";
+        badge.textContent = "Нэвтрэлт шаардлагатай";
         badge.className = "badge b-warn";
         return;
       }
       try {
-        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await sbClient
           .from("app_state")
           .select("payload")
@@ -1609,8 +1792,48 @@
       }
     }
 
+    async function initSupabase() {
+      const badge = document.getElementById("dbStatus");
+      if (!window.supabase || SUPABASE_URL.includes("YOUR_PROJECT")) {
+        dbConnected = false;
+        badge.textContent = "Local горим";
+        badge.className = "badge b-warn";
+        return;
+      }
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      sbClient.auth.onAuthStateChange(async (_event, session) => {
+        currentSessionUser = session ? session.user : null;
+        updateUserChip();
+        if (!currentSessionUser) {
+          dbConnected = false;
+          setAuthScreenVisible(true);
+        } else {
+          setAuthScreenVisible(false);
+        }
+      });
+
+      try {
+        const { data: { session } } = await sbClient.auth.getSession();
+        if (session && session.user) {
+          currentSessionUser = session.user;
+          updateUserChip();
+          setAuthScreenVisible(false);
+          await activateAuthenticatedSession(currentSessionUser);
+        } else {
+          currentSessionUser = null;
+          updateUserChip();
+          setAuthScreenVisible(true);
+          badge.textContent = "Нэвтэрсний дараа холбогдоно";
+          badge.className = "badge b-warn";
+        }
+      } catch (_) {
+        setAuthScreenVisible(true);
+      }
+    }
+
     async function syncCashToDb(tx) {
-      if (!dbConnected || !sbClient) return;
+      if (!dbConnected || !sbClient || !currentSessionUser) return;
       try {
         await sbClient.from("cash_transactions").upsert({
           id: tx.id,
@@ -1626,7 +1849,7 @@
     }
 
     async function deleteCashFromDb(id) {
-      if (!dbConnected || !sbClient) return;
+      if (!dbConnected || !sbClient || !currentSessionUser) return;
       try {
         await sbClient.from("cash_transactions").delete().eq("id", id);
       } catch (e) {
@@ -1635,7 +1858,7 @@
     }
 
     async function syncPayrollHistoryToDb(monthKey, payloadObj) {
-      if (!dbConnected || !sbClient) return;
+      if (!dbConnected || !sbClient || !currentSessionUser) return;
       try {
         await sbClient.from("payroll_history").upsert({
           month_key: monthKey,
@@ -1646,7 +1869,7 @@
     }
 
     async function deletePayrollHistoryFromDb(monthKey) {
-      if (!dbConnected || !sbClient) return;
+      if (!dbConnected || !sbClient || !currentSessionUser) return;
       try {
         await sbClient.from("payroll_history").delete().eq("month_key", monthKey);
       } catch (e) {}
@@ -2147,7 +2370,9 @@
     }
 
     function parseStatementText(raw) {
-      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = (raw || "").split(/
+?
+/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach((line, idx) => {
         const parts = line.split(/[|,;]/).map(p => p.trim());
@@ -2726,7 +2951,8 @@
         totNet
       ].join(","));
 
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3394,7 +3620,7 @@
               <tr>
                 <td><b>${br}</b></td>
                 <td class="right">
-                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\'")}', this.value)" style="width:140px; text-align:right;" />
                 </td>
                 <td class="right"><b>${fmtMoney(actual)}</b></td>
                 <td>
@@ -3446,7 +3672,7 @@
                 </td>
                 <td>${syncBadge}</td>
                 <td class="no-print">
-                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\\'")}', ${st.finalBonus})">Цалинд татах</button>
+                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\'")}', ${st.finalBonus})">Цалинд татах</button>
                 </td>
               </tr>
             `;
@@ -3502,7 +3728,8 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3547,7 +3774,8 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3789,10 +4017,10 @@
               <td><b>${emp.name}</b></td>
               <td>${emp.branch || "—"}</td>
               <td class="right">
-                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\'")}', this.value)" style="width:140px; text-align:right;" />
               </td>
               <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
+              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\'")}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -3828,7 +4056,8 @@
           c.amount
         ].join(","));
       });
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3904,7 +4133,8 @@
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
