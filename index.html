@@ -1913,6 +1913,10 @@
       populateSelects();
       renderAll();
       await connectAndSyncOrgData();
+      if (!currentBranchPinSession) {
+        currentUserRole = "admin";
+        currentAssignedBranch = "";
+      }
       applyRoleUIRestrictions();
     }
 
