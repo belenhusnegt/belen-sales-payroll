@@ -2024,6 +2024,10 @@
     function renderDataHealthCheck() {
       const banner = document.getElementById("dataHealthBanner");
       if (!banner) return;
+      if (!isOrgAdmin()) {
+        banner.innerHTML = "";
+        return;
+      }
       const issues = [];
 
       state.salesTx.forEach(s => {
