@@ -3,26 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бэлэн Хүснэгт — Борлуулалт, Тулгалт, Урамшуулал & Цалингийн Систем</title>
+  <title>Бэлэн Хүснэгт — Борлуулалт, Тулгалт, Урамшуулал &amp; Цалин</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f4f6f9;
       --card: #ffffff;
-      --text: #16202a;
-      --muted: #5c6b7a;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --success: #0f766e;
-      --warn: #b45309;
-      --danger: #b91c1c;
-      --border: #dde3ea;
-      --row-hover: #f8fafc;
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
 
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -31,240 +29,164 @@
       line-height: 1.45;
     }
 
-    /* AUTH LOGIN SCREEN */
+    /* AUTH SCREEN */
     .auth-screen {
       position: fixed;
       inset: 0;
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-      display: flex;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
+      display: none;
       align-items: center;
       justify-content: center;
-      z-index: 2500;
-      padding: 18px;
+      z-index: 3000;
+      padding: 20px;
     }
-
     .auth-card {
+      background: #ffffff;
+      border-radius: 14px;
       width: 100%;
       max-width: 420px;
-      background: var(--card);
-      border-radius: 14px;
-      padding: 26px;
-      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35);
-      border: 1px solid var(--border);
+      padding: 26px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      border: 1px solid #e2e8f0;
     }
-
     .auth-brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
-
     .auth-brand-dot {
       width: 12px;
       height: 12px;
-      border-radius: 50%;
-      background: var(--primary);
-      flex-shrink: 0;
+      border-radius: 999px;
+      background: #22c55e;
+      display: inline-block;
     }
-
-    .auth-card h1 {
+    .auth-brand h1 {
       margin: 0;
-      font-size: 19px;
-      font-weight: 700;
+      font-size: 18px;
+      color: #0f172a;
     }
-
     .auth-sub {
-      margin: 6px 0 18px;
+      margin: 0 0 18px;
       font-size: 13px;
-      color: var(--muted);
+      color: #64748b;
     }
-
     .auth-error {
       background: #fef2f2;
-      color: var(--danger);
       border: 1px solid #fecaca;
+      color: #991b1b;
       border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 12.5px;
+      padding: 9px 12px;
+      font-size: 12px;
       margin-bottom: 12px;
       display: none;
     }
 
+    /* TOPBAR */
     .topbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+      color: #fff;
       padding: 12px 20px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
       position: sticky;
       top: 0;
-      z-index: 50;
-      box-shadow: var(--shadow);
+      z-index: 100;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 17px;
-    }
-
-    .brand-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--primary);
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; flex-wrap: wrap; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: #22c55e; display: inline-block; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-chip {
+      font-size: 12px;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     .org-box {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      padding: 4px 8px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px 8px;
       border-radius: 8px;
-    }
-
-    .org-box span {
       font-size: 12px;
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
     }
-
     .org-box input {
       width: 135px;
-      padding: 5px 8px;
+      padding: 3px 7px;
       font-size: 12px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #475569;
       border-radius: 6px;
     }
 
-    .user-chip {
-      font-size: 12px;
-      color: var(--text);
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      max-width: 240px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .top-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .badge {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      display: inline-block;
-      white-space: nowrap;
-    }
-    .b-ok { background: #ccfbf1; color: #0f766e; }
-    .b-warn { background: #fef3c7; color: #b45309; }
-    .b-bad { background: #fee2e2; color: #b91c1c; }
-    .b-info { background: #dbeafe; color: #1d4ed8; }
-
-    button {
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-warn { background: var(--warn); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-light { background: #fff; color: var(--text); border-color: var(--border); }
-    .btn-light:hover:not(:disabled) { background: #f8fafc; }
-    .btn-sm { padding: 5px 9px; font-size: 12px; }
-
+    /* NAV TABS */
     .tabs-wrap {
-      background: var(--card);
+      background: #fff;
       border-bottom: 1px solid var(--border);
       padding: 0 20px;
       display: flex;
-      gap: 4px;
+      gap: 6px;
       overflow-x: auto;
     }
-
     .tab-btn {
-      background: transparent;
       border: none;
-      border-bottom: 3px solid transparent;
-      border-radius: 0;
-      padding: 12px 15px;
-      color: var(--muted);
+      background: transparent;
+      padding: 12px 14px;
       font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
       white-space: nowrap;
     }
-    .tab-btn.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
-    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
 
-    .container {
-      max-width: 1440px;
-      margin: 18px auto;
-      padding: 0 20px 40px;
-    }
-
+    .container { max-width: 1360px; margin: 18px auto; padding: 0 16px 40px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1100px) {
+      .grid-6, .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .grid-6, .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
       margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
       box-shadow: var(--shadow);
     }
+    .kpi .title { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .kpi .val { font-size: 22px; font-weight: 700; margin: 6px 0 4px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); }
 
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-
-    @media (max-width: 1100px) {
-      .grid-6, .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .grid-3, .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select, textarea {
       width: 100%;
       padding: 8px 10px;
@@ -274,41 +196,33 @@
       background: #fff;
       color: var(--text);
     }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
 
-    .kpi {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px 16px;
-      box-shadow: var(--shadow);
-    }
-    .kpi .title { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi .val { font-size: 21px; font-weight: 700; margin: 5px 0 3px; }
-    .kpi .sub { font-size: 12px; color: var(--muted); }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-weight: 600;
       font-size: 13px;
+      cursor: pointer;
     }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warn { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    table { width: 100%; border-collapse: collapse; }
     th, td {
       padding: 9px 10px;
       border-bottom: 1px solid var(--border);
       text-align: left;
+      font-size: 13px;
       vertical-align: middle;
     }
-    th {
-      background: #f8fafc;
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-    tr:hover td { background: var(--row-hover); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; }
     tr.total-row td {
       background: #f1f5f9;
       font-weight: 700;
@@ -317,38 +231,42 @@
     .right { text-align: right; }
     .muted { color: var(--muted); font-size: 12px; }
 
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-bad { background: #fee2e2; color: #991b1b; }
+    .b-info { background: #dbeafe; color: #1e40af; }
+
     .progress-wrap {
       width: 100%;
-      height: 8px;
+      height: 10px;
       background: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
       margin-top: 4px;
     }
-    .progress-fill {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 999px;
-    }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.25s; }
     .progress-fill.over { background: var(--success); }
 
-    .row-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
+    .row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .pay-log-line {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 11.5px;
-      padding: 2px 0;
-      border-bottom: 1px dashed #e5e7eb;
+      font-size: 11px;
+      padding: 3px 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 4px;
     }
-    .pay-log-line:last-child { border-bottom: none; }
 
     .toast {
       position: fixed;
@@ -356,13 +274,13 @@
       right: 20px;
       background: #0f172a;
       color: #fff;
-      padding: 11px 16px;
+      padding: 10px 16px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
-      z-index: 2000;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
       display: none;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      z-index: 2000;
     }
 
     .modal-backdrop {
@@ -381,7 +299,7 @@
       width: 100%;
       max-width: 680px;
       padding: 20px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     }
 
     .detail-box {
@@ -417,52 +335,22 @@
       color: #166534;
     }
 
-    .print-header {
-      display: none;
-    }
+    .print-header { display: none; }
 
     @media print {
-      body {
-        background: #fff !important;
-        color: #000 !important;
-        font-size: 11px !important;
-      }
-      .topbar, .tabs-wrap, .toast, .modal-backdrop, .no-print, #authScreen {
-        display: none !important;
-      }
-      .container {
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .tab-panel {
-        display: block !important;
-      }
-      .card, .kpi {
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
-        break-inside: avoid;
-      }
-      .print-header {
-        display: block !important;
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 8px;
-        margin-bottom: 12px;
-      }
-      .print-header h1 {
-        margin: 0 0 4px;
-        font-size: 16px;
-      }
-      .print-header .p-meta {
-        font-size: 11px;
-        color: #475569;
-      }
+      body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+      .topbar, .tabs-wrap, .toast, .modal-backdrop, .no-print, #authScreen { display: none !important; }
+      .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .tab-panel { display: block !important; }
+      .card, .kpi { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      .print-header { display: block !important; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+      .print-header h1 { margin: 0 0 4px; font-size: 16px; }
+      .print-header .p-meta { font-size: 11px; color: #475569; }
     }
   </style>
 </head>
 <body>
 
-  <!-- AUTH LOGIN GATEWAY -->
   <div class="auth-screen" id="authScreen">
     <form class="auth-card" onsubmit="handleAuthLogin(event)">
       <div class="auth-brand">
@@ -470,24 +358,19 @@
         <h1>Бэлэн Хүснэгт — Системд нэвтрэх</h1>
       </div>
       <p class="auth-sub">Байгууллагын борлуулалт, тулгалт, урамшуулал болон цалингийн системд нэвтрэхийн тулд бүртгэлтэй имэйл, нууц үгээ оруулна уу.</p>
-
       <div class="auth-error" id="authErrorBox"></div>
-
       <div style="margin-bottom:12px;">
         <label for="loginEmail">Имэйл хаяг</label>
         <input type="email" id="loginEmail" placeholder="name@company.mn" required autocomplete="username" />
       </div>
-
       <div style="margin-bottom:16px;">
         <label for="loginPassword">Нууц үг</label>
         <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
       </div>
-
       <button type="submit" class="btn-primary" id="loginSubmitBtn" style="width:100%;">Нэвтрэх</button>
     </form>
   </div>
 
-  <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand">
       <span class="brand-dot"></span>
@@ -513,17 +396,15 @@
     </div>
   </div>
 
-  <!-- TABS -->
   <div class="tabs-wrap">
-    <button class="tab-btn active" data-tab-label="Хяналтын самбар & Борлуулалт" onclick="switchTab('dashboard', this)">1. Хяналтын самбар & Борлуулалт</button>
+    <button class="tab-btn active" data-tab-label="Хяналтын самбар &amp; Борлуулалт" onclick="switchTab('dashboard', this)">1. Хяналтын самбар &amp; Борлуулалт</button>
     <button class="tab-btn" data-tab-label="Дансны хуулга тулгалт" onclick="switchTab('reconcile', this)">2. Дансны хуулга тулгалт</button>
-    <button class="tab-btn" data-tab-label="KPI & Урамшуулал" onclick="switchTab('kpi', this)">3. KPI & Урамшуулал</button>
-    <button class="tab-btn" data-tab-label="Бүтээгдэхүүн & Харилцагч" onclick="switchTab('reports', this)">4. Бүтээгдэхүүн & Харилцагч</button>
-    <button class="tab-btn" data-tab-label="Цалин & Баг" onclick="switchTab('payroll', this)">5. Цалин & Баг</button>
-    <button class="tab-btn" data-tab-label="Касс & Банк" onclick="switchTab('cash', this)">6. Касс & Банк</button>
+    <button class="tab-btn" data-tab-label="KPI &amp; Урамшуулал" onclick="switchTab('kpi', this)">3. KPI &amp; Урамшуулал</button>
+    <button class="tab-btn" data-tab-label="Бүтээгдэхүүн &amp; Харилцагч" onclick="switchTab('reports', this)">4. Бүтээгдэхүүн &amp; Харилцагч</button>
+    <button class="tab-btn" data-tab-label="Цалин &amp; Баг" onclick="switchTab('payroll', this)">5. Цалин &amp; Баг</button>
+    <button class="tab-btn" data-tab-label="Касс &amp; Банк" onclick="switchTab('cash', this)">6. Касс &amp; Банк</button>
   </div>
 
-  <!-- SHARED AUTOCOMPLETE DATALISTS -->
   <datalist id="branchSuggest"></datalist>
   <datalist id="empSuggest"></datalist>
   <datalist id="customerSuggest"></datalist>
@@ -538,7 +419,6 @@
 
     <div id="dataHealthBanner" class="health-banner ok no-print"></div>
 
-    <!-- GLOBAL FILTER BAR -->
     <div class="card no-print">
       <div class="grid-5">
         <div>
@@ -575,7 +455,6 @@
       </div>
     </div>
 
-    <!-- 1. DASHBOARD & SALES -->
     <div id="tab-dashboard" class="tab-panel active">
       <div class="grid-4" style="margin-bottom:16px;">
         <div class="kpi">
@@ -589,7 +468,7 @@
           <div class="sub" id="kpiMultInfo">Үржүүлэгч: Идэвхгүй</div>
         </div>
         <div class="kpi">
-          <div class="title">Касс & Банкны үлдэгдэл</div>
+          <div class="title">Касс &amp; Банкны үлдэгдэл</div>
           <div class="val" id="kpiCashBankTotal">0 ₮</div>
           <div class="sub" id="kpiCashBankSplitSub">Бэлэн: 0 ₮ • Банк: 0 ₮</div>
         </div>
@@ -600,7 +479,6 @@
         </div>
       </div>
 
-      <!-- ADD SALE -->
       <div class="card no-print">
         <h2>Шинэ борлуулалт бүртгэх (Салбар, хариуцсан хүн, бүтээгдэхүүн чөлөөтэй бичнэ)</h2>
         <div class="grid-6" style="margin-bottom:10px;">
@@ -656,9 +534,8 @@
         </div>
       </div>
 
-      <!-- RECEIVABLES -->
       <div class="card">
-        <h2>Зээлийн борлуулалт & Авлагын бүртгэл (Хэсэгчилсэн төлөлт)</h2>
+        <h2>Зээлийн борлуулалт &amp; Авлагын бүртгэл (Хэсэгчилсэн төлөлт)</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -681,7 +558,6 @@
         </div>
       </div>
 
-      <!-- SALES LIST -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <h2 style="margin:0;">Борлуулалтын гүйлгээний жагсаалт</h2>
@@ -708,9 +584,8 @@
         </div>
       </div>
 
-      <!-- DAILY SUMMARY -->
       <div class="card">
-        <h2>Өдөр тутмын борлуулалт & Касс/Банкны хураангуй</h2>
+        <h2>Өдөр тутмын борлуулалт &amp; Касс/Банкны хураангуй</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -728,7 +603,6 @@
       </div>
     </div>
 
-    <!-- 2. RECONCILE -->
     <div id="tab-reconcile" class="tab-panel">
       <div class="grid-3" style="margin-bottom:16px;">
         <div class="kpi">
@@ -749,7 +623,7 @@
       </div>
 
       <div class="card">
-        <h2>Зөрүүний задаргаа (Unmatched & Fee Variance Bridge)</h2>
+        <h2>Зөрүүний задаргаа (Unmatched &amp; Fee Variance Bridge)</h2>
         <div class="grid-3">
           <div class="detail-box" style="margin-top:0;">
             <div class="muted">1. Хуулга дээр тусгагдаагүй борлуулалт</div>
@@ -827,7 +701,7 @@
       </div>
 
       <div class="card">
-        <h2>Хуулгын мөрүүд (Гар холболт & Касс/Банк руу орлого татах)</h2>
+        <h2>Хуулгын мөрүүд (Гар холболт &amp; Касс/Банк руу орлого татах)</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -847,10 +721,9 @@
       </div>
     </div>
 
-    <!-- 3. KPI & BONUS -->
     <div id="tab-kpi" class="tab-panel">
       <div class="card no-print">
-        <h2>Урамшууллын тохиргоо & Салбарын үржүүлэгч</h2>
+        <h2>Урамшууллын тохиргоо &amp; Салбарын үржүүлэгч</h2>
         <div class="grid-4" style="align-items:center;">
           <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
             <input type="checkbox" id="branchMultEnabled" onchange="saveKpiSettings()" style="width:auto;" />
@@ -875,7 +748,7 @@
       </div>
 
       <div class="card">
-        <h2>Салбарын төлөвлөгөө & Гүйцэтгэл</h2>
+        <h2>Салбарын төлөвлөгөө &amp; Гүйцэтгэл</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -893,7 +766,7 @@
       </div>
 
       <div class="card">
-        <h2>Хариуцсан хүн / Ажилтны KPI & Урамшууллын тайлан</h2>
+        <h2>Хариуцсан хүн / Ажилтны KPI &amp; Урамшууллын тайлан</h2>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -979,7 +852,6 @@
       </div>
     </div>
 
-    <!-- 4. PRODUCT & CUSTOMER REPORTS -->
     <div id="tab-reports" class="tab-panel">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
@@ -1002,7 +874,7 @@
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h2 style="margin:0;">Харилцагчийн борлуулалт & Авлагын тайлан</h2>
+          <h2 style="margin:0;">Харилцагчийн борлуулалт &amp; Авлагын тайлан</h2>
           <div class="row-actions no-print">
             <label style="margin:0;">Өндөр авлагын босго (₮):</label>
             <input type="number" id="highRecThresholdInput" value="2000000" onchange="updateHighRecThreshold(this.value)" style="width:130px; padding:5px 8px;" />
@@ -1030,7 +902,6 @@
       </div>
     </div>
 
-    <!-- 5. PAYROLL & TEAM -->
     <div id="tab-payroll" class="tab-panel">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
@@ -1038,7 +909,7 @@
           <div class="row-actions no-print">
             <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
             <button class="btn-primary btn-sm" onclick="exportPayrollExcel()">Excel рүү татах</button>
-            <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах & Түгжих</button>
+            <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах &amp; Түгжих</button>
             <button class="btn-warn btn-sm" id="btnPayPayrollCash" onclick="recordLockedPayrollToCash()" style="display:none;">Цалинг зарлагад бүртгэх</button>
             <button class="btn-light btn-sm" id="btnUnlockPayroll" onclick="unlockCurrentPayrollMonth()" style="display:none;">Түгжээ тайлах</button>
           </div>
@@ -1084,7 +955,7 @@
       </div>
 
       <div class="card no-print">
-        <h2>Хариуцсан хүн / Ажилтан & Үндсэн цалингийн удирдлага (Хязгааргүй нэмэх)</h2>
+        <h2>Хариуцсан хүн / Ажилтан &amp; Үндсэн цалингийн удирдлага (Хязгааргүй нэмэх)</h2>
         <div class="grid-6" style="margin-bottom:12px;">
           <div>
             <label>Нэр</label>
@@ -1127,11 +998,10 @@
       </div>
     </div>
 
-    <!-- 6. CASH & BANK -->
     <div id="tab-cash" class="tab-panel">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
-          <h2 style="margin:0;">Касс & Банкны гүйлгээний дэвтэр</h2>
+          <h2 style="margin:0;">Касс &amp; Банкны гүйлгээний дэвтэр</h2>
           <div class="row-actions no-print">
             <button class="btn-light btn-sm" onclick="resetCashFilters()">Шүүлтүүр цэвэрлэх</button>
             <button class="btn-light btn-sm" onclick="exportCashCSV()">Касс/Банк CSV татах</button>
@@ -1237,7 +1107,6 @@
     </div>
   </div>
 
-  <!-- EDIT SALE MODAL -->
   <div class="modal-backdrop" id="editSaleModal">
     <div class="modal-card">
       <h2 style="margin:0 0 14px;">Борлуулалтын гүйлгээ засах</h2>
@@ -1295,7 +1164,6 @@
     </div>
   </div>
 
-  <!-- CONFIRM ACTION MODAL -->
   <div class="modal-backdrop" id="confirmModal">
     <div class="modal-card" style="max-width:480px;">
       <h2 style="margin:0 0 10px;" id="confirmTitle">Үйлдэл баталгаажуулах</h2>
@@ -1323,7 +1191,7 @@
     let pendingConfirmAction = null;
 
     function getStorageKey() {
-      return `belen_sales_payroll_v13_${STATE_ROW_ID}`;
+      return "belen_sales_payroll_v13_" + STATE_ROW_ID;
     }
 
     function createInitialState() {
@@ -1389,7 +1257,7 @@
       const chip = document.getElementById("currentUserChip");
       if (!chip) return;
       chip.textContent = currentSessionUser
-        ? `Хэрэглэгч: ${currentSessionUser.email || "Нэвтэрсэн"}`
+        ? "Хэрэглэгч: " + (currentSessionUser.email || "Нэвтэрсэн")
         : "Хэрэглэгч: —";
     }
 
@@ -1566,9 +1434,9 @@
     }
 
     function calcAgingBadge(dateStr) {
-      if (!dateStr) return `<span class="badge b-info">—</span>`;
+      if (!dateStr) return '<span class="badge b-info">—</span>';
       const d = new Date(dateStr + "T00:00:00");
-      if (isNaN(d.getTime())) return `<span class="badge b-info">—</span>`;
+      if (isNaN(d.getTime())) return '<span class="badge b-info">—</span>';
       const now = new Date();
       const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const days = Math.max(0, Math.floor((todayMidnight - d) / 86400000));
@@ -1603,7 +1471,7 @@
 
       if (issues.length === 0) {
         banner.className = "health-banner ok";
-        banner.innerHTML = `<b>Эрүүл мэндийн шалгуур хэвийн:</b> Авлагын зөрүү, сөрөг үлдэгдэл эсвэл тулгаагүй бэлэн/банк гүйлгээ илэрсэнгүй.`;
+        banner.innerHTML = "<b>Эрүүл мэндийн шалгуур хэвийн:</b> Авлагын зөрүү, сөрөг үлдэгдэл эсвэл тулгаагүй бэлэн/банк гүйлгээ илэрсэнгүй.";
       } else {
         banner.className = "health-banner";
         banner.innerHTML = `<b>Хяналтын сануулга (${issues.length}):</b> ${issues.join(" • ")}`;
@@ -1619,10 +1487,10 @@
       STATE_ROW_ID = rawCode;
       localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
       state = createInitialState();
-      loadLocal();
+      localStorage.setItem(getStorageKey(), JSON.stringify(state));
       populateSelects();
       renderAll();
-      await manualCloudPull();
+      await connectAndSyncOrgData();
       showToast(`Байгууллагын орчин "${STATE_ROW_ID}" болж солигдлоо.`);
     }
 
@@ -1734,7 +1602,11 @@
           renderAll();
           showToast("Үүлэн сангаас өгөгдөл сэргээгдлээ.");
         } else {
-          showToast("Үүлэн санд хадгалагдсан өгөгдөл хараахан алга.");
+          state = createInitialState();
+          localStorage.setItem(getStorageKey(), JSON.stringify(state));
+          populateSelects();
+          renderAll();
+          showToast("Энэ байгууллага дээр үүлэн санд өгөгдөл байхгүй тул цэвэр эхэллээ.");
         }
       } catch (err) {
         showToast("Үүлэн сангаас татахад алдаа гарлаа.");
@@ -1768,7 +1640,7 @@
         if (data && data.payload) {
           const cloudUpdated = Number(data.payload.updatedAt) || 0;
           const localUpdated = Number(state.updatedAt) || 0;
-          if (cloudUpdated > localUpdated || (state.salesTx.length === 0 && (data.payload.salesTx || []).length > 0)) {
+          if (cloudUpdated >= localUpdated || (state.salesTx.length === 0 && (data.payload.salesTx || []).length > 0)) {
             state = {
               ...createInitialState(),
               ...data.payload,
@@ -1783,6 +1655,10 @@
             renderAll();
           }
         } else {
+          state = createInitialState();
+          localStorage.setItem(getStorageKey(), JSON.stringify(state));
+          populateSelects();
+          renderAll();
           scheduleCloudSave();
         }
       } catch (err) {
@@ -1837,6 +1713,7 @@
       try {
         await sbClient.from("cash_transactions").upsert({
           id: tx.id,
+          org_id: STATE_ROW_ID,
           tx_date: tx.date,
           tx_type: tx.type,
           account: tx.account,
@@ -1862,6 +1739,7 @@
       try {
         await sbClient.from("payroll_history").upsert({
           month_key: monthKey,
+          org_id: STATE_ROW_ID,
           locked_at: payloadObj.lockedAt,
           rows_json: payloadObj.rows
         });
@@ -1965,65 +1843,8 @@
       }
       list.sort();
       oldSel.innerHTML = list.length === 0
-        ? `<option value="">Өгөгдөл алга</option>`
+        ? '<option value="">Өгөгдөл алга</option>'
         : list.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
-    }
-
-    function applyEntityRenameMerge() {
-      if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед нэр засах/нэгтгэх боломжгүй.");
-        return;
-      }
-      const mode = document.getElementById("mergeEntityType").value;
-      const oldVal = document.getElementById("mergeOldName").value;
-      const newVal = (document.getElementById("mergeNewName").value || "").trim();
-      if (!oldVal || !newVal) {
-        showToast("Хуучин болон шинэ нэрийг сонгож оруулна уу.");
-        return;
-      }
-      let changed = 0;
-
-      if (mode === "customer") {
-        state.salesTx.forEach(s => {
-          if (s.customer === oldVal) { s.customer = newVal; changed++; }
-        });
-      } else if (mode === "product") {
-        state.salesTx.forEach(s => {
-          if (s.product === oldVal) { s.product = newVal; changed++; }
-        });
-      } else if (mode === "branch") {
-        state.salesTx.forEach(s => {
-          if (s.branch === oldVal) { s.branch = newVal; changed++; }
-        });
-        state.employees.forEach(e => {
-          if (e.branch === oldVal) { e.branch = newVal; changed++; }
-        });
-        if (state.branchTargets && state.branchTargets[oldVal] !== undefined) {
-          const prevT = Number(state.branchTargets[oldVal]) || 0;
-          state.branchTargets[newVal] = Math.max(Number(state.branchTargets[newVal]) || 0, prevT);
-          delete state.branchTargets[oldVal];
-        }
-      } else if (mode === "employee") {
-        const targetEmp = ensureEmployeeRecord(newVal);
-        state.salesTx.forEach(s => {
-          if (getEmployeeLabel(s.empId) === oldVal) {
-            s.empId = targetEmp.id;
-            s.empName = targetEmp.name;
-            changed++;
-          }
-        });
-        state.employees = state.employees.filter(e => e.name === oldVal ? false : true);
-        if (!state.employees.some(e => e.id === targetEmp.id)) {
-          state.employees.push(targetEmp);
-        }
-      }
-
-      document.getElementById("mergeNewName").value = "";
-      populateSelects();
-      populateMergeOptions();
-      saveState();
-      renderAll();
-      showToast(`"${oldVal}" нэр "${newVal}" болж шинэчлэгдлээ (${changed} бичлэг).`);
     }
 
     function populateSelects() {
@@ -2031,7 +1852,7 @@
       const fltBranch = document.getElementById("fltBranch");
       const prevFltBranch = fltBranch.value;
 
-      fltBranch.innerHTML = `<option value="Бүх салбар">Бүх салбар</option>` +
+      fltBranch.innerHTML = '<option value="Бүх салбар">Бүх салбар</option>' +
         branches.map(b => `<option value="${b}">${b}</option>`).join("");
       if (prevFltBranch && [...fltBranch.options].some(o => o.value === prevFltBranch)) {
         fltBranch.value = prevFltBranch;
@@ -2050,7 +1871,7 @@
 
       const fltEmp = document.getElementById("fltEmp");
       const prevFltEmp = fltEmp.value;
-      fltEmp.innerHTML = `<option value="Бүх ажилтан">Бүх ажилтан</option>` +
+      fltEmp.innerHTML = '<option value="Бүх ажилтан">Бүх ажилтан</option>' +
         empNames.map(name => `<option value="${name.replace(/"/g, "&quot;")}">${name}</option>`).join("");
       if (prevFltEmp && [...fltEmp.options].some(o => o.value === prevFltEmp)) {
         fltEmp.value = prevFltEmp;
@@ -2370,9 +2191,7 @@
     }
 
     function parseStatementText(raw) {
-      const lines = (raw || "").split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach((line, idx) => {
         const parts = line.split(/[|,;]/).map(p => p.trim());
@@ -2607,7 +2426,7 @@
         type: "Зарлага",
         account: "Банк",
         amount: feeTotal,
-        desc: `Банкны шилжүүлгийн шимтгэлийн зөрүү`,
+        desc: "Банкны шилжүүлгийн шимтгэлийн зөрүү",
         linkedBulkFeeKey: key,
         isDemo: false
       };
@@ -2938,8 +2757,8 @@
 
       const totPct = totTarget > 0 ? ((totActual / totTarget) * 100).toFixed(1) : "0.0";
       lines.push([
-        `"НИЙТ"`,
-        `""`,
+        '"НИЙТ"',
+        '""',
         totTarget,
         totActual,
         `"${totPct}%"`,
@@ -2951,8 +2770,7 @@
         totNet
       ].join(","));
 
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3284,7 +3102,7 @@
       if (!tbody) return;
 
       if (days.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="muted">Сонгосон хугацаанд өдөр тутмын гүйлгээ алга.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">Сонгосон хугацаанд өдөр тутмын гүйлгээ алга.</td></tr>';
         return;
       }
 
@@ -3348,7 +3166,7 @@
       });
 
       document.getElementById("receivableBody").innerHTML = recRows.length === 0
-        ? `<tr><td colspan="11" class="muted">Авлагын гүйлгээ алга.</td></tr>`
+        ? '<tr><td colspan="11" class="muted">Авлагын гүйлгээ алга.</td></tr>'
         : recRows.map(s => {
             const empName = getEmployeeLabel(s.empId);
             const paid = Number(s.paid) || 0;
@@ -3358,7 +3176,7 @@
             const logs = Array.isArray(s.paymentLogs) ? s.paymentLogs : [];
 
             const logHtml = logs.length === 0
-              ? `<span class="muted">Төлөлт ороогүй</span>`
+              ? '<span class="muted">Төлөлт ороогүй</span>'
               : logs.map((l, idx) => `
                   <div class="pay-log-line">
                     <span>${l.date} (${l.account || "Банк"}): <b>${fmtMoney(l.amount)}</b></span>
@@ -3371,7 +3189,7 @@
             return `
               <tr>
                 <td>${s.date}</td>
-                <td>${rem > 0 ? calcAgingBadge(s.date) : `<span class="badge b-ok">Төлөгдсөн</span>`}</td>
+                <td>${rem > 0 ? calcAgingBadge(s.date) : '<span class="badge b-ok">Төлөгдсөн</span>'}</td>
                 <td><b>${s.doc}</b></td>
                 <td>${s.branch || "-"}</td>
                 <td>${s.customer}</td>
@@ -3390,14 +3208,14 @@
                       </select>
                       <button class="btn-success btn-sm" onclick="payReceivable('${s.id}', '${inputId}', '${accId}')">Төлөх</button>
                     </div>
-                  ` : `<span class="badge b-ok">Хаагдсан</span>`}
+                  ` : '<span class="badge b-ok">Хаагдсан</span>'}
                 </td>
               </tr>
             `;
           }).join("");
 
       document.getElementById("salesBody").innerHTML = filtered.length === 0
-        ? `<tr><td colspan="10" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>`
+        ? '<tr><td colspan="10" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
         : filtered.map(s => {
             const empName = getEmployeeLabel(s.empId);
             return `
@@ -3410,7 +3228,7 @@
                 <td>${empName}</td>
                 <td>${s.payType}</td>
                 <td class="right"><b>${fmtMoney(s.amount)}</b></td>
-                <td>${s.reconciled ? `<span class="badge b-ok">Тулгагдсан</span>` : `<span class="badge b-bad">Тулгаагүй</span>`}</td>
+                <td>${s.reconciled ? '<span class="badge b-ok">Тулгагдсан</span>' : '<span class="badge b-bad">Тулгаагүй</span>'}</td>
                 <td class="no-print">
                   <div class="row-actions">
                     <button class="btn-light btn-sm" onclick="openEditSaleModal('${s.id}')">Засах</button>
@@ -3505,7 +3323,7 @@
 
       const list = getReconcileFilteredSales();
       document.getElementById("recSalesBody").innerHTML = list.length === 0
-        ? `<tr><td colspan="8" class="muted">Харагдах бичлэг алга.</td></tr>`
+        ? '<tr><td colspan="8" class="muted">Харагдах бичлэг алга.</td></tr>'
         : list.map(s => {
             const expAmt = getReconcilableExpectedAmount(s);
             return `
@@ -3515,7 +3333,7 @@
                 <td>${s.customer}</td>
                 <td>${s.payType}${s.payType === "Зээл" ? ` <span class="muted">(Төлсөн: ${fmtMoney(s.paid)})</span>` : ""}</td>
                 <td class="right"><b>${fmtMoney(expAmt)}</b></td>
-                <td>${s.reconciled ? `<span class="badge b-ok">Тулгагдсан</span>` : `<span class="badge b-bad">Тулгаагүй</span>`}</td>
+                <td>${s.reconciled ? '<span class="badge b-ok">Тулгагдсан</span>' : '<span class="badge b-bad">Тулгаагүй</span>'}</td>
                 <td>
                   <select onchange="changeReconReason('${s.id}', this.value)" style="min-width:190px;">
                     <option value="Зөрүүгүй / Тулгагдсан" ${s.reconReason === "Зөрүүгүй / Тулгагдсан" ? "selected" : ""}>Зөрүүгүй / Тулгагдсан</option>
@@ -3545,23 +3363,23 @@
         .join("");
 
       document.getElementById("recStmtBody").innerHTML = visibleStmt.length === 0
-        ? `<tr><td colspan="7" class="muted">Хуулгын мөр оруулаагүй эсвэл шүүлтүүрт таарахгүй байна.</td></tr>`
+        ? '<tr><td colspan="7" class="muted">Хуулгын мөр оруулаагүй эсвэл шүүлтүүрт таарахгүй байна.</td></tr>'
         : visibleStmt.map(st => {
             const stBadge = st.status === "MATCHED"
-              ? `<span class="badge b-ok">Таарсан</span>`
+              ? '<span class="badge b-ok">Таарсан</span>'
               : st.status === "FEE_MATCHED"
-              ? `<span class="badge b-warn">Шимтгэлтэй таарсан</span>`
-              : `<span class="badge b-bad">Таараагүй</span>`;
+              ? '<span class="badge b-warn">Шимтгэлтэй таарсан</span>'
+              : '<span class="badge b-bad">Таараагүй</span>';
 
             const displayFee = (Number(st.fee) || 0) > 0 ? Number(st.fee) : (Number(st.computedDiffFee) || 0);
             const feeBtnHtml = displayFee > 0
               ? (st.feeRecorded
-                  ? `<span class="badge b-info">Шимтгэл бүртгэгдсэн</span>`
+                  ? '<span class="badge b-info">Шимтгэл бүртгэгдсэн</span>'
                   : `<button class="btn-warn btn-sm" onclick="recordSingleLineFee('${st.id}')">Шимтгэл зарлага</button>`)
               : "";
 
             const selId = "man_match_" + st.id;
-            const optsWithSel = `<option value="">-- Баримт сонгох --</option>` + saleOptionsHtml.replace(
+            const optsWithSel = '<option value="">-- Баримт сонгох --</option>' + saleOptionsHtml.replace(
               `value="${st.matchedSaleId}"`,
               `value="${st.matchedSaleId}" selected`
             );
@@ -3571,7 +3389,7 @@
                 <td>${st.date}</td>
                 <td>${st.desc}</td>
                 <td class="right"><b>${fmtMoney(st.amount)}</b></td>
-                <td class="right">${fmtMoney(displayFee)}${(Number(st.fee) || 0) === 0 && displayFee > 0 ? `<br><span class="muted">(зөрүү)</span>` : ""}</td>
+                <td class="right">${fmtMoney(displayFee)}${(Number(st.fee) || 0) === 0 && displayFee > 0 ? '<br><span class="muted">(зөрүү)</span>' : ""}</td>
                 <td>
                   <div class="row-actions no-print">
                     <select id="${selId}" style="min-width:190px; padding:5px 7px; font-size:12px;">
@@ -3587,7 +3405,7 @@
                 <td class="no-print">
                   <div class="row-actions">
                     ${st.imported
-                      ? `<span class="badge b-info">Бүртгэгдсэн</span>`
+                      ? '<span class="badge b-info">Бүртгэгдсэн</span>'
                       : `<button class="btn-primary btn-sm" onclick="importStmtToCash('${st.id}')">+ Орлого болгох</button>`}
                     ${feeBtnHtml}
                   </div>
@@ -3606,7 +3424,7 @@
 
       const branches = getAllBranches();
       document.getElementById("branchPerfBody").innerHTML = branches.length === 0
-        ? `<tr><td colspan="5" class="muted">Салбарын мэдээлэл хараахан бүртгэгдээгүй байна. Борлуулалт эсвэл баг дээр салбарын нэр бичнэ үү.</td></tr>`
+        ? '<tr><td colspan="5" class="muted">Салбарын мэдээлэл хараахан бүртгэгдээгүй байна. Борлуулалт эсвэл баг дээр салбарын нэр бичнэ үү.</td></tr>'
         : branches.map(br => {
             const target = Number(state.branchTargets[br]) || 0;
             const actual = state.salesTx
@@ -3638,16 +3456,16 @@
       const stats = computeEmployeeBonuses();
 
       document.getElementById("empReportBody").innerHTML = stats.length === 0
-        ? `<tr><td colspan="9" class="muted">Хариуцсан хүний мэдээлэл хараахан алга. Борлуулалт бүртгэхдээ нэр бичихэд энд автоматаар гарна.</td></tr>`
+        ? '<tr><td colspan="9" class="muted">Хариуцсан хүний мэдээлэл хараахан алга. Борлуулалт бүртгэхдээ нэр бичихэд энд автоматаар гарна.</td></tr>'
         : stats.map(st => {
             const empKey = st.emp.name.toLowerCase();
             const widthPct = Math.min(100, Math.max(0, st.salesPct));
             const syncedVal = state.bonusSyncedMap[`${m}_${empKey}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
-            let syncBadge = `<span class="badge b-warn">Татаагүй</span>`;
+            let syncBadge = '<span class="badge b-warn">Татаагүй</span>';
             if (syncedVal !== undefined) {
               syncBadge = syncedVal === st.finalBonus
-                ? `<span class="badge b-ok">✓ Татагдсан</span>`
-                : `<span class="badge b-warn">↻ Шинэчлэх</span>`;
+                ? '<span class="badge b-ok">✓ Татагдсан</span>'
+                : '<span class="badge b-warn">↻ Шинэчлэх</span>';
             }
 
             return `
@@ -3679,7 +3497,7 @@
           }).join("");
 
       document.getElementById("tierRulesBody").innerHTML = state.tiers.length === 0
-        ? `<tr><td colspan="5" class="muted">Дүрэм бүртгэгдээгүй байна.</td></tr>`
+        ? '<tr><td colspan="5" class="muted">Дүрэм бүртгэгдээгүй байна.</td></tr>'
         : state.tiers.map(t => `
             <tr>
               <td>${t.metric === "sales" ? "Борлуулалт" : "Шинэ хэрэглэгч"}</td>
@@ -3728,8 +3546,7 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3774,8 +3591,7 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3852,7 +3668,7 @@
       }
 
       if (cRows.length === 0) {
-        document.getElementById("customerReportBody").innerHTML = `<tr><td colspan="8" class="muted">Харилцагчийн гүйлгээ алга.</td></tr>`;
+        document.getElementById("customerReportBody").innerHTML = '<tr><td colspan="8" class="muted">Харилцагчийн гүйлгээ алга.</td></tr>';
       } else {
         const sumCnt = cRows.reduce((a, c) => a + c.count, 0);
         const sumSales = cRows.reduce((a, c) => a + c.amount, 0);
@@ -3862,10 +3678,10 @@
           const recShare = totalRecAmt > 0 ? (c.rem / totalRecAmt) * 100 : 0;
           const isHigh = threshold > 0 && c.rem >= threshold;
           const statusBadge = c.rem === 0
-            ? `<span class="badge b-ok">Тооцоо нийлсэн</span>`
+            ? '<span class="badge b-ok">Тооцоо нийлсэн</span>'
             : isHigh
-            ? `<span class="badge b-bad">Өндөр авлага</span>`
-            : `<span class="badge b-warn">Авлагатай</span>`;
+            ? '<span class="badge b-bad">Өндөр авлага</span>'
+            : '<span class="badge b-warn">Авлагатай</span>';
 
           return `
             <tr>
@@ -3928,7 +3744,7 @@
 
       const rows = getCurrentMonthPayrollRows();
       document.getElementById("payrollBody").innerHTML = rows.length === 0
-        ? `<tr><td colspan="8" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>`
+        ? '<tr><td colspan="8" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>'
         : rows.map(r => `
             <tr>
               <td><b>${r.name}</b></td>
@@ -3944,7 +3760,7 @@
 
       const histEntries = Object.entries(state.payrollLockedMonths || {}).sort((a, b) => b[0].localeCompare(a[0]));
       document.getElementById("payrollHistoryBody").innerHTML = histEntries.length === 0
-        ? `<tr><td colspan="7" class="muted">Түгжигдсэн сарын цалингийн түүх хараахан алга.</td></tr>`
+        ? '<tr><td colspan="7" class="muted">Түгжигдсэн сарын цалингийн түүх хараахан алга.</td></tr>'
         : histEntries.map(([monthKey, obj]) => {
             const mRows = Object.values(obj.rows || {});
             const sumGross = mRows.reduce((a, x) => a + (Number(x.gross) || 0), 0);
@@ -4011,7 +3827,7 @@
 
       const people = getAllTrackedPeople();
       document.getElementById("empManageBody").innerHTML = people.length === 0
-        ? `<tr><td colspan="5" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>`
+        ? '<tr><td colspan="5" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
         : people.map(emp => `
             <tr>
               <td><b>${emp.name}</b></td>
@@ -4056,8 +3872,7 @@
           c.amount
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4092,11 +3907,11 @@
         `Шүүсэн: ${fmtMoney(fInc - fExp)} (${filteredCash.length} гүйлгээ)`;
 
       document.getElementById("cashBody").innerHTML = filteredCash.length === 0
-        ? `<tr><td colspan="6" class="muted">Шүүлтүүрт тохирох касс/банкны гүйлгээ алга.</td></tr>`
+        ? '<tr><td colspan="6" class="muted">Шүүлтүүрт тохирох касс/банкны гүйлгээ алга.</td></tr>'
         : filteredCash.map(c => `
             <tr>
               <td>${c.date}</td>
-              <td>${c.type === "Орлого" ? `<span class="badge b-ok">Орлого</span>` : `<span class="badge b-bad">Зарлага</span>`}</td>
+              <td>${c.type === "Орлого" ? '<span class="badge b-ok">Орлого</span>' : '<span class="badge b-bad">Зарлага</span>'}</td>
               <td>${c.account}</td>
               <td>${c.desc}</td>
               <td class="right"><b>${fmtMoney(c.amount)}</b></td>
@@ -4133,8 +3948,7 @@
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
