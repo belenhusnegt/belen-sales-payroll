@@ -1801,13 +1801,14 @@
       try {
         const { data, error } = await sbClient
           .from("user_profiles")
-          .select("org_id, role, assigned_branch")
+          .select("org_id, role, assigned_branch, max_branch_logins")
           .eq("id", user.id)
           .maybeSingle();
 
         if (!error && data) {
           currentUserRole = (data.role || "admin").trim();
           currentAssignedBranch = (data.assigned_branch || "").trim();
+          currentMaxBranchLogins = Number(data.max_branch_logins) || 0;
           if (data.org_id && String(data.org_id).trim() !== "org_default_v1") {
             return String(data.org_id).trim();
           }
