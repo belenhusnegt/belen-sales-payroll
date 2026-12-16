@@ -352,23 +352,43 @@
 <body>
 
   <div class="auth-screen" id="authScreen">
-    <form class="auth-card" onsubmit="handleAuthLogin(event)">
+    <div class="auth-card">
       <div class="auth-brand">
         <span class="auth-brand-dot"></span>
         <h1>Бэлэн Хүснэгт — Системд нэвтрэх</h1>
       </div>
-      <p class="auth-sub">Байгууллагын борлуулалт, тулгалт, урамшуулал болон цалингийн системд нэвтрэхийн тулд бүртгэлтэй имэйл, нууц үгээ оруулна уу.</p>
+      <div style="display:flex; gap:6px; margin-bottom:14px;">
+        <button type="button" id="btnModeAdmin" class="btn-primary btn-sm" style="flex:1;" onclick="switchAuthMode('admin')">Админ (Имэйл)</button>
+        <button type="button" id="btnModeBranch" class="btn-light btn-sm" style="flex:1;" onclick="switchAuthMode('branch')">Салбар (PIN код)</button>
+      </div>
       <div class="auth-error" id="authErrorBox"></div>
-      <div style="margin-bottom:12px;">
-        <label for="loginEmail">Имэйл хаяг</label>
-        <input type="email" id="loginEmail" placeholder="name@company.mn" required autocomplete="username" />
-      </div>
-      <div style="margin-bottom:16px;">
-        <label for="loginPassword">Нууц үг</label>
-        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
-      </div>
-      <button type="submit" class="btn-primary" id="loginSubmitBtn" style="width:100%;">Нэвтрэх</button>
-    </form>
+
+      <form id="adminLoginForm" onsubmit="handleAuthLogin(event)">
+        <p class="auth-sub">Байгууллагын борлуулалт, тулгалт, урамшуулал болон цалингийн системд нэвтрэхийн тулд бүртгэлтэй имэйл, нууц үгээ оруулна уу.</p>
+        <div style="margin-bottom:12px;">
+          <label for="loginEmail">Имэйл хаяг</label>
+          <input type="email" id="loginEmail" placeholder="name@company.mn" required autocomplete="username" />
+        </div>
+        <div style="margin-bottom:16px;">
+          <label for="loginPassword">Нууц үг</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn-primary" id="loginSubmitBtn" style="width:100%;">Админаар нэвтрэх</button>
+      </form>
+
+      <form id="branchLoginForm" onsubmit="handleBranchPinLogin(event)" style="display:none;">
+        <p class="auth-sub">Салбарын борлуулалт бүртгэх шуурхай нэвтрэлт. Админаас өгсөн байгууллагын код болон салбарын PIN кодыг оруулна уу.</p>
+        <div style="margin-bottom:12px;">
+          <label for="branchOrgCodeInput">Байгууллагын код</label>
+          <input type="text" id="branchOrgCodeInput" placeholder="Жнь: org_a1b2c3d4e5" required />
+        </div>
+        <div style="margin-bottom:16px;">
+          <label for="branchPinInput">Салбарын PIN код</label>
+          <input type="password" id="branchPinInput" placeholder="••••" maxlength="12" required inputmode="numeric" />
+        </div>
+        <button type="submit" class="btn-success" id="branchLoginSubmitBtn" style="width:100%;">Салбараар нэвтрэх</button>
+      </form>
+    </div>
   </div>
 
   <div class="topbar">
