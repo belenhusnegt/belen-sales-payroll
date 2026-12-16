@@ -3785,8 +3785,8 @@
       const scopedFiltered = (!isOrgAdmin() && currentAssignedBranch)
         ? filtered.filter(s => (s.branch || "").trim() === currentAssignedBranch)
         : filtered;
-      const totalSales = filtered.reduce((a, s) => a + (Number(s.amount) || 0), 0);
-      const totalNewCust = filtered.reduce((a, s) => a + (Number(s.newCust) || 0), 0);
+      const totalSales = scopedFiltered.reduce((a, s) => a + (Number(s.amount) || 0), 0);
+      const totalNewCust = scopedFiltered.reduce((a, s) => a + (Number(s.newCust) || 0), 0);
 
       const empStats = computeEmployeeBonuses();
       const totalBonus = empStats.reduce((a, e) => a + e.finalBonus, 0);
