@@ -5642,6 +5642,113 @@
   setTimeout(hideOldChips, 400);
   setTimeout(hideOldChips, 1200);
 })();
+  (function optimizeMobileFormCompactAndSubmit() {
+  if (window.innerWidth > 768) return;
+
+  const amountInput = document.getElementById("saleAmount");
+  if (!amountInput) return;
+
+  const formCard =
+    amountInput.closest("form, .card, .panel, .box") ||
+    amountInput.parentElement?.closest("div");
+  if (!formCard) return;
+
+  const findContainerByText = (keywords) => {
+    const candidates = Array.from(formCard.querySelectorAll("div, label, section"));
+    for (const el of candidates) {
+      if (el === formCard || el.contains(amountInput)) continue;
+      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!text || text.length > 260) continue;
+      const matched = keywords.some(k => text.includes(k));
+      if (matched && el.querySelector("input, select, textarea")) {
+        return el;
+      }
+    }
+    return null;
+  };
+
+  // 3a. НӨАТ болон Касс руу татах сонголтыг нэг мөрөнд зэрэгцүүлэх
+  const vatBox = findContainerByText(["НӨАТ-тэй дүн", "НӨАТ", "10%"]);
+  const cashPullBox = findContainerByText(["Касс руу", "автоматаар татах", "Бэлэн/Банк"]);
+
+  if (vatBox && cashPullBox && vatBox !== cashPullBox && !document.getElementById("bhVatCashRow")) {
+    const row = document.createElement("div");
+    row.id = "bhVatCashRow";
+    row.style.cssText =
+      "display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;align-items:center;width:100%;";
+
+    [vatBox, cashPullBox].forEach(box => {
+      box.style.margin = "0";
+      box.style.padding = "6px 8px";
+      box.style.borderRadius = "8px";
+      box.style.background = "#f8fafc";
+      box.style.border = "1px solid #e2e8f0";
+      box.style.fontSize = "12px";
+      row.appendChild(box);
+    });
+
+    const payRow = document.getElementById("bhPayRowButtons");
+    if (payRow) {
+      payRow.insertAdjacentElement("afterend", row);
+    } else {
+      amountInput.parentElement.insertAdjacentElement("afterend", row);
+    }
+  }
+
+  // 3b. Ховор өөрчлөгддөг талбаруудыг хураах хэсэгт оруулах
+  const extraBoxes = [
+    findContainerByText(["Шинэ хэрэглэгч"]),
+    findContainerByText(["Тэмдэглэл", "Нэмэлт", "Тайлбар", "Баримтын дугаар"])
+  ].filter((el, idx, arr) => el && el !== vatBox && el !== cashPullBox && arr.indexOf(el) === idx);
+
+  if (extraBoxes.length > 0 && !document.getElementById("bhMobileExtraToggle")) {
+    const extraWrap = document.createElement("div");
+    extraWrap.id = "bhMobileExtraWrap";
+    extraWrap.style.cssText = "display:none;margin-top:6px;";
+
+    extraBoxes.forEach(box => {
+      extraWrap.appendChild(box);
+    });
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.id = "bhMobileExtraToggle";
+    toggleBtn.type = "button";
+    toggleBtn.textContent = "Нэмэлт талбар (Шинэ хэрэглэгч / Тайлбар) ▾";
+    toggleBtn.style.cssText =
+      "width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px dashed #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:600;cursor:pointer;text-align:left;";
+
+    let opened = false;
+    toggleBtn.addEventListener("click", () => {
+      opened = !opened;
+      extraWrap.style.display = opened ? "block" : "none";
+      toggleBtn.textContent = opened
+        ? "Нэмэлт талбарыг хураах ▴"
+        : "Нэмэлт талбар (Шинэ хэрэглэгч / Тайлбар) ▾";
+    });
+
+    const anchor = document.getElementById("bhVatCashRow") || amountInput.parentElement;
+    anchor.insertAdjacentElement("afterend", toggleBtn);
+    toggleBtn.insertAdjacentElement("afterend", extraWrap);
+  }
+
+  // 4. Хадгалах товчийг (+ Борлуулалт нэмэх) тод, хялбар хүрэх газар байрлуулах
+  const submitBtn = Array.from(formCard.querySelectorAll("button, input[type='submit']")).find(btn => {
+    const t = (btn.textContent || btn.value || "").trim();
+    return t.includes("Борлуулалт нэмэх") || t.includes("Хадгалах") || t.includes("Бүртгэх");
+  });
+
+  if (submitBtn) {
+    submitBtn.style.cssText =
+      "width:100%;padding:12px 14px;margin-top:8px;border-radius:10px;background:#0284c7;color:#ffffff;font-size:15px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(2,132,199,0.25);";
+
+    const placeAboveExtra =
+      document.getElementById("bhMobileExtraToggle") ||
+      document.getElementById("bhVatCashRow");
+    if (placeAboveExtra && submitBtn.parentElement) {
+      placeAboveExtra.insertAdjacentElement("afterend", submitBtn);
+    }
+  }
+})();
 </script>
 </body>
 </html>
