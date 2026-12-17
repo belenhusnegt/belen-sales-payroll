@@ -5749,6 +5749,87 @@
     }
   }
 })();
+  (function compactMobileHeader() {
+  if (window.innerWidth > 768) return;
+
+  const brandEl = Array.from(document.querySelectorAll("h1, h2, h3, div, span, strong, b")).find(el => {
+    const t = (el.textContent || "").trim();
+    return t === "Бэлэн Хүснэгт" && el.children.length === 0;
+  });
+  if (!brandEl) return;
+
+  // Дээд хар цэс/хэсгийн контейнерыг олох
+  let headerBox = brandEl.closest("header, nav, .topbar, .header");
+  if (!headerBox) {
+    let cur = brandEl.parentElement;
+    for (let i = 0; i < 6 && cur; i++) {
+      const txt = cur.textContent || "";
+      if (txt.includes("Байгууллага:") && (txt.includes("Гарах") || txt.includes("JSON нөөцлөх"))) {
+        headerBox = cur;
+        break;
+      }
+      cur = cur.parentElement;
+    }
+  }
+  if (!headerBox || document.getElementById("bhMobileHeaderCompact")) return;
+  headerBox.id = "bhMobileHeaderCompact";
+
+  // Дээд мөр: Брэнд + Холболтын төлөв + Цэс/Нөөц товч
+  const topBar = document.createElement("div");
+  topBar.style.cssText =
+    "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;";
+
+  const leftGroup = document.createElement("div");
+  leftGroup.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;flex:1;";
+
+  const titleClone = document.createElement("span");
+  titleClone.textContent = "Бэлэн Хүснэгт";
+  titleClone.style.cssText = "font-size:15px;font-weight:700;color:#ffffff;white-space:nowrap;";
+
+  const statusBadge = Array.from(headerBox.querySelectorAll("span, div, button, a")).find(el => {
+    const t = (el.textContent || "").trim();
+    return t.includes("Supabase холбогдсон") || t.includes("Холбогдсон");
+  });
+
+  const statusText = document.createElement("span");
+  statusText.textContent = statusBadge ? "● Холбогдсон" : "● Идэвхтэй";
+  statusText.style.cssText =
+    "font-size:11px;font-weight:600;color:#86efac;background:rgba(22,163,74,0.18);padding:3px 7px;border-radius:999px;white-space:nowrap;";
+
+  leftGroup.appendChild(titleClone);
+  leftGroup.appendChild(statusText);
+
+  const menuBtn = document.createElement("button");
+  menuBtn.type = "button";
+  menuBtn.textContent = "Цэс / Нөөц ▾";
+  menuBtn.style.cssText =
+    "padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;";
+
+  topBar.appendChild(leftGroup);
+  topBar.appendChild(menuBtn);
+
+  // Бусад бүх мэдээлэл, товчийг хураах сав руу зөөх
+  const drawer = document.createElement("div");
+  drawer.style.cssText =
+    "display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.14);";
+
+  const childrenToMove = Array.from(headerBox.children).filter(
+    ch => ch !== topBar && ch !== drawer
+  );
+  childrenToMove.forEach(ch => drawer.appendChild(ch));
+
+  let isOpen = false;
+  menuBtn.addEventListener("click", () => {
+    isOpen = !isOpen;
+    drawer.style.display = isOpen ? "block" : "none";
+    menuBtn.textContent = isOpen ? "Хаах ▴" : "Цэс / Нөөц ▾";
+  });
+
+  headerBox.style.padding = "10px 12px";
+  headerBox.style.marginBottom = "8px";
+  headerBox.appendChild(topBar);
+  headerBox.appendChild(drawer);
+})();
 </script>
 </body>
 </html>
