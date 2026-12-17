@@ -3562,7 +3562,7 @@
         totNet
       ].join(","));
 
-      const blob = new Blob(["﻿" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4246,7 +4246,7 @@
               <tr>
                 <td><b>${br}</b></td>
                 <td class="right">
-                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\'")}', this.value)" style="width:140px; text-align:right;" />
+                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
                 </td>
                 <td class="right"><b>${fmtMoney(actual)}</b></td>
                 <td>
@@ -4298,7 +4298,7 @@
                 </td>
                 <td>${syncBadge}</td>
                 <td class="no-print">
-                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\'")}', ${st.finalBonus})">Цалинд татах</button>
+                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\\'")}', ${st.finalBonus})">Цалинд татах</button>
                 </td>
               </tr>
             `;
@@ -4354,7 +4354,7 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4399,7 +4399,7 @@
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4641,10 +4641,10 @@
               <td><b>${emp.name}</b></td>
               <td>${emp.branch || "—"}</td>
               <td class="right">
-                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\'")}', this.value)" style="width:140px; text-align:right;" />
+                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
               </td>
               <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\'")}')">Устгах</button></td>
+              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -4680,7 +4680,7 @@
           c.amount
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4757,7 +4757,7 @@
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
-      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
