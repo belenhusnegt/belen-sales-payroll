@@ -5994,6 +5994,57 @@
   }
   setTimeout(applyFocusLayout, 1000);
 })();
+  (function hideExactFourMobileItems() {
+  const isMobile = () => window.innerWidth <= 768;
+
+  const hideEl = (el) => {
+    if (!el) return;
+    el.style.setProperty("display", "none", "important");
+  };
+
+  const applyExactHide = () => {
+    if (!isMobile()) return;
+
+    // 1. "Хяналтын самбар & Борлуулалт" таб товч
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      const txt = (btn.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt.includes("Хяналтын самбар") && txt.includes("Борлуулалт")) {
+        hideEl(btn);
+      }
+    });
+
+    // 2. Сануулга
+    document.querySelectorAll("#dataHealthBanner, #bhCompactAuditAlert, .health-banner").forEach(hideEl);
+
+    // 3. "Өдөр тутмын борлуулалт & Касс/Банкны хураангуй" карт
+    Array.from(document.querySelectorAll("#tab-dashboard .card, .card")).forEach(card => {
+      const h2 = card.querySelector("h2");
+      const btn = card.querySelector("button");
+      const headText = ((h2 && h2.textContent) || (btn && btn.textContent) || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (
+        headText.includes("Өдөр тутмын борлуулалт") &&
+        headText.includes("Касс/Банкны хураангуй")
+      ) {
+        hideEl(card);
+      }
+    });
+
+    // 4. Шүүлтүүрийн хэсэг (Тайлант сар бүхий шүүлтүүрийн карт ба утасны товч)
+    const fltMonth = document.getElementById("fltMonth");
+    if (fltMonth) {
+      const fltCard = fltMonth.closest(".card");
+      hideEl(fltCard);
+    }
+    document.querySelectorAll(".mobile-filter-toggle, .mobile-filter-content").forEach(hideEl);
+  };
+
+  applyExactHide();
+  setTimeout(applyExactHide, 250);
+  setTimeout(applyExactHide, 800);
+  window.addEventListener("resize", applyExactHide);
+})();
 </script>
 </body>
 </html>
