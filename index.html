@@ -5923,10 +5923,7 @@
 
     const dashboardTab = document.getElementById("tab-dashboard");
     if (!dashboardTab) return;
-
-    // 2. KPI картуудыг анхнаасаа хураах
-    const kpiGrid = dashboardTab.querySelector(".grid-4");
-    if (kpiGrid && !document.getElementById("bhMobileKpiToggle")) {
+    
       kpiGrid.style.display = "none";
 
       const kpiBtn = document.createElement("button");
