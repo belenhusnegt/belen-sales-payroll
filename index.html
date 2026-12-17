@@ -2803,13 +2803,11 @@ let showDeletedSales = false;
 
       return state.salesTx.filter(tx => {
         if (m && tx.date && !tx.date.startsWith(m)) return false;
-        return state.salesTx.filter(tx => {
         if (showDeletedSales) {
           if (!isTxDeleted(tx)) return false;
         } else {
           if (isTxDeleted(tx)) return false;
         }
-        if (m && tx.date && !tx.date.startsWith(m)) return false;
         if (isBranchRestrictedUser()) {
           if ((tx.branch || "").trim() !== currentAssignedBranch) return false;
         } else if (br && br !== "Бүх салбар" && tx.branch !== br) {
