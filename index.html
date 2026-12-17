@@ -5444,6 +5444,56 @@
       setTimeout(applyAllMobileQuickEntry, 1800);
     });
   })();
+  (function reorderMobileSections() {
+  if (window.innerWidth > 768) return;
+
+  const applyOrder = () => {
+    const container = document.querySelector(".container");
+    const dashboardTab = document.getElementById("tab-dashboard");
+    if (!container || !dashboardTab) return;
+
+    // 1. Шүүлтүүрийн картыг олох ("Тайлант сар" агуулсан .card)
+    const monthInput = document.getElementById("fltMonth");
+    const filterCard = monthInput ? monthInput.closest(".card") : null;
+
+    // 2. Шинэ борлуулалт бүртгэх картыг олох
+    const saleHeading = Array.from(dashboardTab.querySelectorAll("h2"))
+      .find(h => h.textContent && h.textContent.includes("Шинэ борлуулалт бүртгэх"));
+    const saleCard = saleHeading ? saleHeading.closest(".card") : null;
+
+    // 3. Камер POS хайрцгийг олох (эсвэл initPosCameraOcr-оор үүссэн box)
+    const amountInput = document.getElementById("saleAmount");
+    if (amountInput && typeof initPosCameraOcr === "function") {
+      initPosCameraOcr(amountInput);
+    }
+    const posBox = document.getElementById("bhPosCameraBox");
+
+    // Хамгийн эхэнд: Камер POS унших хэсэг
+    if (posBox) {
+      dashboardTab.insertBefore(posBox, dashboardTab.firstElementChild);
+    }
+
+    // Дараа нь: Шинэ борлуулалт бүртгэх карт
+    if (saleCard) {
+      if (posBox && posBox.parentElement === dashboardTab) {
+        posBox.insertAdjacentElement("afterend", saleCard);
+      } else {
+        dashboardTab.insertBefore(saleCard, dashboardTab.firstElementChild);
+      }
+    }
+
+    // Хамгийн сүүлд: Шүүлтүүрийн карт (container эсвэл dashboardTab-ийн төгсгөлд)
+    if (filterCard) {
+      container.appendChild(filterCard);
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(applyOrder, 120));
+  } else {
+    setTimeout(applyOrder, 120);
+  }
+})();
 </script>
 </body>
 </html>
