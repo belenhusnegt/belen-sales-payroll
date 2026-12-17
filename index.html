@@ -2105,23 +2105,33 @@
       showToast("Системээс гарлаа.");
     }
 
-    async function activateAuthenticatedSession(user) {
+   async function activateAuthenticatedSession(user) {
       const assignedOrg = await resolveUserOrgId(user);
       if (assignedOrg) {
         STATE_ROW_ID = assignedOrg;
         localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
         document.getElementById("orgCodeInput").value = STATE_ROW_ID;
       }
+
+      if (!currentBranchPinSession) {
+        currentUserRole = "admin";
+        currentAssignedBranch = "";
+      }
+
       state = createInitialState();
       loadLocal();
       populateSelects();
       renderAll();
       await connectAndSyncOrgData();
+
       if (!currentBranchPinSession) {
         currentUserRole = "admin";
         currentAssignedBranch = "";
       }
+
       applyRoleUIRestrictions();
+      populateSelects();
+      renderAll();
     }
 
     function fmtMoney(n) {
