@@ -5310,11 +5310,16 @@
       box.appendChild(statusEl);
       box.appendChild(previewImg);
 
-      const chipsEl = amountInput.nextElementSibling;
-      if (chipsEl && chipsEl.style && chipsEl.style.flexWrap === "wrap") {
-        chipsEl.insertAdjacentElement("afterend", box);
+      box.id = "bhPosCameraBox";
+
+      const saleHeading = Array.from(document.querySelectorAll("h2"))
+        .find(h => h.textContent && h.textContent.includes("Борлуулалт бүртгэх"));
+      const saleCard = saleHeading ? saleHeading.closest(".card") : amountInput.closest(".card");
+
+      if (saleCard && saleCard.parentElement) {
+        saleCard.insertAdjacentElement("beforebegin", box);
       } else {
-        amountInput.insertAdjacentElement("afterend", box);
+        amountInput.insertAdjacentElement("beforebegin", box);
       }
     }
 
