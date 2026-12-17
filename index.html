@@ -4835,5 +4835,35 @@
     });
   }
 </script>
+  <script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.innerWidth > 768) return;
+    const filterLabel = Array.from(document.querySelectorAll("label, div, span, h2, h3"))
+      .find(el => el.textContent && el.textContent.trim() === "Тайлант сар");
+    const filterBox = filterLabel ? filterLabel.closest(".card, section, form, div") : null;
+    if (!filterBox || filterBox.dataset.mobileToggleReady) return;
+    filterBox.dataset.mobileToggleReady = "1";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mobile-filter-toggle";
+    btn.innerHTML = '<span>Шүүлтүүр (Сар, Салбар, Хайлт)</span><span>Нээх / Хаах</span>';
+
+    const contentWrap = document.createElement("div");
+    contentWrap.className = "mobile-filter-content";
+    contentWrap.style.display = "none";
+
+    Array.from(filterBox.children).forEach(child => {
+      if (child !== btn) contentWrap.appendChild(child);
+    });
+    filterBox.appendChild(btn);
+    filterBox.appendChild(contentWrap);
+
+    btn.addEventListener("click", function () {
+      const isHidden = contentWrap.style.display === "none";
+      contentWrap.style.display = isHidden ? "block" : "none";
+    });
+  });
+</script>
 </body>
 </html>
