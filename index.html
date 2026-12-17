@@ -2767,7 +2767,34 @@
       refreshNextDocPlaceholder();
       populateMergeOptions();
     }
+}
 
+    function isTxDeleted(tx) {
+      return Boolean(tx && (tx.isDeleted === true || tx.status === "deleted"));
+    }
+
+    function getActorLabel() {
+      if (typeof currentSessionUser !== "undefined" && currentSessionUser && currentSessionUser.email) {
+        return currentSessionUser.email;
+      }
+      if (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession && currentBranchPinSession.branchName) {
+        return `Салбар: ${currentBranchPinSession.branchName}`;
+      }
+      return "Системийн хэрэглэгч";
+    }
+let showDeletedSales = false;
+    let showDeletedCash = false;
+
+    function toggleDeletedSalesView() {
+      showDeletedSales = !showDeletedSales;
+      const btn = document.getElementById("btnToggleDeletedSales");
+      if (btn) {
+        btn.textContent = showDeletedSales ? "Идэвхтэй гүйлгээ харах" : "Устгагдсан гүйлгээ харах";
+        btn.className = showDeletedSales ? "btn-warn btn-sm no-print" : "btn-light btn-sm no-print";
+      }
+      renderAll();
+    }
+   
     function getFilteredSales(forceOnlyReconciled = false) {
       const m = document.getElementById("fltMonth").value;
       const br = document.getElementById("fltBranch").value;
@@ -2776,6 +2803,13 @@
       const q = ((document.getElementById("fltSaleSearch") && document.getElementById("fltSaleSearch").value) || "").trim().toLowerCase();
 
       return state.salesTx.filter(tx => {
+        if (m && tx.date && !tx.date.startsWith(m)) return false;
+        return state.salesTx.filter(tx => {
+        if (showDeletedSales) {
+          if (!isTxDeleted(tx)) return false;
+        } else {
+          if (isTxDeleted(tx)) return false;
+        }
         if (m && tx.date && !tx.date.startsWith(m)) return false;
         if (isBranchRestrictedUser()) {
           if ((tx.branch || "").trim() !== currentAssignedBranch) return false;
