@@ -5499,6 +5499,65 @@
     setTimeout(applyOrder, 120);
   }
 })();
+  (function setupSingleRowPayButtons() {
+  if (window.innerWidth > 768) return;
+
+  const paySelect = document.getElementById("salePayType");
+  if (!paySelect) return;
+
+  const wrapId = "bhPayRowButtons";
+  if (document.getElementById(wrapId)) return;
+
+  const items = [
+    { label: "Дансаар", match: "Банк" },
+    { label: "Бэлнээр", match: "Бэлэн" },
+    { label: "Зээлээр", match: "Зээл" }
+  ];
+
+  const row = document.createElement("div");
+  row.id = wrapId;
+  row.style.cssText =
+    "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;width:100%;";
+
+  const buttons = items.map(item => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = item.label;
+    btn.dataset.payMatch = item.match;
+    btn.style.cssText =
+      "padding:8px 6px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;text-align:center;";
+
+    btn.addEventListener("click", () => {
+      const targetOption = Array.from(paySelect.options).find(opt =>
+        String(opt.value || opt.textContent || "").includes(item.match)
+      );
+      if (targetOption) {
+        paySelect.value = targetOption.value;
+        paySelect.dispatchEvent(new Event("change", { bubbles: true }));
+        paySelect.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      syncActiveState();
+    });
+
+    row.appendChild(btn);
+    return btn;
+  });
+
+  function syncActiveState() {
+    const currentVal = String(paySelect.value || "");
+    buttons.forEach(btn => {
+      const isActive = currentVal.includes(btn.dataset.payMatch);
+      btn.style.background = isActive ? "#0284c7" : "#f8fafc";
+      btn.style.color = isActive ? "#ffffff" : "#0f172a";
+      btn.style.borderColor = isActive ? "#0284c7" : "#cbd5e1";
+    });
+  }
+
+  paySelect.addEventListener("change", syncActiveState);
+  paySelect.style.display = "none";
+  paySelect.insertAdjacentElement("afterend", row);
+  syncActiveState();
+})();
 </script>
 </body>
 </html>
