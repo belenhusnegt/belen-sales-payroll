@@ -5905,6 +5905,95 @@
 
   renderCompact();
 })();
+  (function streamlineMobileSalesFocus() {
+  if (window.innerWidth > 768) return;
+
+  const applyFocusLayout = () => {
+    // 1. Нэмэлт табуудыг нууж, зөвхөн Борлуулалт/Хяналтын самбарын таб дээр төвлөрүүлэх
+    document.querySelectorAll(".tabs-wrap .tab-btn, .tab-btn").forEach(btn => {
+      const txt = (btn.textContent || "").trim();
+      const isSalesTab =
+        txt.includes("Борлуулалт") ||
+        txt.includes("Хяналтын самбар") ||
+        btn.classList.contains("active");
+      if (!isSalesTab) {
+        btn.style.setProperty("display", "none", "important");
+      }
+    });
+
+    const dashboardTab = document.getElementById("tab-dashboard");
+    if (!dashboardTab) return;
+
+    // 2. KPI картуудыг анхнаасаа хураах
+    const kpiGrid = dashboardTab.querySelector(".grid-4");
+    if (kpiGrid && !document.getElementById("bhMobileKpiToggle")) {
+      kpiGrid.style.display = "none";
+
+      const kpiBtn = document.createElement("button");
+      kpiBtn.id = "bhMobileKpiToggle";
+      kpiBtn.type = "button";
+      kpiBtn.textContent = "Тоон үзүүлэлт (KPI) харах ▾";
+      kpiBtn.style.cssText =
+        "width:100%;margin:6px 0 10px;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;text-align:left;";
+
+      let kpiOpen = false;
+      kpiBtn.addEventListener("click", () => {
+        kpiOpen = !kpiOpen;
+        kpiGrid.style.display = kpiOpen ? "" : "none";
+        kpiBtn.textContent = kpiOpen ? "Тоон үзүүлэлт хураах ▴" : "Тоон үзүүлэлт (KPI) харах ▾";
+      });
+
+      kpiGrid.insertAdjacentElement("beforebegin", kpiBtn);
+    }
+
+    // 3. Борлуулалт бүртгэх хэсгээс бусад урт картуудыг (Авлага, Гүйлгээний жагсаалт, Өдрийн хураангуй) хураах
+    const saleHeading = Array.from(dashboardTab.querySelectorAll("h2")).find(
+      h => h.textContent && h.textContent.includes("Шинэ борлуулалт бүртгэх")
+    );
+    const saleCard = saleHeading ? saleHeading.closest(".card") : null;
+
+    Array.from(dashboardTab.querySelectorAll(".card")).forEach(card => {
+      if (card === saleCard || card.dataset.bhMobileCollapsibleDone) return;
+      card.dataset.bhMobileCollapsibleDone = "1";
+
+      const h2 = card.querySelector("h2");
+      const titleText = h2 ? (h2.textContent || "").trim() : "Нэмэлт жагсаалт";
+
+      const bodyWrap = document.createElement("div");
+      bodyWrap.style.display = "none";
+      Array.from(card.children).forEach(ch => {
+        if (ch !== h2) bodyWrap.appendChild(ch);
+      });
+
+      if (h2) h2.style.display = "none";
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.textContent = `${titleText} ▾`;
+      toggleBtn.style.cssText =
+        "width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;color:#0f172a;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;";
+
+      let isOpen = false;
+      toggleBtn.addEventListener("click", () => {
+        isOpen = !isOpen;
+        bodyWrap.style.display = isOpen ? "block" : "none";
+        toggleBtn.textContent = isOpen ? `${titleText} ▴` : `${titleText} ▾`;
+      });
+
+      card.style.padding = "10px 12px";
+      card.style.marginBottom = "10px";
+      card.appendChild(toggleBtn);
+      card.appendChild(bodyWrap);
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(applyFocusLayout, 250));
+  } else {
+    setTimeout(applyFocusLayout, 250);
+  }
+  setTimeout(applyFocusLayout, 1000);
+})();
 </script>
 </body>
 </html>
