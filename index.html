@@ -5558,6 +5558,69 @@
   paySelect.insertAdjacentElement("afterend", row);
   syncActiveState();
 })();
+  (function setupSingleRowAmountBar() {
+  if (window.innerWidth > 768) return;
+
+  const amountInput = document.getElementById("saleAmount");
+  if (!amountInput) return;
+
+  const barId = "bhAmountSingleRowBar";
+  if (document.getElementById(barId)) return;
+
+  amountInput.style.fontSize = window.innerWidth <= 480 ? "24px" : "26px";
+  amountInput.style.fontWeight = "700";
+  amountInput.style.lineHeight = "1.2";
+  amountInput.style.letterSpacing = "1px";
+
+  const presets = [
+    { label: "+10k", add: 10000 },
+    { label: "+50k", add: 50000 },
+    { label: "+100k", add: 100000 },
+    { label: "+500k", add: 500000 }
+  ];
+
+  const bar = document.createElement("div");
+  bar.id = barId;
+  bar.style.cssText =
+    "display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px;width:100%;";
+
+  const getCurrentAmount = () => {
+    const raw = String(amountInput.value || "").replace(/[^\d]/g, "");
+    return raw ? parseInt(raw, 10) : 0;
+  };
+
+  const setAmount = (val) => {
+    const cleanVal = Math.max(0, parseInt(val || 0, 10) || 0);
+    amountInput.value = cleanVal > 0 ? String(cleanVal) : "";
+    amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+    amountInput.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  presets.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = p.label;
+    btn.style.cssText =
+      "padding:7px 2px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;";
+    btn.addEventListener("click", () => {
+      setAmount(getCurrentAmount() + p.add);
+    });
+    bar.appendChild(btn);
+  });
+
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.textContent = "Цэвэрлэх";
+  clearBtn.style.cssText =
+    "padding:7px 2px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;";
+  clearBtn.addEventListener("click", () => {
+    setAmount(0);
+    amountInput.focus();
+  });
+  bar.appendChild(clearBtn);
+
+  amountInput.insertAdjacentElement("afterend", bar);
+})();
 </script>
 </body>
 </html>
