@@ -653,7 +653,7 @@
         <div class="grid-4" style="align-items:end;">
           <div>
             <label>Борлуулалтын дүн (₮)</label>
-            <input type="number" id="saleAmount" oninput="updateSaleVatPreview()" placeholder="1200000" />
+            <input type="number" id="saleAmount" inputmode="numeric" pattern="[0-9]*" oninput="updateSaleVatPreview()" placeholder="1200000" />
             <div id="saleVatPreview" class="muted" style="font-size:11px; margin-top:4px;">Цэвэр: 0 ₮ • НӨАТ (10%): 0 ₮</div>
           </div>
           <div>
@@ -1392,6 +1392,71 @@
     let currentAssignedBranch = "";
     let currentBranchPinSession = null;
     let currentMaxBranchLogins = 0;
+    const SAVED_BRANCH_ORG_KEY = "belen_saved_branch_org_code_v1";
+
+    function saveRememberedOrgCode(orgCode) {
+      const clean = String(orgCode || "").trim();
+      if (!clean) return;
+      try {
+        localStorage.setItem(SAVED_BRANCH_ORG_KEY, clean);
+      } catch (_) {}
+      const inp = document.getElementById("branchOrgCodeInput");
+      if (inp) inp.value = clean;
+    }
+
+    function restoreRememberedOrgCode() {
+      try {
+        const saved = (localStorage.getItem(SAVED_BRANCH_ORG_KEY) || "").trim();
+        const inp = document.getElementById("branchOrgCodeInput");
+        if (saved && inp) {
+          inp.value = saved;
+        }
+        return saved;
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function sanitizeNumericAmountValue(raw) {
+      return String(raw || "").replace(/[^\d]/g, "");
+    }
+
+    function enforceNumericOnlyInput(amountInput) {
+      if (!amountInput || amountInput.dataset.bhNumericOnlyBound) return;
+      amountInput.dataset.bhNumericOnlyBound = "1";
+      amountInput.setAttribute("inputmode", "numeric");
+      amountInput.setAttribute("pattern", "[0-9]*");
+
+      amountInput.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const allowedKeys = [
+          "Backspace", "Delete", "Tab", "Escape", "Enter",
+          "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"
+        ];
+        if (allowedKeys.includes(e.key)) return;
+        if (!/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+        }
+      });
+
+      amountInput.addEventListener("input", () => {
+        const cleaned = sanitizeNumericAmountValue(amountInput.value);
+        if (amountInput.value !== cleaned) {
+          amountInput.value = cleaned;
+        }
+      });
+
+      amountInput.addEventListener("paste", (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+        const cleaned = sanitizeNumericAmountValue(pasted);
+        const curCleaned = sanitizeNumericAmountValue(amountInput.value);
+        amountInput.value = curCleaned + cleaned;
+        amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+        amountInput.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+
     function isOrgAdmin() {
       return !currentBranchPinSession;
     }
@@ -1474,6 +1539,9 @@
           pin: pinCode
         };
         sessionStorage.setItem("belen_branch_pin_session", JSON.stringify(currentBranchPinSession));
+        saveRememberedOrgCode(data.org_id || orgCode);
+        const pinInpEl = document.getElementById("branchPinInput");
+        if (pinInpEl) pinInpEl.value = "";
 
         STATE_ROW_ID = data.org_id;
         currentUserRole = "branch_user";
@@ -1502,7 +1570,8 @@
         updateUserChip();
         setAuthScreenVisible(false);
         applyRoleUIRestrictions();
-        populateSelects();
+        restoreRememberedOrgCode();
+      populateSelects();
         renderAll();
         showToast(`"${currentAssignedBranch}" салбараар нэвтэрлээ.`);
       } catch (err) {
@@ -2032,6 +2101,7 @@
       updateUserChip();
       setAuthScreenVisible(true);
       document.getElementById("loginPassword").value = "";
+      restoreRememberedOrgCode();
       showToast("Системээс гарлаа.");
     }
 
@@ -5021,9 +5091,13 @@
         });
 
       const amountInput =
-        document.querySelector('#saleAmount, [name="saleAmount"], [id*="amount" i], [id*="price" i], [id*="sum" i], [id*="total" i]') ||
+        document.getElementById("saleAmount") ||
+        document.querySelector('#saleAmount, [name="saleAmount"]') ||
         Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
-          .find(inp => !inp.closest(".filter-card, .mobile-filter-content"));
+          .find(inp => !inp.closest(".filter-card, .mobile-filter-content, .kpi"));
+      if (amountInput && typeof enforceNumericOnlyInput === "function") {
+        enforceNumericOnlyInput(amountInput);
+      }
 
       return { dateInput, branchSelect, receiptInput, staffSelect, paymentSelect, amountInput };
     }
@@ -5059,6 +5133,9 @@
 
     function setupQuickAmountChips(amountInput) {
       if (!amountInput) return;
+      if (typeof enforceNumericOnlyInput === "function") {
+        enforceNumericOnlyInput(amountInput);
+      }
       amountInput.classList.add("mobile-amount-input");
       amountInput.setAttribute("inputmode", "numeric");
       amountInput.setAttribute("pattern", "[0-9]*");
@@ -5075,15 +5152,18 @@
       const wrap = document.createElement("div");
       wrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;";
 
-      [10000, 20000, 50000, 100000].forEach(val => {
+      [10000, 20000, 50000, 100000, 500000].forEach(val => {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.textContent = "+" + val.toLocaleString("en-US");
         chip.style.cssText =
           "padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;";
         chip.addEventListener("click", () => {
-          const cur = Number(String(amountInput.value || "0").replace(/[^0-9.-]/g, "")) || 0;
-          amountInput.value = cur + val;
+          const cleanStr = typeof sanitizeNumericAmountValue === "function"
+            ? sanitizeNumericAmountValue(amountInput.value)
+            : String(amountInput.value || "").replace(/[^\d]/g, "");
+          const cur = Number(cleanStr) || 0;
+          amountInput.value = String(cur + val);
           amountInput.dispatchEvent(new Event("input", { bubbles: true }));
           amountInput.dispatchEvent(new Event("change", { bubbles: true }));
         });
@@ -5092,7 +5172,7 @@
 
       const clearBtn = document.createElement("button");
       clearBtn.type = "button";
-      clearBtn.textContent = "0";
+      clearBtn.textContent = "Цэвэрлэх";
       clearBtn.style.cssText =
         "padding:6px 10px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;cursor:pointer;";
       clearBtn.addEventListener("click", () => {
