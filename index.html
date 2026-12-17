@@ -5620,6 +5620,16 @@
   bar.appendChild(clearBtn);
 
   amountInput.insertAdjacentElement("afterend", bar);
+    let nextEl = bar.nextElementSibling;
+  while (nextEl) {
+    const txt = (nextEl.textContent || "").trim();
+    if (txt.includes("+10,000") || txt.includes("+50,000") || (txt.includes("Цэвэрлэх") && !txt.includes("+10k"))) {
+      nextEl.style.display = "none";
+    } else if (nextEl.id && nextEl.id.includes("Vat")) {
+      break;
+    }
+    nextEl = nextEl.nextElementSibling;
+  }
 })();
 </script>
 </body>
