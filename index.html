@@ -351,7 +351,6 @@
       .print-header .p-meta { font-size: 11px; color: #475569; }
     }
     @media (max-width: 768px) {
-  /* Утасны хурдан бүртгэлийн карт */
   .quick-sales-card {
     background: #ffffff;
     border-radius: 16px;
@@ -359,7 +358,6 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     margin-bottom: 16px;
   }
-  /* Том тооны талбар */
   .mobile-amount-input {
     font-size: 26px !important;
     font-weight: 700 !important;
@@ -371,7 +369,6 @@
     border-radius: 12px !important;
     background: #f8fafc !important;
   }
-  /* Төлбөрийн төрлийн том товчнууд */
   .payment-toggle-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -394,7 +391,6 @@
     color: #ffffff;
     border-color: #1e3a8a;
   }
-  /* Нэмэлт мэдээллийн эвхэгддэг хэсэг */
   .mobile-accordion {
     border: 1px solid #e2e8f0;
     border-radius: 10px;
@@ -419,7 +415,6 @@
   .accordion-content.show {
     display: block;
   }
-  /* Том ногоон хадгалах товч */
   .mobile-submit-btn {
     width: 100%;
     padding: 14px;
@@ -432,14 +427,12 @@
   }
 }
     @media (max-width: 768px) {
-  /* Утасны дэлгэц дээр дээд талын давхардсан салбар шошгыг цэгцлэх */
   .topbar .branch-badge,
   .topbar .badge-branch,
   .topbar [class*="branch"]:nth-of-type(2) {
     display: none !important;
   }
 
-  /* Шүүлтүүрийн хэсгийг утсан дээр эвхэгддэг болгох */
   .mobile-filter-toggle {
     display: flex;
     justify-content: space-between;
@@ -468,26 +461,6 @@
     display: none !important;
   }
 }
-
-    @media (max-width: 768px) {
-      /* 1. Дээд бүх табуудыг нуух */
-      .tabs-wrap {
-        display: none !important;
-      }
-
-      /* 2. Хяналтын сануулгыг нуух */
-      #dataHealthBanner,
-      #bhCompactAuditAlert,
-      .health-banner {
-        display: none !important;
-      }
-
-      /* 3. Шүүлтүүрийн хэсгийг нуух */
-      .mobile-filter-toggle,
-      .mobile-filter-content {
-        display: none !important;
-      }
-    }
   </style>
 </head>
 <body>
@@ -643,7 +616,7 @@
       </div>
 
       <div class="card no-print">
-        <h2>Шинэ борлуулалт бүртгэх </h2>
+        <h2>Шинэ борлуулалт бүртгэх (Салбар, хариуцсан хүн, бүтээгдэхүүн чөлөөтэй бичнэ)</h2>
         <div class="grid-6" style="margin-bottom:10px;">
           <div>
             <label>Огноо</label>
@@ -673,7 +646,7 @@
         <div class="grid-4" style="align-items:end;">
           <div>
             <label>Борлуулалтын дүн (₮)</label>
-            <input type="number" id="saleAmount" inputmode="numeric" pattern="[0-9]*" oninput="updateSaleVatPreview()" placeholder="1200000" />
+            <input type="number" id="saleAmount" oninput="updateSaleVatPreview()" placeholder="1200000" />
             <div id="saleVatPreview" class="muted" style="font-size:11px; margin-top:4px;">Цэвэр: 0 ₮ • НӨАТ (10%): 0 ₮</div>
           </div>
           <div>
@@ -1412,71 +1385,6 @@
     let currentAssignedBranch = "";
     let currentBranchPinSession = null;
     let currentMaxBranchLogins = 0;
-    const SAVED_BRANCH_ORG_KEY = "belen_saved_branch_org_code_v1";
-
-    function saveRememberedOrgCode(orgCode) {
-      const clean = String(orgCode || "").trim();
-      if (!clean) return;
-      try {
-        localStorage.setItem(SAVED_BRANCH_ORG_KEY, clean);
-      } catch (_) {}
-      const inp = document.getElementById("branchOrgCodeInput");
-      if (inp) inp.value = clean;
-    }
-
-    function restoreRememberedOrgCode() {
-      try {
-        const saved = (localStorage.getItem(SAVED_BRANCH_ORG_KEY) || "").trim();
-        const inp = document.getElementById("branchOrgCodeInput");
-        if (saved && inp) {
-          inp.value = saved;
-        }
-        return saved;
-      } catch (_) {
-        return "";
-      }
-    }
-
-    function sanitizeNumericAmountValue(raw) {
-      return String(raw || "").replace(/[^\d]/g, "");
-    }
-
-    function enforceNumericOnlyInput(amountInput) {
-      if (!amountInput || amountInput.dataset.bhNumericOnlyBound) return;
-      amountInput.dataset.bhNumericOnlyBound = "1";
-      amountInput.setAttribute("inputmode", "numeric");
-      amountInput.setAttribute("pattern", "[0-9]*");
-
-      amountInput.addEventListener("keydown", (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
-        const allowedKeys = [
-          "Backspace", "Delete", "Tab", "Escape", "Enter",
-          "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"
-        ];
-        if (allowedKeys.includes(e.key)) return;
-        if (!/^[0-9]$/.test(e.key)) {
-          e.preventDefault();
-        }
-      });
-
-      amountInput.addEventListener("input", () => {
-        const cleaned = sanitizeNumericAmountValue(amountInput.value);
-        if (amountInput.value !== cleaned) {
-          amountInput.value = cleaned;
-        }
-      });
-
-      amountInput.addEventListener("paste", (e) => {
-        e.preventDefault();
-        const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
-        const cleaned = sanitizeNumericAmountValue(pasted);
-        const curCleaned = sanitizeNumericAmountValue(amountInput.value);
-        amountInput.value = curCleaned + cleaned;
-        amountInput.dispatchEvent(new Event("input", { bubbles: true }));
-        amountInput.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-    }
-
     function isOrgAdmin() {
       return !currentBranchPinSession;
     }
@@ -1542,35 +1450,46 @@
       btn.textContent = "Шалгаж байна...";
 
       try {
-        const { data, error } = await sbClient.rpc("branch_pin_login", {
-          p_org_id: orgCode,
-          p_pin: pinCode
-        });
+        const { data: pinRow, error: pinErr } = await sbClient
+          .from("org_branch_pins")
+          .select("org_id, branch_name, pin_code, is_active")
+          .eq("org_id", orgCode)
+          .eq("pin_code", pinCode)
+          .eq("is_active", true)
+          .maybeSingle();
 
-        if (error || !data || !data.ok) {
-          showAuthError((data && data.error) || "Байгууллагын код эсвэл PIN буруу байна.");
+        if (pinErr || !pinRow) {
+          showAuthError("Байгууллагын код эсвэл PIN буруу байна.");
           return;
         }
 
         currentSessionUser = null;
         currentBranchPinSession = {
-          orgId: data.org_id,
-          branchName: data.branch_name,
+          orgId: pinRow.org_id,
+          branchName: pinRow.branch_name,
           pin: pinCode
         };
         sessionStorage.setItem("belen_branch_pin_session", JSON.stringify(currentBranchPinSession));
-        saveRememberedOrgCode(data.org_id || orgCode);
-        const pinInpEl = document.getElementById("branchPinInput");
-        if (pinInpEl) pinInpEl.value = "";
 
-        STATE_ROW_ID = data.org_id;
+        STATE_ROW_ID = pinRow.org_id;
         currentUserRole = "branch_user";
-        currentAssignedBranch = data.branch_name;
+        currentAssignedBranch = pinRow.branch_name;
         const orgInp = document.getElementById("orgCodeInput");
         if (orgInp) orgInp.value = STATE_ROW_ID;
 
+        let remote = {};
+        try {
+          const { data: stateRow } = await sbClient
+            .from("app_state")
+            .select("payload")
+            .eq("id", STATE_ROW_ID)
+            .maybeSingle();
+          if (stateRow && stateRow.payload) {
+            remote = stateRow.payload;
+          }
+        } catch (_) {}
+
         const base = createInitialState();
-        const remote = data.payload || {};
         state = {
           ...base,
           ...remote,
@@ -1590,8 +1509,7 @@
         updateUserChip();
         setAuthScreenVisible(false);
         applyRoleUIRestrictions();
-        restoreRememberedOrgCode();
-      populateSelects();
+        populateSelects();
         renderAll();
         showToast(`"${currentAssignedBranch}" салбараар нэвтэрлээ.`);
       } catch (err) {
@@ -1621,16 +1539,16 @@
 
       const rows = Array.isArray(pins) ? pins : [];
       const activeCount = rows.filter(r => r.is_active).length;
-    const quota = Math.max(0, Number(currentMaxBranchLogins) || 0);
-    const remaining = Math.max(0, quota - activeCount);
+      const quota = Math.max(0, Number(currentMaxBranchLogins) || 0);
+      const remaining = Math.max(0, quota - activeCount);
 
-    infoEl.innerHTML = `Байгууллагын код: <code>${escapeHtmlAttr(STATE_ROW_ID)}</code> • Нээх боломжтой эрх: <b>${remaining}</b> / ${quota} (Ашигласан: ${activeCount})`;
-    if (addBtn) {
-      addBtn.disabled = remaining <= 0;
-      addBtn.textContent = remaining <= 0
-        ? (quota <= 0 ? "Квот идэвхгүй (Зөвхөн Админ эрх)" : "Нээх эрх дууссан (0 үлдсэн)")
-        : `+ Салбарын PIN үүсгэх / Шинэчлэх (${remaining} үлдсэн)`;
-    }
+      infoEl.innerHTML = `Байгууллагын код: <code>${escapeHtmlAttr(STATE_ROW_ID)}</code> • Нээх боломжтой эрх: <b>${remaining}</b> / ${quota} (Ашигласан: ${activeCount})`;
+      if (addBtn) {
+        addBtn.disabled = remaining <= 0;
+        addBtn.textContent = remaining <= 0
+          ? (quota <= 0 ? "Квот идэвхгүй (Зөвхөн Админ эрх)" : "Нээх эрх дууссан (0 үлдсэн)")
+          : `+ Салбарын PIN үүсгэх / Шинэчлэх (${remaining} үлдсэн)`;
+      }
       if (rows.length === 0) {
         listEl.innerHTML = quota <= 0
           ? '<p class="muted">Одоогоор 1 Админ эрхтэй байна. Та дуртай салбараа нээж борлуулалтаа бүртгэх боломжтой.</p>'
@@ -1665,22 +1583,14 @@
         .select("id, branch_name, is_active")
         .eq("org_id", STATE_ROW_ID);
       const rows = Array.isArray(existing) ? existing : [];
-    const matchedRow = rows.find(
-      r => String(r.branch_name || "").trim().toLowerCase() === branchName.toLowerCase()
-    );
-    const activeCount = rows.filter(r => r.is_active !== false).length;
-    const allowedQuota = Math.max(0, Number(quota) || 0);
+      const matchedRow = rows.find(
+        r => String(r.branch_name || "").trim().toLowerCase() === branchName.toLowerCase()
+      );
+      const activeCount = rows.filter(r => r.is_active !== false).length;
+      const allowedQuota = Math.max(0, Number(quota) || 0);
 
-    if (!matchedRow && activeCount >= allowedQuota) {
-      showToast(`Таны нээх боломжтой эрхийн хязгаар (${allowedQuota}) дүүрсэн байна.`);
-      return;
-    }
-
-      const list = Array.isArray(existing) ? existing : [];
-      const sameBranch = list.find(x => x.branch_name.toLowerCase() === branchName.toLowerCase());
-
-      if (!sameBranch && list.length >= quota) {
-        showToast(`Таны багцын салбарын эрхийн хязгаар (${quota}) дүүрсэн байна.`);
+      if (!matchedRow && activeCount >= allowedQuota) {
+        showToast(`Таны нээх боломжтой эрхийн хязгаар (${allowedQuota}) дүүрсэн байна.`);
         return;
       }
 
@@ -2121,37 +2031,26 @@
       updateUserChip();
       setAuthScreenVisible(true);
       document.getElementById("loginPassword").value = "";
-      restoreRememberedOrgCode();
       showToast("Системээс гарлаа.");
     }
 
-   async function activateAuthenticatedSession(user) {
+    async function activateAuthenticatedSession(user) {
       const assignedOrg = await resolveUserOrgId(user);
       if (assignedOrg) {
         STATE_ROW_ID = assignedOrg;
         localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
         document.getElementById("orgCodeInput").value = STATE_ROW_ID;
       }
-
-      if (!currentBranchPinSession) {
-        currentUserRole = "admin";
-        currentAssignedBranch = "";
-      }
-
       state = createInitialState();
       loadLocal();
       populateSelects();
       renderAll();
       await connectAndSyncOrgData();
-
       if (!currentBranchPinSession) {
         currentUserRole = "admin";
         currentAssignedBranch = "";
       }
-
       applyRoleUIRestrictions();
-      populateSelects();
-      renderAll();
     }
 
     function fmtMoney(n) {
@@ -2380,10 +2279,10 @@
       cloudSaveTimer = setTimeout(async () => {
         try {
           if (currentBranchPinSession) {
-            await sbClient.rpc("branch_pin_save_state", {
-              p_org_id: currentBranchPinSession.orgId,
-              p_pin: currentBranchPinSession.pin,
-              p_payload: state
+            await sbClient.from("app_state").upsert({
+              id: currentBranchPinSession.orgId,
+              payload: state,
+              updated_at: new Date().toISOString()
             });
           } else {
             await sbClient.from("app_state").upsert({
@@ -2530,27 +2429,27 @@
           badge.textContent = "Нэвтэрсний дараа холбогдоно";
           badge.className = "badge b-warn";
           const savedPinRaw = sessionStorage.getItem("belen_branch_pin_session");
-            if (savedPinRaw) {
-              try {
-                const parsedPin = JSON.parse(savedPinRaw);
-                if (parsedPin && parsedPin.orgId && parsedPin.pin && parsedPin.branchName) {
-                  currentBranchPinSession = parsedPin;
-                  STATE_ROW_ID = parsedPin.orgId;
-                  localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
-                  const orgInput = document.getElementById("orgCodeInput");
-                  if (orgInput) orgInput.value = STATE_ROW_ID;
-                  state = createInitialState();
-                  loadLocal();
-                  populateSelects();
-                  renderAll();
-                  updateUserChip();
-                  setAuthScreenVisible(false);
-                  applyRoleUIRestrictions();
-                  await connectAndSyncOrgData();
-                  return;
-                }
-              } catch (_) {}
-            }
+          if (savedPinRaw) {
+            try {
+              const parsedPin = JSON.parse(savedPinRaw);
+              if (parsedPin && parsedPin.orgId && parsedPin.pin && parsedPin.branchName) {
+                currentBranchPinSession = parsedPin;
+                STATE_ROW_ID = parsedPin.orgId;
+                localStorage.setItem(ORG_KEY_STORE, STATE_ROW_ID);
+                const orgInput = document.getElementById("orgCodeInput");
+                if (orgInput) orgInput.value = STATE_ROW_ID;
+                state = createInitialState();
+                loadLocal();
+                populateSelects();
+                renderAll();
+                updateUserChip();
+                setAuthScreenVisible(false);
+                applyRoleUIRestrictions();
+                await connectAndSyncOrgData();
+                return;
+              }
+            } catch (_) {}
+          }
         }
       } catch (_) {
         setAuthScreenVisible(true);
@@ -2768,32 +2667,6 @@
       populateMergeOptions();
     }
 
-    function isTxDeleted(tx) {
-      return Boolean(tx && (tx.isDeleted === true || tx.status === "deleted"));
-    }
-
-    function getActorLabel() {
-      if (typeof currentSessionUser !== "undefined" && currentSessionUser && currentSessionUser.email) {
-        return currentSessionUser.email;
-      }
-      if (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession && currentBranchPinSession.branchName) {
-        return `Салбар: ${currentBranchPinSession.branchName}`;
-      }
-      return "Системийн хэрэглэгч";
-    }
-let showDeletedSales = false;
-    let showDeletedCash = false;
-
-    function toggleDeletedSalesView() {
-      showDeletedSales = !showDeletedSales;
-      const btn = document.getElementById("btnToggleDeletedSales");
-      if (btn) {
-        btn.textContent = showDeletedSales ? "Идэвхтэй гүйлгээ харах" : "Устгагдсан гүйлгээ харах";
-        btn.className = showDeletedSales ? "btn-warn btn-sm no-print" : "btn-light btn-sm no-print";
-      }
-      renderAll();
-    }
-   
     function getFilteredSales(forceOnlyReconciled = false) {
       const m = document.getElementById("fltMonth").value;
       const br = document.getElementById("fltBranch").value;
@@ -2803,11 +2676,6 @@ let showDeletedSales = false;
 
       return state.salesTx.filter(tx => {
         if (m && tx.date && !tx.date.startsWith(m)) return false;
-        if (showDeletedSales) {
-          if (!isTxDeleted(tx)) return false;
-        } else {
-          if (isTxDeleted(tx)) return false;
-        }
         if (isBranchRestrictedUser()) {
           if ((tx.branch || "").trim() !== currentAssignedBranch) return false;
         } else if (br && br !== "Бүх салбар" && tx.branch !== br) {
@@ -3116,7 +2984,9 @@ let showDeletedSales = false;
     }
 
     function parseStatementText(raw) {
-      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = (raw || "").split(/
+?
+/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach((line, idx) => {
         const parts = line.split(/[|,;]/).map(p => p.trim());
@@ -3695,7 +3565,8 @@ let showDeletedSales = false;
         totNet
       ].join(","));
 
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4379,7 +4250,7 @@ let showDeletedSales = false;
               <tr>
                 <td><b>${br}</b></td>
                 <td class="right">
-                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+                  <input type="number" value="${target}" onchange="updateBranchTarget('${br.replace(/'/g, "\'")}', this.value)" style="width:140px; text-align:right;" />
                 </td>
                 <td class="right"><b>${fmtMoney(actual)}</b></td>
                 <td>
@@ -4431,7 +4302,7 @@ let showDeletedSales = false;
                 </td>
                 <td>${syncBadge}</td>
                 <td class="no-print">
-                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\\'")}', ${st.finalBonus})">Цалинд татах</button>
+                  <button class="btn-primary btn-sm" onclick="syncBonusToPayroll('${empKey.replace(/'/g, "\'")}', ${st.finalBonus})">Цалинд татах</button>
                 </td>
               </tr>
             `;
@@ -4487,7 +4358,8 @@ let showDeletedSales = false;
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4532,7 +4404,8 @@ let showDeletedSales = false;
           `"${share}%"`
         ].join(","));
       });
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4774,10 +4647,10 @@ let showDeletedSales = false;
               <td><b>${emp.name}</b></td>
               <td>${emp.branch || "—"}</td>
               <td class="right">
-                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\'")}', this.value)" style="width:140px; text-align:right;" />
               </td>
               <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
+              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\'")}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -4813,7 +4686,8 @@ let showDeletedSales = false;
           c.amount
         ].join(","));
       });
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -4890,7 +4764,8 @@ let showDeletedSales = false;
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -5081,8 +4956,8 @@ let showDeletedSales = false;
 
     function genSmartReceiptNo(branchEl) {
       const prefix = buildSmartBranchPrefix(branchEl);
-      const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp("^" + escapedPrefix + "0*(\\d+)$", "i");
+      const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\]/g, "\$&");
+      const re = new RegExp("^" + escapedPrefix + "0*(\d+)$", "i");
 
       let maxSeq = 0;
       const salesList = (typeof state !== "undefined" && state && Array.isArray(state.salesTx)) ? state.salesTx : [];
@@ -5152,13 +5027,9 @@ let showDeletedSales = false;
         });
 
       const amountInput =
-        document.getElementById("saleAmount") ||
-        document.querySelector('#saleAmount, [name="saleAmount"]') ||
+        document.querySelector('#saleAmount, [name="saleAmount"], [id*="amount" i], [id*="price" i], [id*="sum" i], [id*="total" i]') ||
         Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
-          .find(inp => !inp.closest(".filter-card, .mobile-filter-content, .kpi"));
-      if (amountInput && typeof enforceNumericOnlyInput === "function") {
-        enforceNumericOnlyInput(amountInput);
-      }
+          .find(inp => !inp.closest(".filter-card, .mobile-filter-content"));
 
       return { dateInput, branchSelect, receiptInput, staffSelect, paymentSelect, amountInput };
     }
@@ -5194,9 +5065,6 @@ let showDeletedSales = false;
 
     function setupQuickAmountChips(amountInput) {
       if (!amountInput) return;
-      if (typeof enforceNumericOnlyInput === "function") {
-        enforceNumericOnlyInput(amountInput);
-      }
       amountInput.classList.add("mobile-amount-input");
       amountInput.setAttribute("inputmode", "numeric");
       amountInput.setAttribute("pattern", "[0-9]*");
@@ -5213,18 +5081,15 @@ let showDeletedSales = false;
       const wrap = document.createElement("div");
       wrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;";
 
-      [10000, 20000, 50000, 100000, 500000].forEach(val => {
+      [10000, 20000, 50000, 100000].forEach(val => {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.textContent = "+" + val.toLocaleString("en-US");
         chip.style.cssText =
           "padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;";
         chip.addEventListener("click", () => {
-          const cleanStr = typeof sanitizeNumericAmountValue === "function"
-            ? sanitizeNumericAmountValue(amountInput.value)
-            : String(amountInput.value || "").replace(/[^\d]/g, "");
-          const cur = Number(cleanStr) || 0;
-          amountInput.value = String(cur + val);
+          const cur = Number(String(amountInput.value || "0").replace(/[^0-9.-]/g, "")) || 0;
+          amountInput.value = cur + val;
           amountInput.dispatchEvent(new Event("input", { bubbles: true }));
           amountInput.dispatchEvent(new Event("change", { bubbles: true }));
         });
@@ -5233,7 +5098,7 @@ let showDeletedSales = false;
 
       const clearBtn = document.createElement("button");
       clearBtn.type = "button";
-      clearBtn.textContent = "Цэвэрлэх";
+      clearBtn.textContent = "0";
       clearBtn.style.cssText =
         "padding:6px 10px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;cursor:pointer;";
       clearBtn.addEventListener("click", () => {
@@ -5247,7 +5112,9 @@ let showDeletedSales = false;
     }
 
     function pickBestAmountFromText(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
 
       for (const line of lines) {
         if (/нийт|дүн|төлөх|total|amount/i.test(line)) {
@@ -5371,16 +5238,11 @@ let showDeletedSales = false;
       box.appendChild(statusEl);
       box.appendChild(previewImg);
 
-      box.id = "bhPosCameraBox";
-
-      const saleHeading = Array.from(document.querySelectorAll("h2"))
-        .find(h => h.textContent && h.textContent.includes("Борлуулалт бүртгэх"));
-      const saleCard = saleHeading ? saleHeading.closest(".card") : amountInput.closest(".card");
-
-      if (saleCard && saleCard.parentElement) {
-        saleCard.insertAdjacentElement("beforebegin", box);
+      const chipsEl = amountInput.nextElementSibling;
+      if (chipsEl && chipsEl.style && chipsEl.style.flexWrap === "wrap") {
+        chipsEl.insertAdjacentElement("afterend", box);
       } else {
-        amountInput.insertAdjacentElement("beforebegin", box);
+        amountInput.insertAdjacentElement("afterend", box);
       }
     }
 
@@ -5509,576 +5371,6 @@ let showDeletedSales = false;
       setTimeout(applyAllMobileQuickEntry, 700);
       setTimeout(applyAllMobileQuickEntry, 1800);
     });
-  })();
-  (function reorderMobileSections() {
-  if (window.innerWidth > 768) return;
-
-  const applyOrder = () => {
-    const container = document.querySelector(".container");
-    const dashboardTab = document.getElementById("tab-dashboard");
-    if (!container || !dashboardTab) return;
-
-    // 1. Шүүлтүүрийн картыг олох ("Тайлант сар" агуулсан .card)
-    const monthInput = document.getElementById("fltMonth");
-    const filterCard = monthInput ? monthInput.closest(".card") : null;
-
-    // 2. Шинэ борлуулалт бүртгэх картыг олох
-    const saleHeading = Array.from(dashboardTab.querySelectorAll("h2"))
-      .find(h => h.textContent && h.textContent.includes("Шинэ борлуулалт бүртгэх"));
-    const saleCard = saleHeading ? saleHeading.closest(".card") : null;
-
-    // 3. Камер POS хайрцгийг олох (эсвэл initPosCameraOcr-оор үүссэн box)
-    const amountInput = document.getElementById("saleAmount");
-    if (amountInput && typeof initPosCameraOcr === "function") {
-      initPosCameraOcr(amountInput);
-    }
-    const posBox = document.getElementById("bhPosCameraBox");
-
-    // Хамгийн эхэнд: Камер POS унших хэсэг
-    if (posBox) {
-      dashboardTab.insertBefore(posBox, dashboardTab.firstElementChild);
-    }
-
-    // Дараа нь: Шинэ борлуулалт бүртгэх карт
-    if (saleCard) {
-      if (posBox && posBox.parentElement === dashboardTab) {
-        posBox.insertAdjacentElement("afterend", saleCard);
-      } else {
-        dashboardTab.insertBefore(saleCard, dashboardTab.firstElementChild);
-      }
-    }
-
-    // Хамгийн сүүлд: Шүүлтүүрийн карт (container эсвэл dashboardTab-ийн төгсгөлд)
-    if (filterCard) {
-      container.appendChild(filterCard);
-    }
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(applyOrder, 120));
-  } else {
-    setTimeout(applyOrder, 120);
-  }
-})();
-  (function setupSingleRowPayButtons() {
-  if (window.innerWidth > 768) return;
-
-  const paySelect = document.getElementById("salePayType");
-  if (!paySelect) return;
-
-  const wrapId = "bhPayRowButtons";
-  if (document.getElementById(wrapId)) return;
-
-  const items = [
-    { label: "Дансаар", match: "Банк" },
-    { label: "Бэлнээр", match: "Бэлэн" },
-    { label: "Зээлээр", match: "Зээл" }
-  ];
-
-  const row = document.createElement("div");
-  row.id = wrapId;
-  row.style.cssText =
-    "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;width:100%;";
-
-  const buttons = items.map(item => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = item.label;
-    btn.dataset.payMatch = item.match;
-    btn.style.cssText =
-      "padding:8px 6px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;text-align:center;";
-
-    btn.addEventListener("click", () => {
-      const targetOption = Array.from(paySelect.options).find(opt =>
-        String(opt.value || opt.textContent || "").includes(item.match)
-      );
-      if (targetOption) {
-        paySelect.value = targetOption.value;
-        paySelect.dispatchEvent(new Event("change", { bubbles: true }));
-        paySelect.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      syncActiveState();
-    });
-
-    row.appendChild(btn);
-    return btn;
-  });
-
-  function syncActiveState() {
-    const currentVal = String(paySelect.value || "");
-    buttons.forEach(btn => {
-      const isActive = currentVal.includes(btn.dataset.payMatch);
-      btn.style.background = isActive ? "#0284c7" : "#f8fafc";
-      btn.style.color = isActive ? "#ffffff" : "#0f172a";
-      btn.style.borderColor = isActive ? "#0284c7" : "#cbd5e1";
-    });
-  }
-
-  paySelect.addEventListener("change", syncActiveState);
-  paySelect.style.display = "none";
-  paySelect.insertAdjacentElement("afterend", row);
-  syncActiveState();
-})();
-  (function setupSingleRowAmountBar() {
-  if (window.innerWidth > 768) return;
-
-  const amountInput = document.getElementById("saleAmount");
-  if (!amountInput) return;
-
-  const barId = "bhAmountSingleRowBar";
-  if (document.getElementById(barId)) return;
-
-  amountInput.style.fontSize = window.innerWidth <= 480 ? "24px" : "26px";
-  amountInput.style.fontWeight = "700";
-  amountInput.style.lineHeight = "1.2";
-  amountInput.style.letterSpacing = "1px";
-
-  const presets = [
-    { label: "+10k", add: 10000 },
-    { label: "+50k", add: 50000 },
-    { label: "+100k", add: 100000 },
-    { label: "+500k", add: 500000 }
-  ];
-
-  const bar = document.createElement("div");
-  bar.id = barId;
-  bar.style.cssText =
-    "display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px;width:100%;";
-
-  const getCurrentAmount = () => {
-    const raw = String(amountInput.value || "").replace(/[^\d]/g, "");
-    return raw ? parseInt(raw, 10) : 0;
-  };
-
-  const setAmount = (val) => {
-    const cleanVal = Math.max(0, parseInt(val || 0, 10) || 0);
-    amountInput.value = cleanVal > 0 ? String(cleanVal) : "";
-    amountInput.dispatchEvent(new Event("input", { bubbles: true }));
-    amountInput.dispatchEvent(new Event("change", { bubbles: true }));
-  };
-
-  presets.forEach(p => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = p.label;
-    btn.style.cssText =
-      "padding:7px 2px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;";
-    btn.addEventListener("click", () => {
-      setAmount(getCurrentAmount() + p.add);
-    });
-    bar.appendChild(btn);
-  });
-
-  const clearBtn = document.createElement("button");
-  clearBtn.type = "button";
-  clearBtn.textContent = "Цэвэрлэх";
-  clearBtn.style.cssText =
-    "padding:7px 2px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;";
-  clearBtn.addEventListener("click", () => {
-    setAmount(0);
-    amountInput.focus();
-  });
-  bar.appendChild(clearBtn);
-
-  amountInput.insertAdjacentElement("afterend", bar);
-    const hideOldChips = () => {
-    const parent = bar.parentElement;
-    if (!parent) return;
-    Array.from(parent.children).forEach(el => {
-      if (el === bar || el === amountInput || el.id === "saleAmount") return;
-      const t = (el.textContent || "").replace(/\s+/g, " ");
-      const hasOldPreset =
-        t.includes("+10,000") ||
-        t.includes("+20,000") ||
-        t.includes("+50,000") ||
-        t.includes("+100,000") ||
-        t.includes("+500,000");
-      if (hasOldPreset) {
-        el.style.setProperty("display", "none", "important");
-      }
-    });
-  };
-
-  hideOldChips();
-  setTimeout(hideOldChips, 400);
-  setTimeout(hideOldChips, 1200);
-})();
-  (function optimizeMobileFormCompactAndSubmit() {
-  if (window.innerWidth > 768) return;
-
-  const amountInput = document.getElementById("saleAmount");
-  if (!amountInput) return;
-
-  const formCard =
-    amountInput.closest("form, .card, .panel, .box") ||
-    amountInput.parentElement?.closest("div");
-  if (!formCard) return;
-
-  const findContainerByText = (keywords) => {
-    const candidates = Array.from(formCard.querySelectorAll("div, label, section"));
-    for (const el of candidates) {
-      if (el === formCard || el.contains(amountInput)) continue;
-      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!text || text.length > 260) continue;
-      const matched = keywords.some(k => text.includes(k));
-      if (matched && el.querySelector("input, select, textarea")) {
-        return el;
-      }
-    }
-    return null;
-  };
-
-  // 3a. НӨАТ болон Касс руу татах сонголтыг нэг мөрөнд зэрэгцүүлэх
-  const vatBox = findContainerByText(["НӨАТ-тэй дүн", "НӨАТ", "10%"]);
-  const cashPullBox = findContainerByText(["Касс руу", "автоматаар татах", "Бэлэн/Банк"]);
-
-  if (vatBox && cashPullBox && vatBox !== cashPullBox && !document.getElementById("bhVatCashRow")) {
-    const row = document.createElement("div");
-    row.id = "bhVatCashRow";
-    row.style.cssText =
-      "display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;align-items:center;width:100%;";
-
-    [vatBox, cashPullBox].forEach(box => {
-      box.style.margin = "0";
-      box.style.padding = "6px 8px";
-      box.style.borderRadius = "8px";
-      box.style.background = "#f8fafc";
-      box.style.border = "1px solid #e2e8f0";
-      box.style.fontSize = "12px";
-      row.appendChild(box);
-    });
-
-    const payRow = document.getElementById("bhPayRowButtons");
-    if (payRow) {
-      payRow.insertAdjacentElement("afterend", row);
-    } else {
-      amountInput.parentElement.insertAdjacentElement("afterend", row);
-    }
-  }
-
-  // 3b. Ховор өөрчлөгддөг талбаруудыг хураах хэсэгт оруулах
-  const extraBoxes = [
-    findContainerByText(["Шинэ хэрэглэгч"]),
-    findContainerByText(["Тэмдэглэл", "Нэмэлт", "Тайлбар", "Баримтын дугаар"])
-  ].filter((el, idx, arr) => el && el !== vatBox && el !== cashPullBox && arr.indexOf(el) === idx);
-
-  if (extraBoxes.length > 0 && !document.getElementById("bhMobileExtraToggle")) {
-    const extraWrap = document.createElement("div");
-    extraWrap.id = "bhMobileExtraWrap";
-    extraWrap.style.cssText = "display:none;margin-top:6px;";
-
-    extraBoxes.forEach(box => {
-      extraWrap.appendChild(box);
-    });
-
-    const toggleBtn = document.createElement("button");
-    toggleBtn.id = "bhMobileExtraToggle";
-    toggleBtn.type = "button";
-    toggleBtn.textContent = "Нэмэлт талбар (Шинэ хэрэглэгч / Тайлбар) ▾";
-    toggleBtn.style.cssText =
-      "width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px dashed #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:600;cursor:pointer;text-align:left;";
-
-    let opened = false;
-    toggleBtn.addEventListener("click", () => {
-      opened = !opened;
-      extraWrap.style.display = opened ? "block" : "none";
-      toggleBtn.textContent = opened
-        ? "Нэмэлт талбарыг хураах ▴"
-        : "Нэмэлт талбар (Шинэ хэрэглэгч / Тайлбар) ▾";
-    });
-
-    const anchor = document.getElementById("bhVatCashRow") || amountInput.parentElement;
-    anchor.insertAdjacentElement("afterend", toggleBtn);
-    toggleBtn.insertAdjacentElement("afterend", extraWrap);
-  }
-
-  // 4. Хадгалах товчийг (+ Борлуулалт нэмэх) тод, хялбар хүрэх газар байрлуулах
-  const submitBtn = Array.from(formCard.querySelectorAll("button, input[type='submit']")).find(btn => {
-    const t = (btn.textContent || btn.value || "").trim();
-    return t.includes("Борлуулалт нэмэх") || t.includes("Хадгалах") || t.includes("Бүртгэх");
-  });
-
-  if (submitBtn) {
-    submitBtn.style.cssText =
-      "width:100%;padding:12px 14px;margin-top:8px;border-radius:10px;background:#0284c7;color:#ffffff;font-size:15px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(2,132,199,0.25);";
-
-    const placeAboveExtra =
-      document.getElementById("bhMobileExtraToggle") ||
-      document.getElementById("bhVatCashRow");
-    if (placeAboveExtra && submitBtn.parentElement) {
-      placeAboveExtra.insertAdjacentElement("afterend", submitBtn);
-    }
-  }
-})();
-  (function compactMobileHeader() {
-  if (window.innerWidth > 768) return;
-
-  const brandEl = Array.from(document.querySelectorAll("h1, h2, h3, div, span, strong, b")).find(el => {
-    const t = (el.textContent || "").trim();
-    return t === "Бэлэн Хүснэгт" && el.children.length === 0;
-  });
-  if (!brandEl) return;
-
-  // Дээд хар цэс/хэсгийн контейнерыг олох
-  let headerBox = brandEl.closest("header, nav, .topbar, .header");
-  if (!headerBox) {
-    let cur = brandEl.parentElement;
-    for (let i = 0; i < 6 && cur; i++) {
-      const txt = cur.textContent || "";
-      if (txt.includes("Байгууллага:") && (txt.includes("Гарах") || txt.includes("JSON нөөцлөх"))) {
-        headerBox = cur;
-        break;
-      }
-      cur = cur.parentElement;
-    }
-  }
-  if (!headerBox || document.getElementById("bhMobileHeaderCompact")) return;
-  headerBox.id = "bhMobileHeaderCompact";
-
-  // Дээд мөр: Брэнд + Холболтын төлөв + Цэс/Нөөц товч
-  const topBar = document.createElement("div");
-  topBar.style.cssText =
-    "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;";
-
-  const leftGroup = document.createElement("div");
-  leftGroup.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;flex:1;";
-
-  const titleClone = document.createElement("span");
-  titleClone.textContent = "Бэлэн Хүснэгт";
-  titleClone.style.cssText = "font-size:15px;font-weight:700;color:#ffffff;white-space:nowrap;";
-
-  const statusBadge = Array.from(headerBox.querySelectorAll("span, div, button, a")).find(el => {
-    const t = (el.textContent || "").trim();
-    return t.includes("Supabase холбогдсон") || t.includes("Холбогдсон");
-  });
-
-  const statusText = document.createElement("span");
-  statusText.textContent = statusBadge ? "● Холбогдсон" : "● Идэвхтэй";
-  statusText.style.cssText =
-    "font-size:11px;font-weight:600;color:#86efac;background:rgba(22,163,74,0.18);padding:3px 7px;border-radius:999px;white-space:nowrap;";
-
-  leftGroup.appendChild(titleClone);
-  leftGroup.appendChild(statusText);
-
-  const menuBtn = document.createElement("button");
-  menuBtn.type = "button";
-  menuBtn.textContent = "Цэс / Нөөц ▾";
-  menuBtn.style.cssText =
-    "padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;";
-
-  topBar.appendChild(leftGroup);
-  topBar.appendChild(menuBtn);
-
-  // Бусад бүх мэдээлэл, товчийг хураах сав руу зөөх
-  const drawer = document.createElement("div");
-  drawer.style.cssText =
-    "display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.14);";
-
-  const childrenToMove = Array.from(headerBox.children).filter(
-    ch => ch !== topBar && ch !== drawer
-  );
-  childrenToMove.forEach(ch => drawer.appendChild(ch));
-
-  let isOpen = false;
-  menuBtn.addEventListener("click", () => {
-    isOpen = !isOpen;
-    drawer.style.display = isOpen ? "block" : "none";
-    menuBtn.textContent = isOpen ? "Хаах ▴" : "Цэс / Нөөц ▾";
-  });
-
-  headerBox.style.padding = "10px 12px";
-  headerBox.style.marginBottom = "8px";
-  headerBox.appendChild(topBar);
-  headerBox.appendChild(drawer);
-})();
-  (function compactMobileAuditAlert() {
-  if (window.innerWidth > 768) return;
-
-  const alertEl = Array.from(document.querySelectorAll("div, section, aside, p")).find(el => {
-    const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-    const len = t.length;
-    return (
-      len > 15 &&
-      len < 300 &&
-      (t.includes("Хяналтын сануулга") || t.includes("Тулгаагүй")) &&
-      el.children.length <= 5
-    );
-  });
-
-  if (!alertEl || document.getElementById("bhCompactAuditAlert")) return;
-  alertEl.id = "bhCompactAuditAlert";
-
-  const fullText = (alertEl.textContent || "").replace(/\s+/g, " ").trim();
-
-  // Тоо ба дүнг (жишээ нь: 2 гүйлгээ (10,050,000 ₮)) ялгаж авах
-  const countMatch = fullText.match(/(\d+\s*гүйлгээ)/i);
-  const amountMatch = fullText.match(/([\d,\s]+\s*[₮])/);
-  const shortSummary =
-    countMatch || amountMatch
-      ? `Сануулга: Тулгаагүй ${[countMatch?.[1], amountMatch?.[1]].filter(Boolean).join(" ")}`
-      : fullText.slice(0, 62) + (fullText.length > 62 ? "…" : "");
-
-  const originalHtml = alertEl.innerHTML;
-  let expanded = false;
-
-  alertEl.style.cssText =
-    "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin:6px 0;border-radius:8px;font-size:11.5px;line-height:1.3;cursor:pointer;";
-
-  const renderCompact = () => {
-    expanded = false;
-    alertEl.innerHTML = `
-      <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortSummary}</span>
-      <span style="font-size:10.5px;font-weight:700;opacity:0.8;white-space:nowrap;">Дэлгэрэнгүй ▾</span>
-    `;
-  };
-
-  const renderExpanded = () => {
-    expanded = true;
-    alertEl.innerHTML = `
-      <div style="width:100%;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <strong style="font-size:11.5px;">Хяналтын сануулга</strong>
-          <span style="font-size:10.5px;font-weight:700;">Хураах ▴</span>
-        </div>
-        <div style="font-size:11.5px;line-height:1.4;">${originalHtml}</div>
-      </div>
-    `;
-  };
-
-  alertEl.addEventListener("click", (e) => {
-    if (e.target.closest("a, button, input, select")) return;
-    if (expanded) {
-      renderCompact();
-    } else {
-      renderExpanded();
-    }
-  });
-
-  renderCompact();
-})();
-  (function hideExactFourMobileItems() {
-    const isMobile = () => window.innerWidth <= 768;
-
-    const hideEl = (el) => {
-      if (!el) return;
-      el.style.setProperty("display", "none", "important");
-    };
-
-    const applyExactHide = () => {
-      if (!isMobile()) return;
-
-      // 1. Дээд бүх табууд
-      document.querySelectorAll(".tabs-wrap, .tab-btn").forEach(hideEl);
-
-      // 2. Сануулга
-      document.querySelectorAll("#dataHealthBanner, #bhCompactAuditAlert, .health-banner").forEach(hideEl);
-
-      // 3. Шүүлтүүр
-      const fltMonth = document.getElementById("fltMonth");
-      if (fltMonth) {
-        hideEl(fltMonth.closest(".card"));
-      }
-      document.querySelectorAll(".mobile-filter-toggle, .mobile-filter-content").forEach(hideEl);
-
-      // 4. Өдөр тутмын борлуулалт & Касс/Банкны хураангуй
-      document.querySelectorAll("#tab-dashboard .card").forEach((card) => {
-        const h2 = card.querySelector("h2");
-        const headText = (h2 ? h2.textContent : "").replace(/\s+/g, " ").trim();
-        if (
-          headText.includes("Өдөр тутмын борлуулалт") &&
-          headText.includes("Касс/Банкны хураангуй")
-        ) {
-          hideEl(card);
-        }
-      });
-    };
-
-    applyExactHide();
-    setTimeout(applyExactHide, 200);
-    setTimeout(applyExactHide, 800);
-    window.addEventListener("resize", applyExactHide);
-  })();
-
-  (function makeTwoMobileTablesCollapsible() {
-    if (window.innerWidth > 768) return;
-
-    const targetTitles = [
-      "Зээлийн борлуулалт & Авлагын бүртгэл",
-      "Борлуулалтын гүйлгээний жагсаалт"
-    ];
-
-    const setupCards = () => {
-      if (window.innerWidth > 768) return;
-
-      document.querySelectorAll("#tab-dashboard .card").forEach((card) => {
-        if (card.dataset.bhCollapsibleReady) return;
-        const h2 = card.querySelector("h2");
-        if (!h2) return;
-
-        const titleText = (h2.textContent || "").replace(/\s+/g, " ").trim();
-        const isTarget = targetTitles.some((t) => titleText.includes(t));
-        if (!isTarget) return;
-
-        card.dataset.bhCollapsibleReady = "1";
-
-        // Гарчгийн мөрийг олох (хэрэв h2 нь flex wrapper дотор байвал тэр wrapper-ийг авна)
-        const headerRow = (h2.parentElement && h2.parentElement !== card && h2.parentElement.querySelector("button"))
-          ? h2.parentElement
-          : h2;
-
-        // Агуулгыг тусад нь саванд хийж эхэндээ нуух
-        const contentWrap = document.createElement("div");
-        contentWrap.className = "bh-mobile-collapse-body";
-        contentWrap.style.display = "none";
-        contentWrap.style.marginTop = "10px";
-
-        Array.from(card.children).forEach((child) => {
-          if (child !== headerRow) {
-            contentWrap.appendChild(child);
-          }
-        });
-        card.appendChild(contentWrap);
-
-        // Нээх / Хаах товч
-        const toggleBtn = document.createElement("button");
-        toggleBtn.type = "button";
-        toggleBtn.textContent = "Нээх ▾";
-        toggleBtn.style.cssText =
-          "padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;";
-
-        if (headerRow === h2) {
-          const flexHead = document.createElement("div");
-          flexHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;";
-          h2.style.margin = "0";
-          card.insertBefore(flexHead, contentWrap);
-          flexHead.appendChild(h2);
-          flexHead.appendChild(toggleBtn);
-          flexHead.addEventListener("click", (e) => {
-            if (e.target.closest("button") && e.target !== toggleBtn) return;
-            toggleState();
-          });
-        } else {
-          headerRow.style.cursor = "pointer";
-          headerRow.style.marginBottom = "0";
-          headerRow.style.gap = "8px";
-          headerRow.appendChild(toggleBtn);
-          headerRow.addEventListener("click", (e) => {
-            if (e.target.closest("button") && e.target !== toggleBtn) return;
-            toggleState();
-          });
-        }
-
-        function toggleState() {
-          const isHidden = contentWrap.style.display === "none";
-          contentWrap.style.display = isHidden ? "block" : "none";
-          toggleBtn.textContent = isHidden ? "Хураах ▴" : "Нээх ▾";
-        }
-      });
-    };
-
-    setupCards();
-    setTimeout(setupCards, 250);
-    setTimeout(setupCards, 900);
   })();
 </script>
 </body>
