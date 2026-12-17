@@ -429,39 +429,43 @@
     border: none;
   }
 }
-    <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    if (window.innerWidth > 768) return;
-    const filterLabel = Array.from(document.querySelectorAll("label, div, span, h2, h3"))
-      .find(el => el.textContent && el.textContent.trim() === "Тайлант сар");
-    const filterBox = filterLabel ? filterLabel.closest(".card, section, form, div") : null;
-    if (!filterBox || filterBox.dataset.mobileToggleReady) return;
-    filterBox.dataset.mobileToggleReady = "1";
+    @media (max-width: 768px) {
+  /* Утасны дэлгэц дээр дээд талын давхардсан салбар шошгыг цэгцлэх */
+  .topbar .branch-badge,
+  .topbar .badge-branch,
+  .topbar [class*="branch"]:nth-of-type(2) {
+    display: none !important;
+  }
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "mobile-filter-toggle";
-    btn.innerHTML = '<span>Шүүлтүүр (Сар, Салбар, Хайлт)</span><span>Нээх / Хаах</span>';
+  /* Шүүлтүүрийн хэсгийг утсан дээр эвхэгддэг болгох */
+  .mobile-filter-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+  }
 
-    const contentWrap = document.createElement("div");
-    contentWrap.className = "mobile-filter-content";
-    contentWrap.style.display = "none";
+  .filter-card.mobile-collapsed .filter-body,
+  .filter-card.mobile-collapsed .filter-grid,
+  .filter-card.mobile-collapsed form {
+    display: none !important;
+  }
+}
 
-    while (btn.nextSibling) {
-      contentWrap.appendChild(filterBox.firstChild);
-    }
-    Array.from(filterBox.children).forEach(child => {
-      if (child !== btn) contentWrap.appendChild(child);
-    });
-    filterBox.appendChild(btn);
-    filterBox.appendChild(contentWrap);
-
-    btn.addEventListener("click", function () {
-      const isHidden = contentWrap.style.display === "none";
-      contentWrap.style.display = isHidden ? "block" : "none";
-    });
-  });
-</script>
+@media (min-width: 769px) {
+  .mobile-filter-toggle {
+    display: none !important;
+  }
+}
   </style>
 </head>
 <body>
