@@ -350,6 +350,85 @@
       .print-header h1 { margin: 0 0 4px; font-size: 16px; }
       .print-header .p-meta { font-size: 11px; color: #475569; }
     }
+    @media (max-width: 768px) {
+  /* Утасны хурдан бүртгэлийн карт */
+  .quick-sales-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    margin-bottom: 16px;
+  }
+  /* Том тооны талбар */
+  .mobile-amount-input {
+    font-size: 24px !important;
+    font-weight: bold;
+    text-align: center;
+    padding: 12px !important;
+    border: 2px solid #3b82f6 !important;
+    border-radius: 12px !important;
+    background: #f8fafc;
+  }
+  /* Төлбөрийн төрлийн том товчнууд */
+  .payment-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .payment-btn {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 6px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .payment-btn.active {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #1e3a8a;
+  }
+  /* Нэмэлт мэдээллийн эвхэгддэг хэсэг */
+  .mobile-accordion {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin: 10px 0;
+  }
+  .accordion-header {
+    padding: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 10px;
+  }
+  .accordion-content {
+    display: none;
+    padding: 12px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .accordion-content.show {
+    display: block;
+  }
+  /* Том ногоон хадгалах товч */
+  .mobile-submit-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 12px;
+    background: #16a34a;
+    color: #ffffff;
+    border: none;
+  }
+}
   </style>
 </head>
 <body>
