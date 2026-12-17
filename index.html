@@ -5967,6 +5967,88 @@
     setTimeout(applyExactHide, 800);
     window.addEventListener("resize", applyExactHide);
   })();
+
+  (function makeTwoMobileTablesCollapsible() {
+    if (window.innerWidth > 768) return;
+
+    const targetTitles = [
+      "Зээлийн борлуулалт & Авлагын бүртгэл",
+      "Борлуулалтын гүйлгээний жагсаалт"
+    ];
+
+    const setupCards = () => {
+      if (window.innerWidth > 768) return;
+
+      document.querySelectorAll("#tab-dashboard .card").forEach((card) => {
+        if (card.dataset.bhCollapsibleReady) return;
+        const h2 = card.querySelector("h2");
+        if (!h2) return;
+
+        const titleText = (h2.textContent || "").replace(/\s+/g, " ").trim();
+        const isTarget = targetTitles.some((t) => titleText.includes(t));
+        if (!isTarget) return;
+
+        card.dataset.bhCollapsibleReady = "1";
+
+        // Гарчгийн мөрийг олох (хэрэв h2 нь flex wrapper дотор байвал тэр wrapper-ийг авна)
+        const headerRow = (h2.parentElement && h2.parentElement !== card && h2.parentElement.querySelector("button"))
+          ? h2.parentElement
+          : h2;
+
+        // Агуулгыг тусад нь саванд хийж эхэндээ нуух
+        const contentWrap = document.createElement("div");
+        contentWrap.className = "bh-mobile-collapse-body";
+        contentWrap.style.display = "none";
+        contentWrap.style.marginTop = "10px";
+
+        Array.from(card.children).forEach((child) => {
+          if (child !== headerRow) {
+            contentWrap.appendChild(child);
+          }
+        });
+        card.appendChild(contentWrap);
+
+        // Нээх / Хаах товч
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.textContent = "Нээх ▾";
+        toggleBtn.style.cssText =
+          "padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;";
+
+        if (headerRow === h2) {
+          const flexHead = document.createElement("div");
+          flexHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;";
+          h2.style.margin = "0";
+          card.insertBefore(flexHead, contentWrap);
+          flexHead.appendChild(h2);
+          flexHead.appendChild(toggleBtn);
+          flexHead.addEventListener("click", (e) => {
+            if (e.target.closest("button") && e.target !== toggleBtn) return;
+            toggleState();
+          });
+        } else {
+          headerRow.style.cursor = "pointer";
+          headerRow.style.marginBottom = "0";
+          headerRow.style.gap = "8px";
+          headerRow.appendChild(toggleBtn);
+          headerRow.addEventListener("click", (e) => {
+            if (e.target.closest("button") && e.target !== toggleBtn) return;
+            toggleState();
+          });
+        }
+
+        function toggleState() {
+          const isHidden = contentWrap.style.display === "none";
+          contentWrap.style.display = isHidden ? "block" : "none";
+          toggleBtn.textContent = isHidden ? "Хураах ▴" : "Нээх ▾";
+        }
+      });
+    };
+
+    setupCards();
+    setTimeout(setupCards, 250);
+    setTimeout(setupCards, 900);
+  })();
 </script>
 </body>
 </html>
