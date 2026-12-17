@@ -4152,11 +4152,11 @@
     }
 
     function getReconcileFilteredSales() {
-      const m = document.getElementById("recMonthFilter").value;
-      const fromDate = document.getElementById("recFromDate").value;
-      const toDate = document.getElementById("recToDate").value;
-      const q = (document.getElementById("recSearch").value || "").trim().toLowerCase();
-      const flt = document.getElementById("recFilter").value;
+      const m = document.getElementById("recMonthFilter")?.value || "";
+      const fromDate = document.getElementById("recFromDate")?.value || "";
+      const toDate = document.getElementById("recToDate")?.value || "";
+      const q = (document.getElementById("recSearch")?.value || "").trim().toLowerCase();
+      const flt = document.getElementById("recFilter")?.value || "ALL";
 
       return state.salesTx.filter(s => {
         if (m && s.date && !s.date.startsWith(m)) return false;
