@@ -4058,6 +4058,14 @@ function runAndShowPayrollCloseCheck() {
       : `${m} сарын чек: ${issues} өнчин идэвхтэй мөр олдлоо.`
   );
 }
+    function csvEscape(val) {
+  let s = val === null || val === undefined ? "" : String(val);
+  s = s.replace(/\r\n/g, " ").replace(/[\r\n]/g, " ");
+  if (/^[=+\-@\t]/.test(s)) {
+    s = "'" + s;
+  }
+  return `"${s.replace(/"/g, '""')}"`;
+}
     function buildAuditCsvRow(label, colCount, monthPrefix = "") {
   const chk = typeof runMonthEndIntegrityCheck === "function"
     ? runMonthEndIntegrityCheck(monthPrefix)
@@ -4071,14 +4079,14 @@ function runAndShowPayrollCloseCheck() {
       };
 
   const cells = [
-    `"${label} (Архивлагдсан ${monthPrefix || "Бүгд"})"`,
-    `"Өнчин касс:${chk.orphanActiveCashCount} / Бараа:${chk.orphanActiveMovesCount}"`,
-    `"Борлуулалт:${chk.archivedSalesCount} (${chk.archivedSalesAmount})"`,
-    `"Касс:${chk.archivedCashCount} (${chk.archivedCashAmount})"`
+    csvEscape(`${label} (Архивлагдсан ${monthPrefix || "Бүгд"})`),
+    csvEscape(`Өнчин касс:${chk.orphanActiveCashCount} / Бараа:${chk.orphanActiveMovesCount}`),
+    csvEscape(`Борлуулалт:${chk.archivedSalesCount} (${chk.archivedSalesAmount})`),
+    csvEscape(`Касс:${chk.archivedCashCount} (${chk.archivedCashAmount})`)
   ];
 
   while (cells.length < colCount) {
-    cells.push('""');
+    cells.push(csvEscape(""));
   }
   return cells.slice(0, colCount).join(",");
 }
