@@ -3497,7 +3497,7 @@ async function deleteCashFromDb(id) {
 
       state.statementLines.forEach(st => {
         if (st.status !== "UNMATCHED") return;
-        const candidate = state.salesTx.find(s => {
+        const candidate = getActiveSalesTx().find(s => {
           if (s.reconciled) return false;
           const targetAmt = getReconcilableExpectedAmount(s);
           if (targetAmt <= 0) return false;
@@ -3552,11 +3552,11 @@ async function deleteCashFromDb(id) {
         return;
       }
 
-      const sale = state.salesTx.find(s => s.id === saleId);
+      const sale = getActiveSalesTx().find(s => s.id === saleId);
       if (!sale) return;
 
       if (st.matchedSaleId && st.matchedSaleId !== sale.id) {
-        const prevSale = state.salesTx.find(s => s.id === st.matchedSaleId);
+        const prevSale = getActiveSalesTx().find(s => s.id === st.matchedSaleId);
         if (prevSale) {
           prevSale.reconciled = false;
           prevSale.matchedFee = 0;
@@ -4452,7 +4452,8 @@ async function deleteCashFromDb(id) {
       const q = (document.getElementById("recSearch")?.value || "").trim().toLowerCase();
       const flt = document.getElementById("recFilter")?.value || "ALL";
 
-      return state.salesTx.filter(s => {
+      const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+      return activeSales.filter(s => {
         if (m && s.date && !s.date.startsWith(m)) return false;
         if (fromDate && s.date && s.date < fromDate) return false;
         if (toDate && s.date && s.date > toDate) return false;
@@ -4481,7 +4482,8 @@ async function deleteCashFromDb(id) {
       const stmtTotal = visibleStmt.reduce((a, l) => a + (Number(l.amount) || 0), 0);
       const unimportedStmtTotal = visibleStmt.filter(l => !l.imported).reduce((a, l) => a + (Number(l.amount) || 0), 0);
 
-      const scopedSales = state.salesTx.filter(s => {
+      const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+      const scopedSales = activeSales.filter(s => {
         if (m && s.date && !s.date.startsWith(m)) return false;
         if (fromDate && s.date && s.date < fromDate) return false;
         if (toDate && s.date && s.date > toDate) return false;
@@ -4557,7 +4559,11 @@ async function deleteCashFromDb(id) {
             `;
           }).join("");
 
-      const saleOptionsHtml = state.salesTx
+      const activeSales = typeof getActiveSalesTx === "function"
+        ? getActiveSalesTx()
+        : (state.salesTx || []);
+
+      const saleOptionsHtml = activeSales
         .map(s => {
           const exp = getReconcilableExpectedAmount(s);
           return `<option value="${s.id}">${s.doc} • ${s.customer} (${fmtMoney(exp)})</option>`;
