@@ -5963,17 +5963,6 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
   a.click();
   URL.revokeObjectURL(url);
 }
-      const salesMonth = document.getElementById("fltMonth")?.value || "";
-const salesColCount = (lines[0] || "").split(",").length || 10;
-lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", salesColCount, salesMonth));
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `sales_report_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
 
     function exportAllJSON() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
