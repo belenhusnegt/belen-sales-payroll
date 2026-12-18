@@ -5909,6 +5909,7 @@ async function markCashDeletedInDb(tx) {
         if (c.sourceSaleId === saleId && !isSoftDeletedTx(c)) {
           applySoftDeleteMeta(c, reason || `Холбоотой борлуулалт: ${sale.doc}`, batchId, deletedAt, deletedBy);
           linkedCashIds.add(c.id);
+          if (c.dbId && typeof markCashDeletedInDb === "function") markCashDeletedInDb(c);
         }
       });
 
@@ -5919,6 +5920,7 @@ async function markCashDeletedInDb(tx) {
             if (c && !isSoftDeletedTx(c)) {
               applySoftDeleteMeta(c, reason || `Авлагын төлөлт: ${sale.doc}`, batchId, deletedAt, deletedBy);
               linkedCashIds.add(c.id);
+              if (c.dbId && typeof markCashDeletedInDb === "function") markCashDeletedInDb(c);
             }
           }
         });
@@ -5953,6 +5955,9 @@ async function markCashDeletedInDb(tx) {
       const deletedBy = getCurrentActorLabel();
 
       applySoftDeleteMeta(target, reason, batchId, deletedAt, deletedBy);
+      if (target.dbId && typeof markCashDeletedInDb === "function") {
+    markCashDeletedInDb(target);
+  }
 
       if (target.linkedStmtId) {
         const st = (state.statementLines || []).find(x => x.id === target.linkedStmtId);
