@@ -1441,6 +1441,43 @@
         </div>
         <div id="orgUsersList"></div>
       </div>
+
+      <div id="adminArchivePanel" class="card no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0;">Устгагдсан гүйлгээний архив (Soft-Delete / Аудит)</h2>
+            <div class="muted">Зөвхөн Админ эрхтэй хэрэглэгч устгагдсан борлуулалт, касс/банк, барааны хөдөлгөөнийг харж, багцаар нь сэргээнэ.</div>
+          </div>
+          <div class="row-actions">
+            <select id="archiveTypeFilter" onchange="renderAdminArchive()" style="width:180px;">
+              <option value="ALL">Бүх төрөл</option>
+              <option value="sales">Борлуулалт (salesTx)</option>
+              <option value="cash">Касс &amp; Банк (cashTx)</option>
+              <option value="inventory">Бараа материал (inventoryMovements)</option>
+            </select>
+            <input type="text" id="archiveSearch" oninput="renderAdminArchive()" placeholder="Баримт, шалтгаан, batch хайх..." style="width:220px;" />
+            <button type="button" class="btn-light btn-sm" onclick="renderAdminArchive()">Шинэчлэх</button>
+          </div>
+        </div>
+        <div id="archiveSummaryText" class="muted" style="margin-bottom:10px;">Архивт: 0 бичлэг</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Төрөл</th>
+                <th>Огноо</th>
+                <th>Баримт / Тайлбар</th>
+                <th>Салбар</th>
+                <th class="right">Дүн / Тоо</th>
+                <th>Устгасан огноо / Хэрэглэгч</th>
+                <th>Шалтгаан &amp; Batch</th>
+                <th class="no-print">Үйлдэл</th>
+              </tr>
+            </thead>
+            <tbody id="archiveBody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1624,6 +1661,24 @@
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="btn-light" onclick="closeInvTransferModal()">Болих</button>
         <button type="button" class="btn-warn" onclick="saveInvTransfer()">Шилжүүлэх</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="modal-backdrop" id="softDeleteModal">
+    <div class="modal-card" style="max-width:480px;">
+      <h2 style="margin:0 0 10px;" id="softDeleteTitle">Гүйлгээг архивлах (Soft Delete)</h2>
+      <p style="margin:0 0 12px; color:var(--muted); font-size:13px;" id="softDeleteDesc">
+        Энэ гүйлгээ болон холбогдох касс/барааны хөдөлгөөн устахгүй бөгөөд Админы архивт хадгалагдана.
+      </p>
+      <div style="margin-bottom:14px;">
+        <label for="softDeleteReasonInput">Устгах шалтгаан (заавал биш)</label>
+        <input type="text" id="softDeleteReasonInput" placeholder="Жнь: Давхар бүртгэгдсэн, буцаалт, засвар..." />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-light" onclick="closeSoftDeleteModal()">Болих</button>
+        <button type="button" class="btn-danger" id="softDeleteOkBtn">Архивлах</button>
       </div>
     </div>
   </div>
@@ -2416,7 +2471,7 @@
     function getAllBranches() {
       const set = new Set([
         ...Object.keys(state.branchTargets || {}),
-        ...state.salesTx.map(s => (s.branch || "").trim()).filter(Boolean),
+        ...getActiveSalesTx().map(s => (s.branch || "").trim()).filter(Boolean),
         ...state.employees.map(e => (e.branch || "").trim()).filter(Boolean)
       ]);
       return [...set];
@@ -2465,7 +2520,7 @@
 
     function computeNextInvoiceNumber() {
       let maxNum = 100;
-      state.salesTx.forEach(s => {
+      getActiveSalesTx().forEach(s => {
         const m = String(s.doc || "").match(/(\d+)$/);
         if (m) {
           const val = parseInt(m[1], 10);
@@ -2525,7 +2580,7 @@
       }
       const issues = [];
 
-      state.salesTx.forEach(s => {
+      getActiveSalesTx().forEach(s => {
         const amt = Number(s.amount) || 0;
         const paid = Number(s.paid) || 0;
         if (paid > amt) {
@@ -2537,7 +2592,7 @@
       if (cashBal < 0) issues.push(`Бэлэн кассын үлдэгдэл сөрөг байна (${fmtMoney(cashBal)}).`);
       if (bankBal < 0) issues.push(`Банкны дансны үлдэгдэл сөрөг байна (${fmtMoney(bankBal)}).`);
 
-      const unrecNonCredit = state.salesTx.filter(s => s.payType !== "Зээл" && !s.reconciled);
+      const unrecNonCredit = getActiveSalesTx().filter(s => s.payType !== "Зээл" && !s.reconciled);
       if (unrecNonCredit.length > 0) {
         const sumUnrec = unrecNonCredit.reduce((a, x) => a + (Number(x.amount) || 0), 0);
         issues.push(`Тулгаагүй бэлэн/банк борлуулалт: ${unrecNonCredit.length} гүйлгээ (${fmtMoney(sumUnrec)}).`);
@@ -2989,7 +3044,7 @@ async function deleteCashFromDb(id) {
 
       const empNames = [...new Set([
         ...state.employees.map(e => e.name).filter(Boolean),
-        ...state.salesTx.map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-")
+        ...getActiveSalesTx().map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-")
       ])];
 
       const fltEmp = document.getElementById("fltEmp");
@@ -3016,8 +3071,9 @@ async function deleteCashFromDb(id) {
         scopeDl.innerHTML = scopeList.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
       }
 
-      const custs = [...new Set(state.salesTx.map(s => s.customer).filter(Boolean))];
-      const prods = [...new Set([...(state.inventoryProducts || []).map(p => p.name), ...state.salesTx.map(s => s.product)].filter(Boolean))];
+      const activeSalesForSuggest = getActiveSalesTx();
+      const custs = [...new Set(activeSalesForSuggest.map(s => s.customer).filter(Boolean))];
+      const prods = [...new Set([...(state.inventoryProducts || []).map(p => p.name), ...activeSalesForSuggest.map(s => s.product)].filter(Boolean))];
       document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
       document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
 
@@ -3032,7 +3088,7 @@ async function deleteCashFromDb(id) {
       const pt = document.getElementById("fltPayType").value;
       const q = ((document.getElementById("fltSaleSearch") && document.getElementById("fltSaleSearch").value) || "").trim().toLowerCase();
 
-      return state.salesTx.filter(tx => {
+      return getActiveSalesTx().filter(tx => {
         if (m && tx.date && !tx.date.startsWith(m)) return false;
         if (isBranchRestrictedUser()) {
           if ((tx.branch || "").trim() !== currentAssignedBranch) return false;
@@ -3328,23 +3384,13 @@ async function deleteCashFromDb(id) {
     }
 
     function deleteSale(id) {
-      if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед гүйлгээ устгах боломжгүй.");
-        return;
-      }
-      const linkedCash = state.cashTx.filter(c => c.sourceSaleId === id);
-      linkedCash.forEach(c => deleteCashFromDb(c.id));
-      state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== id);
-      state.salesTx = state.salesTx.filter(s => s.id !== id);
-      if (Array.isArray(state.inventoryMovements)) {
-        state.inventoryMovements = state.inventoryMovements.filter(m => m.refSaleId !== id);
-      }
-      populateSelects();
-      saveState();
-      renderAll();
-      showToast(linkedCash.length > 0
-        ? `Борлуулалт болон холбоотой ${linkedCash.length} касс/банкны орлого устгагдлаа.`
-        : "Гүйлгээ устгагдлаа.");
+      const sale = (state.salesTx || []).find(s => s.id === id);
+      if (!sale) return;
+      openSoftDeleteModal(
+        `Борлуулалт архивлах (${sale.doc || ""})`,
+        `${sale.doc || ""} баримт болон холбогдох касс/банк, барааны хөдөлгөөнийг soft-delete (архив) болгоно.`,
+        (reason) => softDeleteSaleBatch(id, reason)
+      );
     }
 
     function parseStatementText(raw) {
@@ -3394,7 +3440,7 @@ async function deleteCashFromDb(id) {
       }
       state.statementLines = [];
       document.getElementById("stmtBulkInput").value = "";
-      state.salesTx.forEach(s => {
+      getActiveSalesTx().forEach(s => {
         s.reconciled = false;
         s.matchedFee = 0;
         s.reconReason = s.payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй";
@@ -3440,7 +3486,7 @@ async function deleteCashFromDb(id) {
         feeRecorded: prevFeeRecMap.has(p.id) || false
       }));
 
-      state.salesTx.forEach(s => {
+      getActiveSalesTx().forEach(s => {
         s.reconciled = false;
         s.matchedFee = 0;
         if (s.payType !== "Зээл") s.reconReason = "Тулгаагүй";
@@ -3699,7 +3745,7 @@ async function deleteCashFromDb(id) {
           custTarget: Number(e.custTarget) || 0
         });
       });
-      state.salesTx.forEach(s => {
+      getActiveSalesTx().forEach(s => {
         const nm = getEmployeeLabel(s.empId);
         if (!nm || nm === "-") return;
         const key = nm.toLowerCase();
@@ -4192,39 +4238,19 @@ async function deleteCashFromDb(id) {
     }
 
     function deleteCashTx(id) {
-      if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед гүйлгээ устгах боломжгүй.");
-        return;
-      }
-      const target = state.cashTx.find(c => c.id === id);
-      if (target) {
-        if (target.linkedStmtId) {
-          const st = state.statementLines.find(x => x.id === target.linkedStmtId);
-          if (st) st.feeRecorded = false;
-        }
-        if (target.linkedImportStmtId) {
-          const st = state.statementLines.find(x => x.id === target.linkedImportStmtId);
-          if (st) st.imported = false;
-        }
-        if (target.linkedBulkFeeKey && state.feeExpenseRecordedKey === target.linkedBulkFeeKey) {
-          state.feeExpenseRecordedKey = "";
-          state.statementLines.forEach(x => { x.feeRecorded = false; });
-        }
-        if (target.linkedPayrollMonth && state.payrollCashRecordedMonths[target.linkedPayrollMonth]) {
-          delete state.payrollCashRecordedMonths[target.linkedPayrollMonth];
-        }
-      }
-      state.cashTx = state.cashTx.filter(c => c.id !== id);
-      deleteCashFromDb(id);
-      saveState();
-      renderAll();
-      showToast("Гүйлгээ устгагдлаа.");
+      const target = (state.cashTx || []).find(c => c.id === id);
+      if (!target) return;
+      openSoftDeleteModal(
+        "Касс / Банкны гүйлгээ архивлах",
+        `${target.account || ""} ${target.type || ""} • ${fmtMoney(target.amount || 0)} гүйлгээг архивт шилжүүлнэ.`,
+        (reason) => softDeleteCashBatch(id, reason)
+      );
     }
 
     function getAccountBalances() {
       let cashBal = 0;
       let bankBal = 0;
-      state.cashTx.forEach(c => {
+      getActiveCashTx().forEach(c => {
         const amt = Number(c.amount) || 0;
         const delta = c.type === "Орлого" ? amt : -amt;
         if (c.account === "Бэлэн") cashBal += delta;
@@ -4248,7 +4274,7 @@ async function deleteCashFromDb(id) {
         row.sales += Number(s.amount) || 0;
       });
 
-      state.cashTx.forEach(c => {
+      getActiveCashTx().forEach(c => {
         if (!c.date || (m && !c.date.startsWith(m))) return;
         const row = ensureDay(c.date);
         if (c.type === "Орлого") row.cashIn += Number(c.amount) || 0;
@@ -4305,9 +4331,10 @@ async function deleteCashFromDb(id) {
 
       const { cashBal, bankBal, netBal } = getAccountBalances();
 
+      const activeSalesAll = getActiveSalesTx();
       const branchScopedSales = isBranchRestrictedUser()
-        ? state.salesTx.filter(s => (s.branch || "").trim() === currentAssignedBranch)
-        : state.salesTx;
+        ? activeSalesAll.filter(s => (s.branch || "").trim() === currentAssignedBranch)
+        : activeSalesAll;
 
       const totalReceivable = branchScopedSales.reduce((a, s) => {
         const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
@@ -5024,7 +5051,7 @@ async function deleteCashFromDb(id) {
       const acc = (document.getElementById("cashFltAccount") && document.getElementById("cashFltAccount").value) || "Бүгд";
       const q = ((document.getElementById("cashFltSearch") && document.getElementById("cashFltSearch").value) || "").trim().toLowerCase();
 
-      return state.cashTx.filter(c => {
+      return getActiveCashTx().filter(c => {
         if (m && c.date && !c.date.startsWith(m)) return false;
         if (t !== "Бүгд" && c.type !== t) return false;
         if (acc !== "Бүгд" && c.account !== acc) return false;
@@ -5067,7 +5094,7 @@ async function deleteCashFromDb(id) {
         || document.getElementById("fltMonth").value
         || new Date().toISOString().slice(0, 7);
 
-      const monthRows = state.cashTx.filter(c => c.date && c.date.startsWith(selMonth));
+      const monthRows = getActiveCashTx().filter(c => c.date && c.date.startsWith(selMonth));
       const mInc = monthRows.filter(c => c.type === "Орлого").reduce((a, c) => a + (Number(c.amount) || 0), 0);
       const mExp = monthRows.filter(c => c.type === "Зарлага").reduce((a, c) => a + (Number(c.amount) || 0), 0);
       const mNet = mInc - mExp;
@@ -5385,21 +5412,14 @@ async function deleteCashFromDb(id) {
     }
 
     function deleteInvMovement(movId) {
-      if (state.guardMode) {
-        showToast("Хяналтын горим идэвхтэй үед устгах боломжгүй.");
-        return;
-      }
       ensureInventoryState();
-      const target = state.inventoryMovements.find(m => m.id === movId);
+      const target = (state.inventoryMovements || []).find(m => m.id === movId);
       if (!target) return;
-      if (target.transferId) {
-        state.inventoryMovements = state.inventoryMovements.filter(m => m.transferId !== target.transferId);
-      } else {
-        state.inventoryMovements = state.inventoryMovements.filter(m => m.id !== movId);
-      }
-      saveState();
-      renderInventory();
-      showToast("Барааны хөдөлгөөн устгагдлаа.");
+      openSoftDeleteModal(
+        "Барааны хөдөлгөөн архивлах",
+        `${target.branch || ""} • ${target.type || ""} (${target.qty || 0}) хөдөлгөөнийг архивт шилжүүлнэ.`,
+        (reason) => softDeleteInvMovementBatch(movId, reason)
+      );
     }
 
     function exportInventoryCSV() {
@@ -5407,7 +5427,7 @@ async function deleteCashFromDb(id) {
       const branches = getInvAllowedBranches();
       const showCost = canViewInvCost();
       const balMap = new Map();
-      state.inventoryMovements.forEach(m => {
+      getActiveInventoryMovements().forEach(m => {
         const k = `${m.productId}__${m.branch || ""}`;
         balMap.set(k, (balMap.get(k) || 0) + (Number(m.qty) || 0));
       });
@@ -5464,7 +5484,7 @@ async function deleteCashFromDb(id) {
       const statusFilter = document.getElementById("invStatusFilter")?.value || "ALL";
 
       const balMap = new Map();
-      state.inventoryMovements.forEach(m => {
+      getActiveInventoryMovements().forEach(m => {
         const k = `${m.productId}__${m.branch || ""}`;
         balMap.set(k, (balMap.get(k) || 0) + (Number(m.qty) || 0));
       });
@@ -5589,7 +5609,7 @@ async function deleteCashFromDb(id) {
         TRANSFER_OUT: '<span class="badge b-warn">Шилжүүлэг (-)</span>',
         ADJUST: '<span class="badge b-warn">Тохируулга</span>'
       };
-      const visibleMovs = state.inventoryMovements.filter(m => visibleBranches.includes(m.branch));
+      const visibleMovs = getActiveInventoryMovements().filter(m => visibleBranches.includes(m.branch));
       const lBody = document.getElementById("invLedgerBody");
       if (visibleMovs.length === 0) {
         lBody.innerHTML = `<tr><td colspan="${showCost ? 8 : 7}" class="muted">Барааны гүйлгээний түүх алга.</td></tr>`;
@@ -5622,6 +5642,7 @@ async function deleteCashFromDb(id) {
       renderCash();
       renderInventory();
       renderAdminRoleManager();
+      renderAdminArchive();
       applyGuardModeUI();
       if (typeof window.__bhRefreshMobileUI === "function") {
     window.__bhRefreshMobileUI();
@@ -5697,6 +5718,396 @@ async function deleteCashFromDb(id) {
         ev.target.value = "";
       };
       reader.readAsText(file, "UTF-8");
+    }
+
+    
+    // =========================================================================
+    // UNIFIED SOFT-DELETE & AUDIT ARCHIVE (salesTx, cashTx, inventoryMovements)
+    // =========================================================================
+    let pendingSoftDeleteAction = null;
+
+    function isSoftDeletedTx(tx) {
+      return Boolean(tx && tx.is_deleted === true);
+    }
+
+    function getActiveSalesTx() {
+      return (Array.isArray(state.salesTx) ? state.salesTx : []).filter(tx => !isSoftDeletedTx(tx));
+    }
+
+    function getActiveCashTx() {
+      return (Array.isArray(state.cashTx) ? state.cashTx : []).filter(tx => !isSoftDeletedTx(tx));
+    }
+
+    function getActiveInventoryMovements() {
+      return (Array.isArray(state.inventoryMovements) ? state.inventoryMovements : []).filter(m => !isSoftDeletedTx(m));
+    }
+
+    function getCurrentActorLabel() {
+      if (currentSessionUser && currentSessionUser.email) {
+        return `${currentSessionUser.email} (${currentUserRole || "admin"})`;
+      }
+      if (currentBranchPinSession && currentBranchPinSession.branchName) {
+        return `PIN:${currentBranchPinSession.branchName}`;
+      }
+      return "system";
+    }
+
+    function openSoftDeleteModal(title, desc, onConfirm) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед устгах боломжгүй.");
+        return;
+      }
+      const titleEl = document.getElementById("softDeleteTitle");
+      const descEl = document.getElementById("softDeleteDesc");
+      const inpEl = document.getElementById("softDeleteReasonInput");
+      const okBtn = document.getElementById("softDeleteOkBtn");
+      if (!titleEl || !descEl || !inpEl || !okBtn) {
+        if (typeof onConfirm === "function") onConfirm("");
+        return;
+      }
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      inpEl.value = "";
+      pendingSoftDeleteAction = onConfirm;
+      okBtn.onclick = () => {
+        const reason = (inpEl.value || "").trim();
+        const fn = pendingSoftDeleteAction;
+        closeSoftDeleteModal();
+        if (typeof fn === "function") fn(reason);
+      };
+      document.getElementById("softDeleteModal").style.display = "flex";
+      setTimeout(() => inpEl.focus(), 40);
+    }
+
+    function closeSoftDeleteModal() {
+      pendingSoftDeleteAction = null;
+      const m = document.getElementById("softDeleteModal");
+      if (m) m.style.display = "none";
+    }
+
+    function applySoftDeleteMeta(tx, reason, batchId, deletedAt, deletedBy) {
+      tx.is_deleted = true;
+      tx.deleted_at = deletedAt;
+      tx.deleted_by = deletedBy;
+      tx.delete_reason = reason || null;
+      tx.deleted_batch_id = batchId;
+    }
+
+    function clearSoftDeleteMeta(tx) {
+      tx.is_deleted = false;
+      tx.deleted_at = null;
+      tx.deleted_by = null;
+      tx.delete_reason = null;
+      tx.deleted_batch_id = null;
+    }
+
+    function softDeleteSaleBatch(saleId, reason = "") {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед гүйлгээ устгах боломжгүй.");
+        return;
+      }
+      const sale = state.salesTx.find(s => s.id === saleId);
+      if (!sale) return;
+      if (!isOrgAdmin() && currentAssignedBranch && (sale.branch || "").trim() !== currentAssignedBranch) {
+        showToast("Зөвхөн өөрийн салбарын гүйлгээг устгана.");
+        return;
+      }
+
+      const batchId = "del_batch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const deletedAt = new Date().toISOString();
+      const deletedBy = getCurrentActorLabel();
+
+      applySoftDeleteMeta(sale, reason, batchId, deletedAt, deletedBy);
+
+      const linkedCashIds = new Set();
+      (state.cashTx || []).forEach(c => {
+        if (c.sourceSaleId === saleId && !isSoftDeletedTx(c)) {
+          applySoftDeleteMeta(c, reason || `Холбоотой борлуулалт: ${sale.doc}`, batchId, deletedAt, deletedBy);
+          linkedCashIds.add(c.id);
+        }
+      });
+
+      if (Array.isArray(sale.paymentLogs)) {
+        sale.paymentLogs.forEach(log => {
+          if (log && log.cashId && !linkedCashIds.has(log.cashId)) {
+            const c = (state.cashTx || []).find(x => x.id === log.cashId);
+            if (c && !isSoftDeletedTx(c)) {
+              applySoftDeleteMeta(c, reason || `Авлагын төлөлт: ${sale.doc}`, batchId, deletedAt, deletedBy);
+              linkedCashIds.add(c.id);
+            }
+          }
+        });
+      }
+
+      let linkedMovCount = 0;
+      (state.inventoryMovements || []).forEach(m => {
+        if (m.refSaleId === saleId && !isSoftDeletedTx(m)) {
+          applySoftDeleteMeta(m, reason || `Холбоотой борлуулалт: ${sale.doc}`, batchId, deletedAt, deletedBy);
+          linkedMovCount++;
+        }
+      });
+
+      populateSelects();
+      saveState();
+      renderAll();
+      showToast(
+        `${sale.doc} архивлагдлаа (Касс: ${linkedCashIds.size}, Бараа: ${linkedMovCount}).`
+      );
+    }
+
+    function softDeleteCashBatch(cashId, reason = "") {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед гүйлгээ устгах боломжгүй.");
+        return;
+      }
+      const target = (state.cashTx || []).find(c => c.id === cashId);
+      if (!target || isSoftDeletedTx(target)) return;
+
+      const batchId = "del_batch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const deletedAt = new Date().toISOString();
+      const deletedBy = getCurrentActorLabel();
+
+      applySoftDeleteMeta(target, reason, batchId, deletedAt, deletedBy);
+
+      if (target.linkedStmtId) {
+        const st = (state.statementLines || []).find(x => x.id === target.linkedStmtId);
+        if (st) st.feeRecorded = false;
+      }
+      if (target.linkedImportStmtId) {
+        const st = (state.statementLines || []).find(x => x.id === target.linkedImportStmtId);
+        if (st) st.imported = false;
+      }
+      if (target.linkedBulkFeeKey && state.feeExpenseRecordedKey === target.linkedBulkFeeKey) {
+        state.feeExpenseRecordedKey = "";
+        (state.statementLines || []).forEach(x => { x.feeRecorded = false; });
+      }
+      if (target.linkedPayrollMonth && state.payrollCashRecordedMonths && state.payrollCashRecordedMonths[target.linkedPayrollMonth]) {
+        delete state.payrollCashRecordedMonths[target.linkedPayrollMonth];
+      }
+
+      saveState();
+      renderAll();
+      showToast("Касс/банкны гүйлгээ архивлагдлаа.");
+    }
+
+    function softDeleteInvMovementBatch(movId, reason = "") {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед устгах боломжгүй.");
+        return;
+      }
+      const target = (state.inventoryMovements || []).find(m => m.id === movId);
+      if (!target || isSoftDeletedTx(target)) return;
+
+      const batchId = "del_batch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const deletedAt = new Date().toISOString();
+      const deletedBy = getCurrentActorLabel();
+
+      if (target.transferId) {
+        (state.inventoryMovements || []).forEach(m => {
+          if (m.transferId === target.transferId && !isSoftDeletedTx(m)) {
+            applySoftDeleteMeta(m, reason || "Салбар шилжүүлэг устгагдсан", batchId, deletedAt, deletedBy);
+          }
+        });
+      } else {
+        applySoftDeleteMeta(target, reason, batchId, deletedAt, deletedBy);
+      }
+
+      saveState();
+      renderInventory();
+      renderAdminArchive();
+      showToast("Барааны хөдөлгөөн архивлагдлаа.");
+    }
+
+    function restoreArchivedBatch(batchId, fallbackType = "", fallbackId = "") {
+      if (!currentSessionUser || !isAdminRoleUser()) {
+        showToast("Зөвхөн Админ эрхтэй хэрэглэгч сэргээх боломжтой.");
+        return;
+      }
+      let restoredCount = 0;
+
+      if (batchId) {
+        (state.salesTx || []).forEach(s => {
+          if (s.deleted_batch_id === batchId && isSoftDeletedTx(s)) {
+            clearSoftDeleteMeta(s);
+            if (s.payType !== "Зээл") {
+              const hasCash = (state.cashTx || []).some(c => c.sourceSaleId === s.id && !isSoftDeletedTx(c));
+              if (!hasCash) {
+                const cTx = {
+                  id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                  date: s.date,
+                  type: "Орлого",
+                  account: s.payType === "Бэлэн" ? "Бэлэн" : "Банк",
+                  amount: s.amount,
+                  desc: `[${s.branch}] ${s.doc} • ${s.customer} (${s.product}) [Сэргээгдсэн]`,
+                  sourceSaleId: s.id,
+                  isDemo: Boolean(s.isDemo)
+                };
+                state.cashTx.unshift(cTx);
+                syncCashToDb(cTx);
+              }
+            }
+            restoredCount++;
+          }
+        });
+
+        (state.cashTx || []).forEach(c => {
+          if (c.deleted_batch_id === batchId && isSoftDeletedTx(c)) {
+            clearSoftDeleteMeta(c);
+            if (c.linkedStmtId) {
+              const st = (state.statementLines || []).find(x => x.id === c.linkedStmtId);
+              if (st) st.feeRecorded = true;
+            }
+            if (c.linkedImportStmtId) {
+              const st = (state.statementLines || []).find(x => x.id === c.linkedImportStmtId);
+              if (st) st.imported = true;
+            }
+            if (c.linkedPayrollMonth) {
+              state.payrollCashRecordedMonths[c.linkedPayrollMonth] = c.id;
+            }
+            syncCashToDb(c);
+            restoredCount++;
+          }
+        });
+
+        (state.inventoryMovements || []).forEach(m => {
+          if (m.deleted_batch_id === batchId && isSoftDeletedTx(m)) {
+            clearSoftDeleteMeta(m);
+            restoredCount++;
+          }
+        });
+      } else if (fallbackType && fallbackId) {
+        const arr = fallbackType === "sales" ? state.salesTx
+          : fallbackType === "cash" ? state.cashTx
+          : state.inventoryMovements;
+        const item = (arr || []).find(x => x.id === fallbackId);
+        if (item) {
+          clearSoftDeleteMeta(item);
+          restoredCount = 1;
+        }
+      }
+
+      if (restoredCount === 0) {
+        showToast("Сэргээх бичлэг олдсонгүй.");
+        return;
+      }
+
+      populateSelects();
+      saveState();
+      renderAll();
+      showToast(`${restoredCount} бичлэг амжилттай сэргээгдлээ.`);
+    }
+
+    function renderAdminArchive() {
+      const panel = document.getElementById("adminArchivePanel");
+      const tbody = document.getElementById("archiveBody");
+      const summaryEl = document.getElementById("archiveSummaryText");
+      if (!panel || !tbody) return;
+
+      const canManage = Boolean(currentSessionUser) && isAdminRoleUser();
+      panel.style.display = canManage ? "block" : "none";
+      if (!canManage) return;
+
+      const typeFilter = document.getElementById("archiveTypeFilter")?.value || "ALL";
+      const q = (document.getElementById("archiveSearch")?.value || "").trim().toLowerCase();
+
+      const prodMap = new Map((state.inventoryProducts || []).map(p => [p.id, p]));
+      const items = [];
+
+      if (typeFilter === "ALL" || typeFilter === "sales") {
+        (state.salesTx || []).filter(isSoftDeletedTx).forEach(s => {
+          items.push({
+            kind: "sales",
+            kindLabel: '<span class="badge b-info">Борлуулалт</span>',
+            id: s.id,
+            date: s.date || "-",
+            title: `${s.doc || ""} • ${s.customer || ""} (${s.product || ""})`,
+            branch: s.branch || "-",
+            valueText: fmtMoney(s.amount || 0),
+            deletedAt: s.deleted_at || "-",
+            deletedBy: s.deleted_by || "-",
+            reason: s.delete_reason || "-",
+            batchId: s.deleted_batch_id || ""
+          });
+        });
+      }
+
+      if (typeFilter === "ALL" || typeFilter === "cash") {
+        (state.cashTx || []).filter(isSoftDeletedTx).forEach(c => {
+          items.push({
+            kind: "cash",
+            kindLabel: '<span class="badge b-warn">Касс/Банк</span>',
+            id: c.id,
+            date: c.date || "-",
+            title: `${c.type || ""} (${c.account || ""}) • ${c.desc || ""}`,
+            branch: "-",
+            valueText: fmtMoney(c.amount || 0),
+            deletedAt: c.deleted_at || "-",
+            deletedBy: c.deleted_by || "-",
+            reason: c.delete_reason || "-",
+            batchId: c.deleted_batch_id || ""
+          });
+        });
+      }
+
+      if (typeFilter === "ALL" || typeFilter === "inventory") {
+        (state.inventoryMovements || []).filter(isSoftDeletedTx).forEach(m => {
+          const p = prodMap.get(m.productId);
+          const qVal = Number(m.qty) || 0;
+          items.push({
+            kind: "inventory",
+            kindLabel: '<span class="badge b-bad">Бараа</span>',
+            id: m.id,
+            date: m.date || "-",
+            title: `${p ? p.name : m.productId} (${m.type || ""}) • ${m.note || ""}`,
+            branch: m.branch || "-",
+            valueText: `${qVal > 0 ? "+" + qVal : qVal} ${p?.unit || "ш"}`,
+            deletedAt: m.deleted_at || "-",
+            deletedBy: m.deleted_by || "-",
+            reason: m.delete_reason || "-",
+            batchId: m.deleted_batch_id || ""
+          });
+        });
+      }
+
+      const filtered = items.filter(it => {
+        if (!q) return true;
+        const hay = `${it.date} ${it.title} ${it.branch} ${it.valueText} ${it.deletedBy} ${it.reason} ${it.batchId}`.toLowerCase();
+        return hay.includes(q);
+      }).sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)));
+
+      if (summaryEl) {
+        summaryEl.textContent = `Архивт: ${filtered.length} бичлэг (Нийт устгагдсан: ${items.length})`;
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">Архивлагдсан гүйлгээ алга.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.slice(0, 200).map(it => {
+        const delTime = it.deletedAt && it.deletedAt !== "-" ? it.deletedAt.replace("T", " ").slice(0, 16) : "-";
+        const batchShort = it.batchId ? it.batchId.slice(-8) : "-";
+        return `
+          <tr>
+            <td>${it.kindLabel}</td>
+            <td>${escapeHtmlAttr(it.date)}</td>
+            <td><b>${escapeHtmlAttr(it.title)}</b></td>
+            <td>${escapeHtmlAttr(it.branch)}</td>
+            <td class="right"><b>${escapeHtmlAttr(it.valueText)}</b></td>
+            <td>
+              <div>${escapeHtmlAttr(delTime)}</div>
+              <div class="muted">${escapeHtmlAttr(it.deletedBy)}</div>
+            </td>
+            <td>
+              <div>${escapeHtmlAttr(it.reason)}</div>
+              <div class="muted" style="font-family:monospace;">${escapeHtmlAttr(batchShort)}</div>
+            </td>
+            <td class="no-print">
+              <button type="button" class="btn-success btn-sm" onclick="restoreArchivedBatch('${escapeHtmlAttr(it.batchId)}', '${escapeHtmlAttr(it.kind)}', '${escapeHtmlAttr(it.id)}')">Сэргээх</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     (async function boot() {
@@ -5841,7 +6252,7 @@ async function deleteCashFromDb(id) {
       const re = new RegExp("^" + escapedPrefix + "0*(\\d+)$", "i");
 
       let maxSeq = 0;
-      const salesList = (typeof state !== "undefined" && state && Array.isArray(state.salesTx)) ? state.salesTx : [];
+      const salesList = (typeof getActiveSalesTx === "function") ? getActiveSalesTx() : ((typeof state !== "undefined" && state && Array.isArray(state.salesTx)) ? state.salesTx : []);
       salesList.forEach(s => {
         const docStr = String((s && s.doc) || "").trim();
         const m = docStr.match(re);
