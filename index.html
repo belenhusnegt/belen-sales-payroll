@@ -6473,7 +6473,9 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
   (function () {
-    if (window.innerWidth > 768) return;
+    const MOBILE_MAX_W = 768;
+    const isMobile = () => window.innerWidth <= MOBILE_MAX_W;
+    let bootTimer = null;
 
     function pad2(n) {
       return String(n).padStart(2, "0");
@@ -6484,8 +6486,17 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     }
 
+    function hideEl(el) {
+      if (el) el.style.setProperty("display", "none", "important");
+    }
+
     function getActiveMobileBranchName(branchEl) {
-      if (typeof isBranchRestrictedUser === "function" && isBranchRestrictedUser() && typeof currentAssignedBranch === "string" && currentAssignedBranch.trim()) {
+      if (
+        typeof isBranchRestrictedUser === "function" &&
+        isBranchRestrictedUser() &&
+        typeof currentAssignedBranch === "string" &&
+        currentAssignedBranch.trim()
+      ) {
         return currentAssignedBranch.trim();
       }
       if (branchEl) {
@@ -6530,58 +6541,41 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
           ? lettersOnly + "X"
           : "БЛ";
 
-      if (numbersOnly) {
-        return `${baseTwo}${numbersOnly}`;
-      }
+      if (numbersOnly) return `${baseTwo}${numbersOnly}`;
 
       const allBranches = getAllKnownBranchNames(branchEl);
-      const sameBaseBranches = allBranches.filter(name => {
+      const sameBase = allBranches.filter(name => {
         const l = String(name || "").replace(/[^a-zA-Zа-яА-ЯёЁөүӨҮ]/g, "").toUpperCase();
         const b2 = l.length >= 2 ? l.slice(0, 2) : (l.length === 1 ? l + "X" : "БЛ");
         return b2 === baseTwo;
       });
 
-      if (sameBaseBranches.length > 1 && rawName) {
-        const idx = sameBaseBranches.findIndex(n => n.toLowerCase() === rawName.toLowerCase());
-        if (idx >= 0) {
-          return `${baseTwo}${idx + 1}`;
-        }
+      if (sameBase.length > 1 && rawName) {
+        const idx = sameBase.findIndex(n => n.toLowerCase() === rawName.toLowerCase());
+        if (idx >= 0) return `${baseTwo}${idx + 1}`;
       }
-
       return baseTwo;
     }
 
     function genSmartReceiptNo(branchEl) {
       const prefix = buildSmartBranchPrefix(branchEl);
-      const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp("^" + escapedPrefix + "0*(\\d+)$", "i");
-
+      const re = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "0*(\\d+)$", "i");
       let maxSeq = 0;
-      const salesList = (typeof getActiveSalesTx === "function") ? getActiveSalesTx() : ((typeof state !== "undefined" && state && Array.isArray(state.salesTx)) ? state.salesTx : []);
+
+      const salesList =
+        typeof getActiveSalesTx === "function"
+          ? getActiveSalesTx()
+          : (typeof state !== "undefined" && state && Array.isArray(state.salesTx) ? state.salesTx : []);
+
       salesList.forEach(s => {
-        const docStr = String((s && s.doc) || "").trim();
-        const m = docStr.match(re);
+        const m = String((s && s.doc) || "").trim().match(re);
         if (m) {
           const num = parseInt(m[1], 10);
-          if (!isNaN(num) && num > maxSeq) {
-            maxSeq = num;
-          }
+          if (!isNaN(num) && num > maxSeq) maxSeq = num;
         }
       });
 
-      const nextSeq = String(maxSeq + 1).padStart(4, "0");
-      return `${prefix}${nextSeq}`;
-    }
-
-    function hideFieldContainer(el) {
-      if (!el) return;
-      const box = el.closest(".form-group, .field, .input-group, .col, .mb-2, .mb-3, div");
-      if (box && box.querySelectorAll("input, select").length === 1) {
-        box.style.display = "none";
-      } else {
-        el.style.display = "none";
-        if (el.labels && el.labels[0]) el.labels[0].style.display = "none";
-      }
+      return `${prefix}${String(maxSeq + 1).padStart(4, "0")}`;
     }
 
     function findSaleFormElements() {
@@ -6590,155 +6584,89 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         Array.from(document.querySelectorAll('input[type="date"]')).find(
           el => !el.closest(".filter-card, .mobile-filter-content")
         );
-
-      const branchSelect =
-        document.getElementById("saleBranch") ||
-        Array.from(document.querySelectorAll("select, input")).find(sel => {
-          if (sel.closest(".filter-card, .mobile-filter-content")) return false;
-          const ctx = ((sel.labels && sel.labels[0] ? sel.labels[0].textContent : "") + " " + (sel.id || "") + " " + (sel.name || "")).toLowerCase();
-          return ctx.includes("салбар") || ctx.includes("branch");
-        });
-
-      const receiptInput =
-        document.getElementById("saleDoc") ||
-        Array.from(document.querySelectorAll('input[type="text"]')).find(inp => {
-          if (inp.closest(".filter-card, .mobile-filter-content")) return false;
-          const ctx = ((inp.placeholder || "") + " " + (inp.id || "") + " " + (inp.name || "")).toLowerCase();
-          return ctx.includes("баримт") || ctx.includes("receipt") || ctx.includes("doc") || ctx.includes("inv");
-        });
-
-      const staffSelect =
-        document.getElementById("saleEmp") ||
-        Array.from(document.querySelectorAll("select, input")).find(sel => {
-          if (sel.closest(".filter-card, .mobile-filter-content")) return false;
-          const ctx = ((sel.labels && sel.labels[0] ? sel.labels[0].textContent : "") + " " + (sel.id || "") + " " + (sel.name || "")).toLowerCase();
-          return ctx.includes("ажилтан") || ctx.includes("хариуцсан") || ctx.includes("staff") || ctx.includes("emp");
-        });
-
-      const paymentSelect =
-        document.getElementById("salePayType") ||
-        Array.from(document.querySelectorAll("select")).find(sel => {
-          if (sel.closest(".filter-card, .mobile-filter-content")) return false;
-          const ctx = ((sel.labels && sel.labels[0] ? sel.labels[0].textContent : "") + " " + (sel.id || "") + " " + (sel.name || "")).toLowerCase();
-          return ctx.includes("төлбөр") || ctx.includes("pay");
-        });
-
-      const amountInput =
-        document.getElementById("saleAmount") ||
-        document.querySelector('#saleAmount, [name="saleAmount"]') ||
-        Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
-          .find(inp => !inp.closest(".filter-card, .mobile-filter-content, .kpi"));
+      const branchSelect = document.getElementById("saleBranch");
+      const receiptInput = document.getElementById("saleDoc");
+      const staffSelect = document.getElementById("saleEmp");
+      const paymentSelect = document.getElementById("salePayType");
+      const amountInput = document.getElementById("saleAmount");
       if (amountInput && typeof enforceNumericOnlyInput === "function") {
         enforceNumericOnlyInput(amountInput);
       }
-
       return { dateInput, branchSelect, receiptInput, staffSelect, paymentSelect, amountInput };
     }
 
-    function setupBackdateButton(dateInput) {
-      if (!dateInput) return;
-      const container = dateInput.closest(".form-group, .field, .input-group, .col, .mb-2, .mb-3, div") || dateInput.parentElement;
-      if (!container || container.dataset.bhBackdateReady) return;
-      container.dataset.bhBackdateReady = "1";
-
-      const toggleBtn = document.createElement("button");
-      toggleBtn.type = "button";
-      toggleBtn.textContent = "Өөр огноогоор бүртгэх";
-      toggleBtn.style.cssText =
-        "display:inline-block;margin:4px 0 8px;padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fffbeb;color:#92400e;font-size:12px;font-weight:600;cursor:pointer;";
-
-      toggleBtn.addEventListener("click", () => {
-        const isHidden = container.style.display === "none" || dateInput.style.display === "none";
-        if (isHidden) {
-          container.style.display = "";
-          dateInput.style.display = "";
-          if (dateInput.labels && dateInput.labels[0]) dateInput.labels[0].style.display = "";
-          toggleBtn.textContent = "Огноог нуух";
-          dateInput.focus();
-        } else {
-          container.style.display = "none";
-          toggleBtn.textContent = "Өөр огноогоор бүртгэх";
-        }
-      });
-
-      container.insertAdjacentElement("beforebegin", toggleBtn);
-    }
-
-    function setupQuickAmountChips(amountInput) {
-      if (!amountInput) return;
-      if (typeof enforceNumericOnlyInput === "function") {
-        enforceNumericOnlyInput(amountInput);
+    function hideFieldContainer(el) {
+      if (!el) return;
+      const box = el.closest(".form-group, .field, .input-group, .col, .mb-2, .mb-3, div");
+      if (box && box.querySelectorAll("input, select").length === 1) {
+        hideEl(box);
+      } else {
+        hideEl(el);
+        if (el.labels && el.labels[0]) hideEl(el.labels[0]);
       }
-      amountInput.classList.add("mobile-amount-input");
-      amountInput.setAttribute("inputmode", "numeric");
-      amountInput.setAttribute("pattern", "[0-9]*");
-      amountInput.style.fontSize = window.innerWidth <= 480 ? "24px" : "26px";
-      amountInput.style.fontWeight = "700";
-      amountInput.style.lineHeight = "1.2";
-      amountInput.style.letterSpacing = "1px";
-      amountInput.style.textAlign = "center";
-      amountInput.style.padding = "12px 14px";
-
-      if (amountInput.dataset.bhChipsReady) return;
-      amountInput.dataset.bhChipsReady = "1";
-
-      const wrap = document.createElement("div");
-      wrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;";
-
-      [10000, 20000, 50000, 100000, 500000].forEach(val => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.textContent = "+" + val.toLocaleString("en-US");
-        chip.style.cssText =
-          "padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;";
-        chip.addEventListener("click", () => {
-          const cleanStr = typeof sanitizeNumericAmountValue === "function"
-            ? sanitizeNumericAmountValue(amountInput.value)
-            : String(amountInput.value || "").replace(/[^\d]/g, "");
-          const cur = Number(cleanStr) || 0;
-          amountInput.value = String(cur + val);
-          amountInput.dispatchEvent(new Event("input", { bubbles: true }));
-          amountInput.dispatchEvent(new Event("change", { bubbles: true }));
-        });
-        wrap.appendChild(chip);
-      });
-
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.textContent = "Цэвэрлэх";
-      clearBtn.style.cssText =
-        "padding:6px 10px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;cursor:pointer;";
-      clearBtn.addEventListener("click", () => {
-        amountInput.value = "";
-        amountInput.dispatchEvent(new Event("input", { bubbles: true }));
-        amountInput.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-      wrap.appendChild(clearBtn);
-
-      amountInput.insertAdjacentElement("afterend", wrap);
     }
 
-    function pickBestAmountFromText(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    function compactHeaderOnce() {
+      const brandEl = Array.from(document.querySelectorAll("h1, h2, h3, div, span, strong, b")).find(
+        el => (el.textContent || "").trim() === "Бэлэн Хүснэгт" && el.children.length === 0
+      );
+      if (!brandEl) return;
 
-      for (const line of lines) {
-        if (/нийт|дүн|төлөх|total|amount/i.test(line)) {
-          const matches = line.match(/\d[\d\s,.]{2,}/g);
-          if (matches && matches.length) {
-            const nums = matches
-              .map(m => Number(m.replace(/[^\d]/g, "")))
-              .filter(n => n >= 100 && n < 1000000000);
-            if (nums.length) return Math.max(...nums);
+      let headerBox = brandEl.closest("header, nav, .topbar, .header");
+      if (!headerBox) {
+        let cur = brandEl.parentElement;
+        for (let i = 0; i < 6 && cur; i++) {
+          const txt = cur.textContent || "";
+          if (txt.includes("Байгууллага:") && (txt.includes("Гарах") || txt.includes("JSON нөөцлөх"))) {
+            headerBox = cur;
+            break;
           }
+          cur = cur.parentElement;
         }
       }
+      if (!headerBox || document.getElementById("bhMobileHeaderCompact")) return;
+      headerBox.id = "bhMobileHeaderCompact";
 
-      const allMatches = rawText.match(/\d[\d\s,.]{2,}/g) || [];
-      const candidates = allMatches
-        .map(m => Number(m.replace(/[^\d]/g, "")))
-        .filter(n => n >= 100 && n < 1000000000);
+      const topBar = document.createElement("div");
+      topBar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;";
 
-      return candidates.length ? Math.max(...candidates) : null;
+      const leftGroup = document.createElement("div");
+      leftGroup.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;flex:1;";
+
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = "Бэлэн Хүснэгт";
+      titleSpan.style.cssText = "font-size:15px;font-weight:700;color:#ffffff;white-space:nowrap;";
+
+      const statusBadge = Array.from(headerBox.querySelectorAll("span, div, button, a")).find(
+        el => (el.textContent || "").includes("Supabase холбогдсон") || (el.textContent || "").includes("Холбогдсон")
+      );
+      const statusText = document.createElement("span");
+      statusText.textContent = statusBadge ? "● Холбогдсон" : "● Идэвхтэй";
+      statusText.style.cssText =
+        "font-size:11px;font-weight:600;color:#86efac;background:rgba(22,163,74,0.18);padding:3px 7px;border-radius:999px;white-space:nowrap;";
+
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.textContent = "Цэс / Нөөц ▾";
+      menuBtn.style.cssText =
+        "padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;";
+
+      const drawer = document.createElement("div");
+      drawer.style.cssText = "display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.14);";
+      Array.from(headerBox.children).forEach(ch => drawer.appendChild(ch));
+
+      let isOpen = false;
+      menuBtn.addEventListener("click", () => {
+        isOpen = !isOpen;
+        drawer.style.display = isOpen ? "block" : "none";
+        menuBtn.textContent = isOpen ? "Хаах ▴" : "Цэс / Нөөц ▾";
+      });
+
+      leftGroup.append(titleSpan, statusText);
+      topBar.append(leftGroup, menuBtn);
+      headerBox.style.padding = "10px 12px";
+      headerBox.style.marginBottom = "8px";
+      headerBox.append(topBar, drawer);
     }
 
     function compressImageToDataUrl(file, maxWidth = 1200) {
@@ -6751,8 +6679,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
             const canvas = document.createElement("canvas");
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL("image/jpeg", 0.85));
           };
           img.onerror = reject;
@@ -6763,11 +6690,28 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       });
     }
 
-    function initPosCameraOcr(amountInput) {
-      if (!amountInput || amountInput.dataset.bhPosOcrReady) return;
-      amountInput.dataset.bhPosOcrReady = "1";
+    function pickBestAmountFromText(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        if (/нийт|дүн|төлөх|total|amount/i.test(line)) {
+          const matches = line.match(/\d[\d\s,.]{2,}/g);
+          if (matches && matches.length) {
+            const nums = matches.map(m => Number(m.replace(/[^\d]/g, ""))).filter(n => n >= 100 && n < 1e9);
+            if (nums.length) return Math.max(...nums);
+          }
+        }
+      }
+      const all = (rawText.match(/\d[\d\s,.]{2,}/g) || [])
+        .map(m => Number(m.replace(/[^\d]/g, "")))
+        .filter(n => n >= 100 && n < 1e9);
+      return all.length ? Math.max(...all) : null;
+    }
+
+    function initPosCameraOnce(amountInput) {
+      if (!amountInput || document.getElementById("bhPosCameraBox")) return;
 
       const box = document.createElement("div");
+      box.id = "bhPosCameraBox";
       box.style.cssText = "margin:8px 0 10px;padding:10px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;";
 
       const fileInput = document.createElement("input");
@@ -6791,46 +6735,32 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         "display:none;width:100%;max-height:180px;object-fit:contain;margin-top:8px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;";
 
       scanBtn.addEventListener("click", () => fileInput.click());
-
       fileInput.addEventListener("change", async () => {
         const file = fileInput.files && fileInput.files[0];
         if (!file) return;
-
         try {
           scanBtn.disabled = true;
           scanBtn.textContent = "Уншиж байна...";
-          statusEl.textContent = "Зургийг бэлтгэж, тоонуудыг таньж байна...";
-
-          const compressedDataUrl = await compressImageToDataUrl(file);
-          previewImg.src = compressedDataUrl;
+          const dataUrl = await compressImageToDataUrl(file);
+          previewImg.src = dataUrl;
           previewImg.style.display = "block";
 
           if (!window.Tesseract) {
-            statusEl.textContent = "OCR сан ачаалагдаагүй байна. Зураг харагдаж байгаа тул дүнг гараар оруулна уу.";
+            statusEl.textContent = "OCR сан ачаалагдаагүй байна. Дүнг гараар оруулна уу.";
             return;
           }
-
-          const result = await window.Tesseract.recognize(compressedDataUrl, "eng", {
-            logger: m => {
-              if (m.status === "recognizing text" && typeof m.progress === "number") {
-                statusEl.textContent = `Баримт уншиж байна: ${Math.round(m.progress * 100)}%`;
-              }
-            }
-          });
-
-          const text = (result && result.data && result.data.text) || "";
-          const detectedAmount = pickBestAmountFromText(text);
-
-          if (detectedAmount) {
-            amountInput.value = detectedAmount;
+          const res = await window.Tesseract.recognize(dataUrl, "eng");
+          const detected = pickBestAmountFromText((res && res.data && res.data.text) || "");
+          if (detected) {
+            amountInput.value = String(detected);
             amountInput.dispatchEvent(new Event("input", { bubbles: true }));
             amountInput.dispatchEvent(new Event("change", { bubbles: true }));
-            statusEl.innerHTML = `<strong>Танигдсан дүн: ${detectedAmount.toLocaleString("en-US")}</strong> — зөв эсэхийг шалгаад хадгална уу.`;
+            statusEl.innerHTML = `<strong>Танигдсан дүн: ${detected.toLocaleString("en-US")}</strong>`;
           } else {
-            statusEl.textContent = "Дүн тодорхой танигдсангүй. Зураг дээрх дүнг харж гараар оруулна уу.";
+            statusEl.textContent = "Дүн тодорхой танигдсангүй. Гараар оруулна уу.";
           }
-        } catch (err) {
-          statusEl.textContent = "Камер/уншилтад алдаа гарлаа. Дүнг шууд гараар оруулна уу.";
+        } catch (_) {
+          statusEl.textContent = "Камер/уншилтад алдаа гарлаа.";
         } finally {
           scanBtn.disabled = false;
           scanBtn.textContent = "Камераар POS баримт унших";
@@ -6838,719 +6768,231 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         }
       });
 
-      box.appendChild(fileInput);
-      box.appendChild(scanBtn);
-      box.appendChild(statusEl);
-      box.appendChild(previewImg);
-
-      box.id = "bhPosCameraBox";
-
-      const saleHeading = Array.from(document.querySelectorAll("h2"))
-        .find(h => h.textContent && h.textContent.includes("Борлуулалт бүртгэх"));
-      const saleCard = saleHeading ? saleHeading.closest(".card") : amountInput.closest(".card");
-
-      if (saleCard && saleCard.parentElement) {
-        saleCard.insertAdjacentElement("beforebegin", box);
-      } else {
-        amountInput.insertAdjacentElement("beforebegin", box);
-      }
+      box.append(fileInput, scanBtn, statusEl, previewImg);
+      const dashboardTab = document.getElementById("tab-dashboard");
+      if (dashboardTab) dashboardTab.prepend(box);
     }
 
-    function applyAllMobileQuickEntry() {
-      const { dateInput, branchSelect, receiptInput, staffSelect, paymentSelect, amountInput } = findSaleFormElements();
-      const today = getTodayISO();
+    function initAmountAndPayControlsOnce(amountInput, paySelect) {
+      if (amountInput && !document.getElementById("bhAmountSingleRowBar")) {
+        amountInput.classList.add("mobile-amount-input");
+        amountInput.setAttribute("inputmode", "numeric");
+        amountInput.setAttribute("pattern", "[0-9]*");
 
-      if (dateInput) {
-        if (!dateInput.value) {
-          dateInput.value = today;
-          dateInput.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        setupBackdateButton(dateInput);
-        hideFieldContainer(dateInput);
-      }
+        const bar = document.createElement("div");
+        bar.id = "bhAmountSingleRowBar";
+        bar.style.cssText = "display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px;width:100%;";
 
-      if (branchSelect) {
-        if (branchSelect.tagName === "SELECT" && (!branchSelect.value || branchSelect.selectedIndex <= 0) && branchSelect.options.length > 1) {
-          const firstReal = Array.from(branchSelect.options).find(o => o.value && !/бүгд|сонгох/i.test(o.textContent));
-          if (firstReal) {
-            branchSelect.value = firstReal.value;
-            branchSelect.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        }
-        if (!branchSelect.dataset.bhBranchSyncBound) {
-          branchSelect.dataset.bhBranchSyncBound = "1";
-          const syncOnBranchChange = () => {
-            if (receiptInput) {
-              receiptInput.value = genSmartReceiptNo(branchSelect);
-              receiptInput.dispatchEvent(new Event("input", { bubbles: true }));
-            }
-          };
-          branchSelect.addEventListener("change", syncOnBranchChange);
-          branchSelect.addEventListener("input", syncOnBranchChange);
-        }
-        hideFieldContainer(branchSelect);
-      }
-
-      if (receiptInput) {
-        if (!receiptInput.value.trim() || /^INV-\d+$/i.test(receiptInput.value.trim())) {
-          receiptInput.value = genSmartReceiptNo(branchSelect);
-          receiptInput.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        hideFieldContainer(receiptInput);
-      }
-
-      if (staffSelect) {
-        const savedStaff = localStorage.getItem("bh_last_staff");
-        if (staffSelect.tagName === "SELECT") {
-          if (savedStaff && Array.from(staffSelect.options).some(o => o.value === savedStaff)) {
-            if (staffSelect.value !== savedStaff) {
-              staffSelect.value = savedStaff;
-              staffSelect.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-          } else if ((!staffSelect.value || staffSelect.selectedIndex <= 0) && staffSelect.options.length > 1) {
-            const firstStaff = Array.from(staffSelect.options).find(o => o.value && !/бүгд|сонгох/i.test(o.textContent));
-            if (firstStaff) {
-              staffSelect.value = firstStaff.value;
-              staffSelect.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-          }
-        } else if (savedStaff && !String(staffSelect.value || "").trim()) {
-          staffSelect.value = savedStaff;
-          staffSelect.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        if (!staffSelect.dataset.bhStaffBound) {
-          staffSelect.dataset.bhStaffBound = "1";
-          staffSelect.addEventListener("change", () => localStorage.setItem("bh_last_staff", staffSelect.value));
-          staffSelect.addEventListener("input", () => localStorage.setItem("bh_last_staff", staffSelect.value));
-        }
-        hideFieldContainer(staffSelect);
-      }
-
-      if (paymentSelect && paymentSelect.tagName === "SELECT" && (!paymentSelect.value || paymentSelect.selectedIndex <= 0)) {
-        const firstPay = Array.from(paymentSelect.options).find(o => o.value && !/бүгд|сонгох/i.test(o.textContent));
-        if (firstPay) {
-          paymentSelect.value = firstPay.value;
-          paymentSelect.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      }
-
-      document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        const ctx = ((cb.labels && cb.labels[0] ? cb.labels[0].textContent : "") + " " + (cb.parentElement ? cb.parentElement.textContent : "")).toLowerCase();
-        if (ctx.includes("шинэ хэрэглэгч") && !cb.dataset.bhNewUserDefaulted) {
-          cb.dataset.bhNewUserDefaulted = "1";
-          cb.checked = false;
-        }
-      });
-
-      setupQuickAmountChips(amountInput);
-      initPosCameraOcr(amountInput);
-
-      const formEl = (amountInput && amountInput.closest("form")) || (receiptInput && receiptInput.closest("form"));
-      const triggerRefillAfterSave = () => {
-        setTimeout(() => {
-          const latest = findSaleFormElements();
-          if (latest.receiptInput) {
-            latest.receiptInput.value = genSmartReceiptNo(latest.branchSelect);
-            latest.receiptInput.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-          if (latest.dateInput && !latest.dateInput.value) {
-            latest.dateInput.value = getTodayISO();
-            latest.dateInput.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        }, 400);
-      };
-
-      if (formEl && !formEl.dataset.bhSubmitRefillBound) {
-        formEl.dataset.bhSubmitRefillBound = "1";
-        formEl.addEventListener("submit", triggerRefillAfterSave);
-      }
-
-      if (typeof window.addSale === "function" && !window.addSale.__bhMobileWrapped) {
-        const origAddSale = window.addSale;
-        const wrappedAddSale = function (...args) {
-          const res = origAddSale.apply(this, args);
-          triggerRefillAfterSave();
-          return res;
+        const getCur = () => parseInt(String(amountInput.value || "").replace(/[^\d]/g, ""), 10) || 0;
+        const setVal = v => {
+          amountInput.value = v > 0 ? String(v) : "";
+          amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+          amountInput.dispatchEvent(new Event("change", { bubbles: true }));
         };
-        wrappedAddSale.__bhMobileWrapped = true;
-        window.addSale = wrappedAddSale;
+
+        [10000, 50000, 100000, 500000].forEach(add => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = `+${add / 1000}k`;
+          btn.style.cssText =
+            "padding:7px 2px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11px;font-weight:700;cursor:pointer;";
+          btn.addEventListener("click", () => setVal(getCur() + add));
+          bar.appendChild(btn);
+        });
+
+        const clr = document.createElement("button");
+        clr.type = "button";
+        clr.textContent = "Цэвэрлэх";
+        clr.style.cssText =
+          "padding:7px 2px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700;cursor:pointer;";
+        clr.addEventListener("click", () => {
+          setVal(0);
+          amountInput.focus();
+        });
+        bar.appendChild(clr);
+        amountInput.insertAdjacentElement("afterend", bar);
       }
-    }
 
-    window.addEventListener("load", () => {
-      setTimeout(applyAllMobileQuickEntry, 700);
-      setTimeout(applyAllMobileQuickEntry, 1800);
-    });
-  })();
-  (function reorderMobileSections() {
-  if (window.innerWidth > 768) return;
-
-  const applyOrder = () => {
-    const container = document.querySelector(".container");
-    const dashboardTab = document.getElementById("tab-dashboard");
-    if (!container || !dashboardTab) return;
-
-    // 1. Шүүлтүүрийн картыг олох ("Тайлант сар" агуулсан .card)
-    const monthInput = document.getElementById("fltMonth");
-    const filterCard = monthInput ? monthInput.closest(".card") : null;
-
-    // 2. Шинэ борлуулалт бүртгэх картыг олох
-    const saleHeading = Array.from(dashboardTab.querySelectorAll("h2"))
-      .find(h => h.textContent && h.textContent.includes("Шинэ борлуулалт бүртгэх"));
-    const saleCard = saleHeading ? saleHeading.closest(".card") : null;
-
-    // 3. Камер POS хайрцгийг олох (эсвэл initPosCameraOcr-оор үүссэн box)
-    const amountInput = document.getElementById("saleAmount");
-    if (amountInput && typeof initPosCameraOcr === "function") {
-      initPosCameraOcr(amountInput);
-    }
-    const posBox = document.getElementById("bhPosCameraBox");
-
-    // Хамгийн эхэнд: Камер POS унших хэсэг
-    if (posBox) {
-      dashboardTab.insertBefore(posBox, dashboardTab.firstElementChild);
-    }
-
-    // Дараа нь: Шинэ борлуулалт бүртгэх карт
-    if (saleCard) {
-      if (posBox && posBox.parentElement === dashboardTab) {
-        posBox.insertAdjacentElement("afterend", saleCard);
-      } else {
-        dashboardTab.insertBefore(saleCard, dashboardTab.firstElementChild);
-      }
-    }
-
-    // Хамгийн сүүлд: Шүүлтүүрийн карт (container эсвэл dashboardTab-ийн төгсгөлд)
-    if (filterCard) {
-      container.appendChild(filterCard);
-    }
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(applyOrder, 120));
-  } else {
-    setTimeout(applyOrder, 120);
-  }
-})();
-  (function setupSingleRowPayButtons() {
-  if (window.innerWidth > 768) return;
-
-  const paySelect = document.getElementById("salePayType");
-  if (!paySelect) return;
-
-  const wrapId = "bhPayRowButtons";
-  if (document.getElementById(wrapId)) return;
-
-  const items = [
-    { label: "Дансаар", match: "Банк" },
-    { label: "Бэлнээр", match: "Бэлэн" },
-    { label: "Зээлээр", match: "Зээл" }
-  ];
-
-  const row = document.createElement("div");
-  row.id = wrapId;
-  row.style.cssText =
-    "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;width:100%;";
-
-  const buttons = items.map(item => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = item.label;
-    btn.dataset.payMatch = item.match;
-    btn.style.cssText =
-      "padding:8px 6px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;text-align:center;";
-
-    btn.addEventListener("click", () => {
-      const targetOption = Array.from(paySelect.options).find(opt =>
-        String(opt.value || opt.textContent || "").includes(item.match)
-      );
-      if (targetOption) {
-        paySelect.value = targetOption.value;
-        paySelect.dispatchEvent(new Event("change", { bubbles: true }));
-        paySelect.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      syncActiveState();
-    });
-
-    row.appendChild(btn);
-    return btn;
-  });
-
-  function syncActiveState() {
-    const currentVal = String(paySelect.value || "");
-    buttons.forEach(btn => {
-      const isActive = currentVal.includes(btn.dataset.payMatch);
-      btn.style.background = isActive ? "#0284c7" : "#f8fafc";
-      btn.style.color = isActive ? "#ffffff" : "#0f172a";
-      btn.style.borderColor = isActive ? "#0284c7" : "#cbd5e1";
-    });
-  }
-
-  paySelect.addEventListener("change", syncActiveState);
-  paySelect.style.display = "none";
-  paySelect.insertAdjacentElement("afterend", row);
-  syncActiveState();
-})();
-  (function setupSingleRowAmountBar() {
-  if (window.innerWidth > 768) return;
-
-  const amountInput = document.getElementById("saleAmount");
-  if (!amountInput) return;
-
-  const barId = "bhAmountSingleRowBar";
-  if (document.getElementById(barId)) return;
-
-  amountInput.style.fontSize = window.innerWidth <= 480 ? "24px" : "26px";
-  amountInput.style.fontWeight = "700";
-  amountInput.style.lineHeight = "1.2";
-  amountInput.style.letterSpacing = "1px";
-
-  const presets = [
-    { label: "+10k", add: 10000 },
-    { label: "+50k", add: 50000 },
-    { label: "+100k", add: 100000 },
-    { label: "+500k", add: 500000 }
-  ];
-
-  const bar = document.createElement("div");
-  bar.id = barId;
-  bar.style.cssText =
-    "display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px;width:100%;";
-
-  const getCurrentAmount = () => {
-    const raw = String(amountInput.value || "").replace(/[^\d]/g, "");
-    return raw ? parseInt(raw, 10) : 0;
-  };
-
-  const setAmount = (val) => {
-    const cleanVal = Math.max(0, parseInt(val || 0, 10) || 0);
-    amountInput.value = cleanVal > 0 ? String(cleanVal) : "";
-    amountInput.dispatchEvent(new Event("input", { bubbles: true }));
-    amountInput.dispatchEvent(new Event("change", { bubbles: true }));
-  };
-
-  presets.forEach(p => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = p.label;
-    btn.style.cssText =
-      "padding:7px 2px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;";
-    btn.addEventListener("click", () => {
-      setAmount(getCurrentAmount() + p.add);
-    });
-    bar.appendChild(btn);
-  });
-
-  const clearBtn = document.createElement("button");
-  clearBtn.type = "button";
-  clearBtn.textContent = "Цэвэрлэх";
-  clearBtn.style.cssText =
-    "padding:7px 2px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;";
-  clearBtn.addEventListener("click", () => {
-    setAmount(0);
-    amountInput.focus();
-  });
-  bar.appendChild(clearBtn);
-
-  amountInput.insertAdjacentElement("afterend", bar);
-    const hideOldChips = () => {
-    const parent = bar.parentElement;
-    if (!parent) return;
-    Array.from(parent.children).forEach(el => {
-      if (el === bar || el === amountInput || el.id === "saleAmount") return;
-      const t = (el.textContent || "").replace(/\s+/g, " ");
-      const hasOldPreset =
-        t.includes("+10,000") ||
-        t.includes("+20,000") ||
-        t.includes("+50,000") ||
-        t.includes("+100,000") ||
-        t.includes("+500,000");
-      if (hasOldPreset) {
-        el.style.setProperty("display", "none", "important");
-      }
-    });
-  };
-
-  hideOldChips();
-  setTimeout(hideOldChips, 400);
-  setTimeout(hideOldChips, 1200);
-})();
-  (function optimizeMobileFormCompactAndSubmit() {
-  if (window.innerWidth > 768) return;
-
-  const amountInput = document.getElementById("saleAmount");
-  if (!amountInput) return;
-
-  const formCard =
-    amountInput.closest("form, .card, .panel, .box") ||
-    amountInput.parentElement?.closest("div");
-  if (!formCard) return;
-
-  const findContainerByText = (keywords) => {
-    const candidates = Array.from(formCard.querySelectorAll("div, label, section"));
-    for (const el of candidates) {
-      if (el === formCard || el.contains(amountInput)) continue;
-      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!text || text.length > 260) continue;
-      const matched = keywords.some(k => text.includes(k));
-      if (matched && el.querySelector("input, select, textarea")) {
-        return el;
-      }
-    }
-    return null;
-  };
-
-  // 3a. НӨАТ болон Касс руу татах сонголтыг нэг мөрөнд зэрэгцүүлэх
-  const vatBox = findContainerByText(["НӨАТ-тэй дүн", "НӨАТ", "10%"]);
-  const cashPullBox = findContainerByText(["Касс руу", "автоматаар татах", "Бэлэн/Банк"]);
-
-  if (vatBox && cashPullBox && vatBox !== cashPullBox && !document.getElementById("bhVatCashRow")) {
-    const row = document.createElement("div");
-    row.id = "bhVatCashRow";
-    row.style.cssText =
-      "display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;align-items:center;width:100%;";
-
-    [vatBox, cashPullBox].forEach(box => {
-      box.style.margin = "0";
-      box.style.padding = "6px 8px";
-      box.style.borderRadius = "8px";
-      box.style.background = "#f8fafc";
-      box.style.border = "1px solid #e2e8f0";
-      box.style.fontSize = "12px";
-      row.appendChild(box);
-    });
-
-    const payRow = document.getElementById("bhPayRowButtons");
-    if (payRow) {
-      payRow.insertAdjacentElement("afterend", row);
-    } else {
-      amountInput.parentElement.insertAdjacentElement("afterend", row);
-    }
-  }
-
-  // 3b. Ховор өөрчлөгддөг талбаруудыг хураах хэсэгт оруулах
-  const extraBoxes = [
-    findContainerByText(["Шинэ хэрэглэгч"]),
-    findContainerByText(["Тэмдэглэл", "Нэмэлт", "Тайлбар", "Баримтын дугаар"])
-  ].filter((el, idx, arr) => el && el !== vatBox && el !== cashPullBox && arr.indexOf(el) === idx);
-
-  if (extraBoxes.length > 0 && !document.getElementById("bhMobileExtraToggle")) {
-    const extraWrap = document.createElement("div");
-    extraWrap.id = "bhMobileExtraWrap";
-    extraWrap.style.cssText = "display:none;margin-top:6px;";
-
-    extraBoxes.forEach(box => {
-      extraWrap.appendChild(box);
-    });
-
-    const toggleBtn = document.createElement("button");
-    toggleBtn.id = "bhMobileExtraToggle";
-    toggleBtn.type = "button";
-    toggleBtn.textContent = "Нэмэлт талбар (Шинэ хэрэглэгч / Тайлбар) ▾";
-    toggleBtn.style.cssText =
-      "width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px dashed #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:600;cursor:pointer;text-align:left;";
-
-    let opened = false;
-    toggleBtn.addEventListener("click", () => {
-      opened = !opened;
-      extraWrap.style.display = opened ? "block" : "none";
-      toggleBtn.textContent = opened
-        ? "Нэмэлт талбарыг хураах ▴"
-        : "Нэмэлт талбар (Шинэ хэрэглэгч / Тайлбар) ▾";
-    });
-
-    const anchor = document.getElementById("bhVatCashRow") || amountInput.parentElement;
-    anchor.insertAdjacentElement("afterend", toggleBtn);
-    toggleBtn.insertAdjacentElement("afterend", extraWrap);
-  }
-
-  // 4. Хадгалах товчийг (+ Борлуулалт нэмэх) тод, хялбар хүрэх газар байрлуулах
-  const submitBtn = Array.from(formCard.querySelectorAll("button, input[type='submit']")).find(btn => {
-    const t = (btn.textContent || btn.value || "").trim();
-    return t.includes("Борлуулалт нэмэх") || t.includes("Хадгалах") || t.includes("Бүртгэх");
-  });
-
-  if (submitBtn) {
-    submitBtn.style.cssText =
-      "width:100%;padding:12px 14px;margin-top:8px;border-radius:10px;background:#0284c7;color:#ffffff;font-size:15px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(2,132,199,0.25);";
-
-    const placeAboveExtra =
-      document.getElementById("bhMobileExtraToggle") ||
-      document.getElementById("bhVatCashRow");
-    if (placeAboveExtra && submitBtn.parentElement) {
-      placeAboveExtra.insertAdjacentElement("afterend", submitBtn);
-    }
-  }
-})();
-  (function compactMobileHeader() {
-  if (window.innerWidth > 768) return;
-
-  const brandEl = Array.from(document.querySelectorAll("h1, h2, h3, div, span, strong, b")).find(el => {
-    const t = (el.textContent || "").trim();
-    return t === "Бэлэн Хүснэгт" && el.children.length === 0;
-  });
-  if (!brandEl) return;
-
-  // Дээд хар цэс/хэсгийн контейнерыг олох
-  let headerBox = brandEl.closest("header, nav, .topbar, .header");
-  if (!headerBox) {
-    let cur = brandEl.parentElement;
-    for (let i = 0; i < 6 && cur; i++) {
-      const txt = cur.textContent || "";
-      if (txt.includes("Байгууллага:") && (txt.includes("Гарах") || txt.includes("JSON нөөцлөх"))) {
-        headerBox = cur;
-        break;
-      }
-      cur = cur.parentElement;
-    }
-  }
-  if (!headerBox || document.getElementById("bhMobileHeaderCompact")) return;
-  headerBox.id = "bhMobileHeaderCompact";
-
-  // Дээд мөр: Брэнд + Холболтын төлөв + Цэс/Нөөц товч
-  const topBar = document.createElement("div");
-  topBar.style.cssText =
-    "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;";
-
-  const leftGroup = document.createElement("div");
-  leftGroup.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;flex:1;";
-
-  const titleClone = document.createElement("span");
-  titleClone.textContent = "Бэлэн Хүснэгт";
-  titleClone.style.cssText = "font-size:15px;font-weight:700;color:#ffffff;white-space:nowrap;";
-
-  const statusBadge = Array.from(headerBox.querySelectorAll("span, div, button, a")).find(el => {
-    const t = (el.textContent || "").trim();
-    return t.includes("Supabase холбогдсон") || t.includes("Холбогдсон");
-  });
-
-  const statusText = document.createElement("span");
-  statusText.textContent = statusBadge ? "● Холбогдсон" : "● Идэвхтэй";
-  statusText.style.cssText =
-    "font-size:11px;font-weight:600;color:#86efac;background:rgba(22,163,74,0.18);padding:3px 7px;border-radius:999px;white-space:nowrap;";
-
-  leftGroup.appendChild(titleClone);
-  leftGroup.appendChild(statusText);
-
-  const menuBtn = document.createElement("button");
-  menuBtn.type = "button";
-  menuBtn.textContent = "Цэс / Нөөц ▾";
-  menuBtn.style.cssText =
-    "padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;";
-
-  topBar.appendChild(leftGroup);
-  topBar.appendChild(menuBtn);
-
-  // Бусад бүх мэдээлэл, товчийг хураах сав руу зөөх
-  const drawer = document.createElement("div");
-  drawer.style.cssText =
-    "display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.14);";
-
-  const childrenToMove = Array.from(headerBox.children).filter(
-    ch => ch !== topBar && ch !== drawer
-  );
-  childrenToMove.forEach(ch => drawer.appendChild(ch));
-
-  let isOpen = false;
-  menuBtn.addEventListener("click", () => {
-    isOpen = !isOpen;
-    drawer.style.display = isOpen ? "block" : "none";
-    menuBtn.textContent = isOpen ? "Хаах ▴" : "Цэс / Нөөц ▾";
-  });
-
-  headerBox.style.padding = "10px 12px";
-  headerBox.style.marginBottom = "8px";
-  headerBox.appendChild(topBar);
-  headerBox.appendChild(drawer);
-})();
-  (function compactMobileAuditAlert() {
-  if (window.innerWidth > 768) return;
-
-  const alertEl = Array.from(document.querySelectorAll("div, section, aside, p")).find(el => {
-    const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-    const len = t.length;
-    return (
-      len > 15 &&
-      len < 300 &&
-      (t.includes("Хяналтын сануулга") || t.includes("Тулгаагүй")) &&
-      el.children.length <= 5
-    );
-  });
-
-  if (!alertEl || document.getElementById("bhCompactAuditAlert")) return;
-  alertEl.id = "bhCompactAuditAlert";
-
-  const fullText = (alertEl.textContent || "").replace(/\s+/g, " ").trim();
-
-  // Тоо ба дүнг (жишээ нь: 2 гүйлгээ (10,050,000 ₮)) ялгаж авах
-  const countMatch = fullText.match(/(\d+\s*гүйлгээ)/i);
-  const amountMatch = fullText.match(/([\d,\s]+\s*[₮])/);
-  const shortSummary =
-    countMatch || amountMatch
-      ? `Сануулга: Тулгаагүй ${[countMatch?.[1], amountMatch?.[1]].filter(Boolean).join(" ")}`
-      : fullText.slice(0, 62) + (fullText.length > 62 ? "…" : "");
-
-  const originalHtml = alertEl.innerHTML;
-  let expanded = false;
-
-  alertEl.style.cssText =
-    "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin:6px 0;border-radius:8px;font-size:11.5px;line-height:1.3;cursor:pointer;";
-
-  const renderCompact = () => {
-    expanded = false;
-    alertEl.innerHTML = `
-      <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortSummary}</span>
-      <span style="font-size:10.5px;font-weight:700;opacity:0.8;white-space:nowrap;">Дэлгэрэнгүй ▾</span>
-    `;
-  };
-
-  const renderExpanded = () => {
-    expanded = true;
-    alertEl.innerHTML = `
-      <div style="width:100%;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <strong style="font-size:11.5px;">Хяналтын сануулга</strong>
-          <span style="font-size:10.5px;font-weight:700;">Хураах ▴</span>
-        </div>
-        <div style="font-size:11.5px;line-height:1.4;">${originalHtml}</div>
-      </div>
-    `;
-  };
-
-  alertEl.addEventListener("click", (e) => {
-    if (e.target.closest("a, button, input, select")) return;
-    if (expanded) {
-      renderCompact();
-    } else {
-      renderExpanded();
-    }
-  });
-
-  renderCompact();
-})();
-  (function hideExactFourMobileItems() {
-    const isMobile = () => window.innerWidth <= 768;
-
-    const hideEl = (el) => {
-      if (!el) return;
-      el.style.setProperty("display", "none", "important");
-    };
-
-    const applyExactHide = () => {
-      if (!isMobile()) return;
-
-      // 1. Дээд бүх табууд
-      document.querySelectorAll(".tabs-wrap, .tab-btn").forEach(hideEl);
-
-      // 2. Сануулга
-      document.querySelectorAll("#dataHealthBanner, #bhCompactAuditAlert, .health-banner").forEach(hideEl);
-
-      // 3. Шүүлтүүр
-      const fltMonth = document.getElementById("fltMonth");
-      if (fltMonth) {
-        hideEl(fltMonth.closest(".card"));
-      }
-      document.querySelectorAll(".mobile-filter-toggle, .mobile-filter-content").forEach(hideEl);
-
-      // 4. Өдөр тутмын борлуулалт & Касс/Банкны хураангуй
-      document.querySelectorAll("#tab-dashboard .card").forEach((card) => {
-        const h2 = card.querySelector("h2");
-        const headText = (h2 ? h2.textContent : "").replace(/\s+/g, " ").trim();
-        if (
-          headText.includes("Өдөр тутмын борлуулалт") &&
-          headText.includes("Касс/Банкны хураангуй")
-        ) {
-          hideEl(card);
+      if (paySelect && !document.getElementById("bhPayRowButtons")) {
+        const row = document.createElement("div");
+        row.id = "bhPayRowButtons";
+        row.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;width:100%;";
+
+        const defs = [
+          { label: "Дансаар", match: "Банк" },
+          { label: "Бэлнээр", match: "Бэлэн" },
+          { label: "Зээлээр", match: "Зээл" }
+        ];
+
+        const btns = defs.map(d => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = d.label;
+          btn.dataset.payMatch = d.match;
+          btn.style.cssText =
+            "padding:8px 6px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;";
+          btn.addEventListener("click", () => {
+            const opt = Array.from(paySelect.options).find(o => String(o.value || o.textContent || "").includes(d.match));
+            if (opt) {
+              paySelect.value = opt.value;
+              paySelect.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            syncPayBtns();
+          });
+          row.appendChild(btn);
+          return btn;
+        });
+
+        function syncPayBtns() {
+          const cur = String(paySelect.value || "");
+          btns.forEach(b => {
+            const active = cur.includes(b.dataset.payMatch);
+            b.style.background = active ? "#0284c7" : "#f8fafc";
+            b.style.color = active ? "#ffffff" : "#0f172a";
+            b.style.borderColor = active ? "#0284c7" : "#cbd5e1";
+          });
         }
-      });
-    };
 
-    applyExactHide();
-    setTimeout(applyExactHide, 200);
-    setTimeout(applyExactHide, 800);
-    window.addEventListener("resize", applyExactHide);
-  })();
+        paySelect.addEventListener("change", syncPayBtns);
+        paySelect.style.display = "none";
+        paySelect.insertAdjacentElement("afterend", row);
+        syncPayBtns();
+      }
+    }
 
-  (function makeTwoMobileTablesCollapsible() {
-    if (window.innerWidth > 768) return;
-
-    const targetTitles = [
-      "Зээлийн борлуулалт & Авлагын бүртгэл",
-      "Борлуулалтын гүйлгээний жагсаалт"
-    ];
-
-    const setupCards = () => {
-      if (window.innerWidth > 768) return;
-
-      document.querySelectorAll("#tab-dashboard .card").forEach((card) => {
+    function initCollapsibleTablesOnce() {
+      const titles = ["Зээлийн борлуулалт & Авлагын бүртгэл", "Борлуулалтын гүйлгээний жагсаалт"];
+      document.querySelectorAll("#tab-dashboard .card").forEach(card => {
         if (card.dataset.bhCollapsibleReady) return;
         const h2 = card.querySelector("h2");
         if (!h2) return;
-
-        const titleText = (h2.textContent || "").replace(/\s+/g, " ").trim();
-        const isTarget = targetTitles.some((t) => titleText.includes(t));
-        if (!isTarget) return;
+        const txt = (h2.textContent || "").replace(/\s+/g, " ").trim();
+        if (!titles.some(t => txt.includes(t))) return;
 
         card.dataset.bhCollapsibleReady = "1";
-
-        // Гарчгийн мөрийг олох (хэрэв h2 нь flex wrapper дотор байвал тэр wrapper-ийг авна)
-        const headerRow = (h2.parentElement && h2.parentElement !== card && h2.parentElement.querySelector("button"))
+        const headerRow = h2.parentElement && h2.parentElement !== card && h2.parentElement.querySelector("button")
           ? h2.parentElement
           : h2;
 
-        // Агуулгыг тусад нь саванд хийж эхэндээ нуух
-        const contentWrap = document.createElement("div");
-        contentWrap.className = "bh-mobile-collapse-body";
-        contentWrap.style.display = "none";
-        contentWrap.style.marginTop = "10px";
-
-        Array.from(card.children).forEach((child) => {
-          if (child !== headerRow) {
-            contentWrap.appendChild(child);
-          }
+        const body = document.createElement("div");
+        body.style.cssText = "display:none;margin-top:10px;";
+        Array.from(card.children).forEach(ch => {
+          if (ch !== headerRow) body.appendChild(ch);
         });
-        card.appendChild(contentWrap);
+        card.appendChild(body);
 
-        // Нээх / Хаах товч
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
         toggleBtn.textContent = "Нээх ▾";
         toggleBtn.style.cssText =
-          "padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;";
+          "padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;";
+
+        const onToggle = () => {
+          const open = body.style.display === "block";
+          body.style.display = open ? "none" : "block";
+          toggleBtn.textContent = open ? "Нээх ▾" : "Хураах ▴";
+        };
 
         if (headerRow === h2) {
-          const flexHead = document.createElement("div");
-          flexHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;";
+          const head = document.createElement("div");
+          head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;";
           h2.style.margin = "0";
-          card.insertBefore(flexHead, contentWrap);
-          flexHead.appendChild(h2);
-          flexHead.appendChild(toggleBtn);
-          flexHead.addEventListener("click", (e) => {
-            if (e.target.closest("button") && e.target !== toggleBtn) return;
-            toggleState();
+          card.insertBefore(head, body);
+          head.append(h2, toggleBtn);
+          head.addEventListener("click", e => {
+            if (!e.target.closest("button") || e.target === toggleBtn) onToggle();
           });
         } else {
           headerRow.style.cursor = "pointer";
-          headerRow.style.marginBottom = "0";
-          headerRow.style.gap = "8px";
           headerRow.appendChild(toggleBtn);
-          headerRow.addEventListener("click", (e) => {
-            if (e.target.closest("button") && e.target !== toggleBtn) return;
-            toggleState();
+          headerRow.addEventListener("click", e => {
+            if (!e.target.closest("button") || e.target === toggleBtn) onToggle();
           });
         }
+      });
+    }
 
-        function toggleState() {
-          const isHidden = contentWrap.style.display === "none";
-          contentWrap.style.display = isHidden ? "block" : "none";
-          toggleBtn.textContent = isHidden ? "Хураах ▴" : "Нээх ▾";
+    function applyMobileRefresh() {
+      if (!isMobile()) return;
+
+      document.querySelectorAll(".tabs-wrap, .tab-btn, #dataHealthBanner, #bhCompactAuditAlert, .health-banner, .mobile-filter-toggle, .mobile-filter-content").forEach(hideEl);
+      const fltMonth = document.getElementById("fltMonth");
+      if (fltMonth) hideEl(fltMonth.closest(".card"));
+
+      document.querySelectorAll("#tab-dashboard .card").forEach(card => {
+        const h2 = card.querySelector("h2");
+        const head = (h2 ? h2.textContent : "").replace(/\s+/g, " ").trim();
+        if (head.includes("Өдөр тутмын борлуулалт") && head.includes("Касс/Банкны хураангуй")) {
+          hideEl(card);
         }
       });
-    };
 
-    setupCards();
-    setTimeout(setupCards, 250);
-    setTimeout(setupCards, 900);
+      const { dateInput, branchSelect, receiptInput, staffSelect, paymentSelect, amountInput } = findSaleFormElements();
+      if (dateInput && !dateInput.value) dateInput.value = getTodayISO();
+      hideFieldContainer(dateInput);
+      hideFieldContainer(branchSelect);
+      hideFieldContainer(receiptInput);
+      hideFieldContainer(staffSelect);
+
+      if (receiptInput && (!receiptInput.value.trim() || /^INV-\d+$/i.test(receiptInput.value.trim()))) {
+        receiptInput.value = genSmartReceiptNo(branchSelect);
+      }
+
+      compactHeaderOnce();
+      initPosCameraOnce(amountInput);
+      initAmountAndPayControlsOnce(amountInput, paymentSelect);
+      initCollapsibleTablesOnce();
+
+      const container = document.querySelector(".container");
+      const filterCard = fltMonth ? fltMonth.closest(".card") : null;
+      if (container && filterCard && container.lastElementChild !== filterCard) {
+        container.appendChild(filterCard);
+      }
+    }
+
+    function bootMobile() {
+      if (!isMobile()) return;
+      applyMobileRefresh();
+
+      const { branchSelect, receiptInput, staffSelect } = findSaleFormElements();
+      if (branchSelect && !branchSelect.dataset.bhSync) {
+        branchSelect.dataset.bhSync = "1";
+        branchSelect.addEventListener("change", () => {
+          if (receiptInput) receiptInput.value = genSmartReceiptNo(branchSelect);
+        });
+      }
+      if (staffSelect && !staffSelect.dataset.bhSync) {
+        staffSelect.dataset.bhSync = "1";
+        const saveStaff = () => localStorage.setItem("bh_last_staff", staffSelect.value || "");
+        staffSelect.addEventListener("change", saveStaff);
+        staffSelect.addEventListener("input", saveStaff);
+      }
+
+      if (typeof window.addSale === "function" && !window.addSale.__bhUnified) {
+        const orig = window.addSale;
+        const wrapped = function (...args) {
+          const res = orig.apply(this, args);
+          setTimeout(() => {
+            const latest = findSaleFormElements();
+            if (latest.receiptInput) latest.receiptInput.value = genSmartReceiptNo(latest.branchSelect);
+            if (latest.dateInput && !latest.dateInput.value) latest.dateInput.value = getTodayISO();
+          }, 250);
+          return res;
+        };
+        wrapped.__bhUnified = true;
+        window.addSale = wrapped;
+      }
+    }
+
+    window.__bhRefreshMobileUI = applyMobileRefresh;
+    document.addEventListener("DOMContentLoaded", () => {
+      clearTimeout(bootTimer);
+      bootTimer = setTimeout(bootMobile, 250);
+    });
+    window.addEventListener("resize", () => {
+      clearTimeout(bootTimer);
+      bootTimer = setTimeout(bootMobile, 200);
+    });
   })();
 </script>
 </body>
