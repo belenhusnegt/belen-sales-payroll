@@ -2814,7 +2814,11 @@
         badge.className = "badge b-warn";
         return;
       }
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  global: {
+    headers: { apikey: SUPABASE_ANON_KEY },
+  },
+});
 
       sbClient.auth.onAuthStateChange(async (_event, session) => {
         currentSessionUser = session ? session.user : null;
