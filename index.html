@@ -2333,42 +2333,46 @@
     }
 
     async function resolveUserOrgId(user) {
-      if (!user || !sbClient) return STATE_ROW_ID;
-      const fallbackOrg = "org_" + String(user.id || "").replace(/-/g, "").slice(0, 10);
-      try {
-        const { data, error } = await sbClient
-          .from("user_profiles")
-          .select("org_id, role, assigned_branch, max_branch_logins")
-          .eq("id", user.id)
-          .maybeSingle();
+  if (!user || !sbClient) return STATE_ROW_ID;
+  const fallbackOrg = "org_" + String(user.id || "").replace(/-/g, "").slice(0, 10);
+  try {
+    const { data, error } = await sbClient
+      .from("user_profiles")
+      .select("org_id, role, assigned_branch, max_branch_logins")
+      .eq("id", user.id)
+      .maybeSingle();
 
-        if (!error && data) {
-          currentUserRole = (data.role || "admin").trim();
-          currentAssignedBranch = (data.assigned_branch || "").trim();
-          currentMaxBranchLogins = Number(data.max_branch_logins) || 0;
-          if (data.org_id && String(data.org_id).trim() !== "org_default_v1") {
-            return String(data.org_id).trim();
-          }
-        }
+    if (!error && data) {
+      currentUserRole = (data.role || "admin").trim();
+      currentAssignedBranch = (data.assigned_branch || "").trim();
+      currentMaxBranchLogins = Number(data.max_branch_logins) || 0;
 
-        const metaOrg = user.user_metadata && (user.user_metadata.org_id || user.user_metadata.orgCode);
-        const assignedOrg = (metaOrg && String(metaOrg).trim() && String(metaOrg).trim() !== "org_default_v1")
-          ? String(metaOrg).trim()
-          : fallbackOrg;
-
-        await sbClient.from("user_profiles").upsert({
-          id: user.id,
-          email: user.email || "",
-          org_id: assignedOrg,
-          role: currentUserRole || "admin",
-          assigned_branch: currentAssignedBranch || null
-        });
-
-        return assignedOrg;
-      } catch (_) {
-        return fallbackOrg;
+      const existingOrg = String(data.org_id || "").trim();
+      if (existingOrg) {
+        return existingOrg;
       }
     }
+
+    const metaOrg = user.user_metadata && (user.user_metadata.org_id || user.user_metadata.orgCode);
+    const assignedOrg = (metaOrg && String(metaOrg).trim() && String(metaOrg).trim() !== "org_default_v1")
+      ? String(metaOrg).trim()
+      : fallbackOrg;
+
+    if (!data) {
+      await sbClient.from("user_profiles").insert({
+        id: user.id,
+        email: user.email || "",
+        org_id: assignedOrg,
+        role: currentUserRole || "admin",
+        assigned_branch: currentAssignedBranch || null
+      });
+    }
+
+    return assignedOrg;
+  } catch (_) {
+    return fallbackOrg;
+  }
+}
 
     async function handleAuthLogin(event) {
       event.preventDefault();
