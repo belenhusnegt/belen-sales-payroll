@@ -4559,10 +4559,6 @@ async function deleteCashFromDb(id) {
             `;
           }).join("");
 
-      const activeSales = typeof getActiveSalesTx === "function"
-        ? getActiveSalesTx()
-        : (state.salesTx || []);
-
       const saleOptionsHtml = activeSales
         .map(s => {
           const exp = getReconcilableExpectedAmount(s);
