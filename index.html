@@ -2960,7 +2960,7 @@ async function deleteCashFromDb(id) {
       const prevFltBranch = fltBranch.value;
 
       fltBranch.innerHTML = '<option value="Бүх салбар">Бүх салбар</option>' +
-        branches.map(b => `<option value="${b}">${b}</option>`).join("");
+        branches.map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`).join("")
       if (prevFltBranch && [...fltBranch.options].some(o => o.value === prevFltBranch)) {
         fltBranch.value = prevFltBranch;
       } else {
@@ -2969,7 +2969,7 @@ async function deleteCashFromDb(id) {
 
       const saleBranchInp = document.getElementById("saleBranch");
       if (isBranchRestrictedUser()) {
-        fltBranch.innerHTML = `<option value="${currentAssignedBranch.replace(/"/g, "&quot;")}">${currentAssignedBranch}</option>`;
+        fltBranch.innerHTML = `<option value="${escapeHtmlAttr(currentAssignedBranch)}">${escapeHtmlAttr(currentAssignedBranch)}</option>`;
         fltBranch.value = currentAssignedBranch;
         fltBranch.disabled = true;
         if (saleBranchInp) {
@@ -2995,7 +2995,7 @@ async function deleteCashFromDb(id) {
       const fltEmp = document.getElementById("fltEmp");
       const prevFltEmp = fltEmp.value;
       fltEmp.innerHTML = '<option value="Бүх ажилтан">Бүх ажилтан</option>' +
-        empNames.map(name => `<option value="${name.replace(/"/g, "&quot;")}">${name}</option>`).join("");
+  empNames.map(name => `<option value="${escapeHtmlAttr(name)}">${escapeHtmlAttr(name)}</option>`).join("");
       if (prevFltEmp && [...fltEmp.options].some(o => o.value === prevFltEmp)) {
         fltEmp.value = prevFltEmp;
       } else {
@@ -3003,8 +3003,8 @@ async function deleteCashFromDb(id) {
       }
 
       document.getElementById("empSuggest").innerHTML = empNames
-        .map(n => `<option value="${n.replace(/"/g, "&quot;")}"></option>`)
-        .join("");
+  .map(n => `<option value="${escapeHtmlAttr(n)}"></option>`)
+  .join("");
 
       const scopeList = [
         "Бүх ажилтан",
@@ -4389,21 +4389,21 @@ async function deleteCashFromDb(id) {
             const vatAmt = getSaleVatAmount(s);
             return `
               <tr>
-                <td>${s.date}</td>
-                <td><b>${s.doc}</b></td>
-                <td>${s.branch || "-"}</td>
-                <td>${s.customer}</td>
-                <td>${s.product || "-"}</td>
-                <td>${empName}</td>
-                <td>${s.payType}</td>
+                <td>${escapeHtmlAttr(s.date)}</td>
+                <td><b>${escapeHtmlAttr(s.doc)}</b></td>
+                <td>${escapeHtmlAttr(s.branch || "-")}</td>
+                <td>${escapeHtmlAttr(s.customer)}</td>
+                <td>${escapeHtmlAttr(s.product || "-")}</td>
+                <td>${escapeHtmlAttr(empName)}</td>
+                <td>${escapeHtmlAttr(s.payType)}</td>
                 <td class="right">${fmtMoney(netAmt)}</td>
                 <td class="right">${s.hasVat ? fmtMoney(vatAmt) : '<span class="muted">0 ₮</span>'}</td>
                 <td class="right"><b>${fmtMoney(s.amount)}</b></td>
                 <td>${s.reconciled ? '<span class="badge b-ok">Тулгагдсан</span>' : '<span class="badge b-bad">Тулгаагүй</span>'}</td>
                 <td class="no-print">
                   <div class="row-actions">
-                    <button class="btn-light btn-sm" onclick="openEditSaleModal('${s.id}')">Засах</button>
-                    <button class="btn-danger btn-sm guard-lockable" onclick="deleteSale('${s.id}')">Устгах</button>
+                    <button class="btn-light btn-sm" onclick="openEditSaleModal('${escapeHtmlAttr(s.id)}')">Засах</button>
+                    <button class="btn-danger btn-sm guard-lockable" onclick="deleteSale('${escapeHtmlAttr(s.id)}')">Устгах</button>
                   </div>
                 </td>
               </tr>
@@ -5083,12 +5083,12 @@ async function deleteCashFromDb(id) {
         ? '<tr><td colspan="6" class="muted">Шүүлтүүрт тохирох касс/банкны гүйлгээ алга.</td></tr>'
         : filteredCash.map(c => `
             <tr>
-              <td>${c.date}</td>
-              <td>${c.type === "Орлого" ? '<span class="badge b-ok">Орлого</span>' : '<span class="badge b-bad">Зарлага</span>'}</td>
-              <td>${c.account}</td>
-              <td>${c.desc}</td>
-              <td class="right"><b>${fmtMoney(c.amount)}</b></td>
-              <td class="no-print"><button class="btn-danger btn-sm guard-lockable" onclick="deleteCashTx('${c.id}')">Устгах</button></td>
+        <td>${escapeHtmlAttr(c.date)}</td>
+        <td>${c.type === "Орлого" ? '<span class="badge b-ok">Орлого</span>' : '<span class="badge b-bad">Зарлага</span>'}</td>
+        <td>${escapeHtmlAttr(c.account)}</td>
+        <td>${escapeHtmlAttr(c.desc)}</td>
+        <td class="right"><b>${fmtMoney(c.amount)}</b></td>
+        <td class="no-print"><button class="btn-danger btn-sm guard-lockable" onclick="deleteCashTx('${escapeHtmlAttr(c.id)}')">Устгах</button></td>
             </tr>
           `).join("");
     }
@@ -5619,6 +5619,9 @@ async function deleteCashFromDb(id) {
       renderInventory();
       renderAdminRoleManager();
       applyGuardModeUI();
+      if (typeof window.__bhRefreshMobileUI === "function") {
+    window.__bhRefreshMobileUI();
+  }
     }
 
     function exportSalesCSV() {
