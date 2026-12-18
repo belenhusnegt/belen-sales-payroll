@@ -2960,7 +2960,7 @@ async function deleteCashFromDb(id) {
       const prevFltBranch = fltBranch.value;
 
       fltBranch.innerHTML = '<option value="Бүх салбар">Бүх салбар</option>' +
-        branches.map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`).join("")
+        branches.map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`).join("");
       if (prevFltBranch && [...fltBranch.options].some(o => o.value === prevFltBranch)) {
         fltBranch.value = prevFltBranch;
       } else {
@@ -2984,7 +2984,7 @@ async function deleteCashFromDb(id) {
       }
 
       document.getElementById("branchSuggest").innerHTML = branches
-        .map(b => `<option value="${b.replace(/"/g, "&quot;")}"></option>`)
+        .map(b => `<option value="${escapeHtmlAttr(b)}"></option>`)
         .join("");
 
       const empNames = [...new Set([
@@ -3013,13 +3013,13 @@ async function deleteCashFromDb(id) {
       ];
       const scopeDl = document.getElementById("targetScopeSuggest");
       if (scopeDl) {
-        scopeDl.innerHTML = scopeList.map(x => `<option value="${x.replace(/"/g, "&quot;")}"></option>`).join("");
+        scopeDl.innerHTML = scopeList.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
       }
 
       const custs = [...new Set(state.salesTx.map(s => s.customer).filter(Boolean))];
       const prods = [...new Set([...(state.inventoryProducts || []).map(p => p.name), ...state.salesTx.map(s => s.product)].filter(Boolean))];
-      document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${c.replace(/"/g, "&quot;")}"></option>`).join("");
-      document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${p.replace(/"/g, "&quot;")}"></option>`).join("");
+      document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
+      document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
 
       refreshNextDocPlaceholder();
       populateMergeOptions();
@@ -4305,7 +4305,11 @@ async function deleteCashFromDb(id) {
 
       const { cashBal, bankBal, netBal } = getAccountBalances();
 
-      const totalReceivable = state.salesTx.reduce((a, s) => {
+      const branchScopedSales = isBranchRestrictedUser()
+        ? state.salesTx.filter(s => (s.branch || "").trim() === currentAssignedBranch)
+        : state.salesTx;
+
+      const totalReceivable = branchScopedSales.reduce((a, s) => {
         const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
         return a + rem;
       }, 0);
@@ -4327,7 +4331,7 @@ async function deleteCashFromDb(id) {
       document.getElementById("kpiNewCustTotal").textContent = String(totalNewCust);
       document.getElementById("kpiReceivableSub").textContent = `Үлдэгдэл авлага: ${fmtMoney(totalReceivable)}`;
 
-      const recRows = state.salesTx.filter(s => {
+      const recRows = branchScopedSales.filter(s => {
         const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
         return rem > 0 || s.payType === "Зээл";
       });
@@ -4346,21 +4350,21 @@ async function deleteCashFromDb(id) {
               ? '<span class="muted">Төлөлт ороогүй</span>'
               : logs.map((l, idx) => `
                   <div class="pay-log-line">
-                    <span>${l.date} (${l.account || "Банк"}): <b>${fmtMoney(l.amount)}</b></span>
+                    <span>${escapeHtmlAttr(l.date)} (${escapeHtmlAttr(l.account || "Банк")}): <b>${fmtMoney(l.amount)}</b></span>
                     ${(l.cashId || logs.length > 1)
-                      ? `<button class="btn-light btn-sm no-print guard-lockable" style="padding:2px 6px; font-size:11px;" onclick="removePaymentLogItem('${s.id}', ${idx})">Буцаах</button>`
+                      ? `<button class="btn-light btn-sm no-print guard-lockable" style="padding:2px 6px; font-size:11px;" onclick="removePaymentLogItem('${escapeHtmlAttr(s.id)}', ${idx})">Буцаах</button>`
                       : ""}
                   </div>
                 `).join("");
 
             return `
               <tr>
-                <td>${s.date}</td>
+                <td>${escapeHtmlAttr(s.date)}</td>
                 <td>${rem > 0 ? calcAgingBadge(s.date) : '<span class="badge b-ok">Төлөгдсөн</span>'}</td>
-                <td><b>${s.doc}</b></td>
-                <td>${s.branch || "-"}</td>
-                <td>${s.customer}</td>
-                <td>${empName}</td>
+                <td><b>${escapeHtmlAttr(s.doc)}</b></td>
+                <td>${escapeHtmlAttr(s.branch || "-")}</td>
+                <td>${escapeHtmlAttr(s.customer)}</td>
+                <td>${escapeHtmlAttr(empName)}</td>
                 <td class="right">${fmtMoney(s.amount)}</td>
                 <td class="right">${fmtMoney(paid)}</td>
                 <td class="right"><b>${fmtMoney(rem)}</b></td>
@@ -4368,12 +4372,12 @@ async function deleteCashFromDb(id) {
                 <td class="no-print">
                   ${rem > 0 ? `
                     <div class="row-actions">
-                      <input type="number" id="${inputId}" value="${rem}" style="width:105px; padding:5px 7px;" />
-                      <select id="${accId}" style="width:82px; padding:5px 6px; font-size:12px;">
+                      <input type="number" id="${escapeHtmlAttr(inputId)}" value="${rem}" style="width:105px; padding:5px 7px;" />
+                      <select id="${escapeHtmlAttr(accId)}" style="width:82px; padding:5px 6px; font-size:12px;">
                         <option value="Банк">Банк</option>
                         <option value="Бэлэн">Бэлэн</option>
                       </select>
-                      <button class="btn-success btn-sm" onclick="payReceivable('${s.id}', '${inputId}', '${accId}')">Төлөх</button>
+                      <button class="btn-success btn-sm" onclick="payReceivable('${escapeHtmlAttr(s.id)}', '${escapeHtmlAttr(inputId)}', '${escapeHtmlAttr(accId)}')">Төлөх</button>
                     </div>
                   ` : '<span class="badge b-ok">Хаагдсан</span>'}
                 </td>
@@ -4499,10 +4503,10 @@ async function deleteCashFromDb(id) {
             const expAmt = getReconcilableExpectedAmount(s);
             return `
               <tr>
-                <td>${s.date}</td>
-                <td><b>${s.doc}</b></td>
-                <td>${s.customer}</td>
-                <td>${s.payType}${s.payType === "Зээл" ? ` <span class="muted">(Төлсөн: ${fmtMoney(s.paid)})</span>` : ""}</td>
+                <td>${escapeHtmlAttr(s.date)}</td>
+                <td><b>${escapeHtmlAttr(s.doc)}</b></td>
+                <td>${escapeHtmlAttr(s.customer)}</td>
+                <td>${escapeHtmlAttr(s.payType)}${s.payType === "Зээл" ? ` <span class="muted">(Төлсөн: ${fmtMoney(s.paid)})</span>` : ""}</td>
                 <td class="right"><b>${fmtMoney(expAmt)}</b></td>
                 <td>${s.reconciled ? '<span class="badge b-ok">Тулгагдсан</span>' : '<span class="badge b-bad">Тулгаагүй</span>'}</td>
                 <td>
@@ -4557,8 +4561,8 @@ async function deleteCashFromDb(id) {
 
             return `
               <tr>
-                <td>${st.date}</td>
-                <td>${st.desc}</td>
+                <td>${escapeHtmlAttr(st.date)}</td>
+                <td>${escapeHtmlAttr(st.desc)}</td>
                 <td class="right"><b>${fmtMoney(st.amount)}</b></td>
                 <td class="right">${fmtMoney(displayFee)}${(Number(st.fee) || 0) === 0 && displayFee > 0 ? '<br><span class="muted">(зөрүү)</span>' : ""}</td>
                 <td>
@@ -4920,8 +4924,8 @@ async function deleteCashFromDb(id) {
         ? '<tr><td colspan="8" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>'
         : rows.map(r => `
             <tr>
-              <td><b>${r.name}</b></td>
-              <td>${r.branch}</td>
+              <td><b>${escapeHtmlAttr(r.name)}</b></td>
+              <td>${escapeHtmlAttr(r.branch)}</td>
               <td class="right">${fmtMoney(r.base)}</td>
               <td class="right">${fmtMoney(r.bonus)}</td>
               <td class="right"><b>${fmtMoney(r.gross)}</b></td>
@@ -5003,8 +5007,8 @@ async function deleteCashFromDb(id) {
         ? '<tr><td colspan="5" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
         : people.map(emp => `
             <tr>
-              <td><b>${emp.name}</b></td>
-              <td>${emp.branch || "—"}</td>
+              <td><b>${escapeHtmlAttr(emp.name)}</b></td>
+              <td>${escapeHtmlAttr(emp.branch || "—")}</td>
               <td class="right">
                 <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
               </td>
