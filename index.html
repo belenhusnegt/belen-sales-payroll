@@ -5023,7 +5023,7 @@ function runAndShowPayrollCloseCheck() {
       c.amount,
       c.paid,
       c.rem,
-      csvEscape(${share}%),
+      csvEscape(`${share}%`),
     ].join(","));
   });
 
