@@ -643,8 +643,8 @@
         </div>
       </div>
 
-      <div class="card no-print">
-        <h2>Шинэ борлуулалт бүртгэх </h2>
+      <div class="card no-print" id="saleEntryCard">
+  <h2>Шинэ борлуулалт бүртгэх</h2>
         <div class="grid-6" style="margin-bottom:10px;">
           <div>
             <label>Огноо</label>
@@ -7025,6 +7025,7 @@ return pulled;
       });
 
       box.append(fileInput, scanBtn, statusEl, previewImg);
+      box.id = "posOcrCard";
       const dashboardTab = document.getElementById("tab-dashboard");
       if (dashboardTab) dashboardTab.prepend(box);
     }
@@ -7251,6 +7252,30 @@ return pulled;
       bootTimer = setTimeout(bootMobile, 200);
     });
   })();
+    function syncMobileSaleFormOrder() {
+  const saleCard = document.getElementById('saleEntryCard');
+  const ocrCard = document.getElementById('posOcrCard');
+  if (!saleCard || !ocrCard) return;
+
+  if (!window.__bhSaleAnchor && saleCard.parentNode) {
+    const marker = document.createComment('sale-card-anchor');
+    saleCard.parentNode.insertBefore(marker, saleCard);
+    window.__bhSaleAnchor = marker;
+  }
+
+  const isMobile = window.matchMedia('(max-width: 768px)').matches;
+  if (isMobile) {
+    if (ocrCard.nextElementSibling !== saleCard) {
+      ocrCard.insertAdjacentElement('afterend', saleCard);
+    }
+  } else if (window.__bhSaleAnchor?.parentNode) {
+    window.__bhSaleAnchor.parentNode.insertBefore(saleCard, window.__bhSaleAnchor.nextSibling);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => setTimeout(syncMobileSaleFormOrder, 150));
+window.addEventListener('resize', syncMobileSaleFormOrder);
+setInterval(syncMobileSaleFormOrder, 1000);
 </script>
 </body>
 </html>
