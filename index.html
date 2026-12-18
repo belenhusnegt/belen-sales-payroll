@@ -4960,7 +4960,7 @@ function runAndShowPayrollCloseCheck() {
     ...branches.map(b => rows.reduce((a, r) => a + (r.branches[b] || 0), 0)),
     totCnt,
     totalAmt,
-    csvEscape("100.0%")
+    csvEscape("100.0%"),
   ].join(","));
 
   lines.push([
@@ -5017,19 +5017,19 @@ function runAndShowPayrollCloseCheck() {
   cRows.forEach(c => {
     const share = totalRecAmt > 0 ? ((c.rem / totalRecAmt) * 100).toFixed(1) : "0.0";
     lines.push([
-      csvEscape(r.name)
-      `"${[...c.branches].join(", ")}"`,
+      csvEscape(r.name),
+      csvEscape([...c.branches].join(", ")),
       c.count,
       c.amount,
       c.paid,
       c.rem,
-      csvEscape(${share}%)
+      csvEscape(${share}%),
     ].join(","));
   });
 
   lines.push([
-    csvEscape("НИЙТ")
-    '""',
+    csvEscape("НИЙТ"),
+    csvEscape(""),
     totalCnt,
     totalSalesAmt,
     totalPaidAmt,
@@ -5923,7 +5923,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
     csvEscape(s.payType),
     s.amount,
     s.paid || 0,
-    csvEscape(s.reconciled ? "Тийм" : "Үгүй")
+    csvEscape(s.reconciled ? "Тийм" : "Үгүй"),
         ].join(","));
       });
       const salesMonth = document.getElementById("fltMonth")?.value || "";
