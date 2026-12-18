@@ -2867,10 +2867,9 @@
     }
 
     async function syncCashToDb(tx) {
-  if (!dbConnected || !sbClient || !hasSyncAuth() || !tx?.id) return;
+  if (!dbConnected || !sbClient || !hasSyncAuth() || !tx) return;
   try {
     const payload = {
-      id: tx.id,
       org_id: STATE_ROW_ID,
       tx_date: tx.date,
       account_type: tx.account_type || tx.account || "cash",
@@ -2879,12 +2878,18 @@
       description: tx.desc,
       source_ref: tx.sourceRef || tx.source_ref || null
     };
-    const { error } = await sbClient
-      .from("cash_transactions")
-      .upsert(payload, { onConflict: "id" });
+
+    const existingId = Number.isInteger(Number(tx.dbId)) ? Number(tx.dbId) : null;
+    const query = existingId
+      ? sbClient.from("cash_transactions").update(payload).eq("id", existingId)
+      : sbClient.from("cash_transactions").insert(payload).select("id").single();
+
+    const { data, error } = await query;
     if (error) {
       console.warn("Supabase cash sync error:", error);
+      return;
     }
+    if (data?.id) tx.dbId = data.id;
   } catch (e) {
     console.warn("Supabase cash sync:", e);
   }
