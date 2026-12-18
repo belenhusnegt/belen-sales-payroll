@@ -5948,7 +5948,9 @@ async function deleteCashFromDb(id) {
           if (s.deleted_batch_id === batchId && isSoftDeletedTx(s)) {
             clearSoftDeleteMeta(s);
             if (s.payType !== "Зээл") {
-              const hasCash = (state.cashTx || []).some(c => c.sourceSaleId === s.id && !isSoftDeletedTx(c));
+              const hasCash = (state.cashTx || []).some(
+  c => c.sourceSaleId === s.id && (!isSoftDeletedTx(c) || c.deleted_batch_id === batchId)
+);
               if (!hasCash) {
                 const cTx = {
                   id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
