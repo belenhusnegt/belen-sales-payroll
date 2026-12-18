@@ -4947,16 +4947,16 @@ function runAndShowPayrollCloseCheck() {
     const share = totalAmt > 0 ? ((r.amount / totalAmt) * 100).toFixed(1) : "0.0";
     totCnt += Number(r.count) || 0;
     lines.push([
-      csvEscape(r.name)
+      csvEscape(r.name),
       ...branches.map(b => r.branches[b] || 0),
       r.count,
       r.amount,
-      csvEscape(${share}%)
+      csvEscape(`${share}%`),
     ].join(","));
   });
 
   lines.push([
-    csvEscape("НИЙТ")
+    csvEscape("НИЙТ"),
     ...branches.map(b => rows.reduce((a, r) => a + (r.branches[b] || 0), 0)),
     totCnt,
     totalAmt,
