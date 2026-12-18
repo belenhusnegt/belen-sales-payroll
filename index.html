@@ -5017,7 +5017,7 @@ function runAndShowPayrollCloseCheck() {
   cRows.forEach(c => {
     const share = totalRecAmt > 0 ? ((c.rem / totalRecAmt) * 100).toFixed(1) : "0.0";
     lines.push([
-      csvEscape(r.name),
+      csvEscape(c.name),
       csvEscape([...c.branches].join(", ")),
       c.count,
       c.amount,
@@ -5909,23 +5909,60 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
     }
 
     function exportSalesCSV() {
-      const rows = getFilteredSales(false);
-      const headers = ["Огноо", "Баримт", "Салбар", "Харилцагч", "Бүтээгдэхүүн", "Хариуцсан хүн", "Төлбөр", "Дүн", "Төлсөн", "Тулгагдсан"];
-      const lines = [headers.join(",")];
-      rows.forEach(s => {
-        lines.push([
-          csvEscape(s.date),
-    csvEscape(s.doc),
-    csvEscape(s.branch || ""),
-    csvEscape(s.customer),
-    csvEscape(s.product || ""),
-    csvEscape(getEmployeeLabel(s.empId)),
-    csvEscape(s.payType),
-    s.amount,
-    s.paid || 0,
-    csvEscape(s.reconciled ? "Тийм" : "Үгүй"),
-        ].join(","));
-      });
+  const rows = getFilteredSales(false);
+  const headers = [
+    "Огноо",
+    "Баримт",
+    "Салбар",
+    "Харилцагч",
+    "Бүтээгдэхүүн",
+    "Хариуцсан хүн",
+    "Төлбөр",
+    "Цэвэр дүн",
+    "НӨАТ (10%)",
+    "Дүн",
+    "Төлсөн",
+    "Тулгагдсан"
+  ];
+  const lines = [headers.join(",")];
+
+  rows.forEach(s => {
+    const amount = Number(s.amount || 0);
+    const net = typeof getSaleNetAmount === "function"
+      ? getSaleNetAmount(s)
+      : (s.hasVat ? Math.round(amount / 1.1) : amount);
+    const vat = typeof getSaleVatAmount === "function"
+      ? getSaleVatAmount(s)
+      : Math.max(0, amount - net);
+
+    lines.push([
+      csvEscape(s.date),
+      csvEscape(s.doc),
+      csvEscape(s.branch || ""),
+      csvEscape(s.customer),
+      csvEscape(s.product || ""),
+      csvEscape(getEmployeeLabel(s.empId)),
+      csvEscape(s.payType),
+      net,
+      vat,
+      amount,
+      s.paid || 0,
+      csvEscape(s.reconciled ? "Тийм" : "Үгүй")
+    ].join(","));
+  });
+
+  const salesMonth = document.getElementById("fltMonth")?.value || "";
+  const salesColCount = headers.length;
+  lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", salesColCount, salesMonth));
+
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `sales_report_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
       const salesMonth = document.getElementById("fltMonth")?.value || "";
 const salesColCount = (lines[0] || "").split(",").length || 10;
 lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", salesColCount, salesMonth));
