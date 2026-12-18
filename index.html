@@ -2914,9 +2914,7 @@ async function syncCashToDb(tx) {
   } catch (e) {
     console.warn("Supabase cash sync:", e);
   }
-}
-
-    const existingId = Number.isInteger(Number(tx.dbId)) ? Number(tx.dbId) : null;
+const existingId = Number.isInteger(Number(tx.dbId)) ? Number(tx.dbId) : null;
     const query = existingId
       ? sbClient.from("cash_transactions").update(payload).eq("id", existingId)
       : sbClient.from("cash_transactions").insert(payload).select("id").single();
