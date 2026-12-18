@@ -2341,7 +2341,7 @@
         showAuthError("Нэвтрэх үед алдаа гарлаа.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Нэвтрэх";
+        btn.textContent = "Админаар нэвтрэх";
       }
     }
 
@@ -2652,7 +2652,7 @@
       }, 450);
     }
     async function manualCloudPull() {
-      if (!currentSessionUser) {
+      if (!hasSyncAuth()) {
         setAuthScreenVisible(true);
         return;
       }
@@ -2812,7 +2812,7 @@
     }
 
     async function syncCashToDb(tx) {
-      if (!dbConnected || !sbClient || !currentSessionUser) return;
+      if (!dbConnected || !sbClient || !hasSyncAuth()) return;
       try {
         await sbClient.from("cash_transactions").upsert({
           id: tx.id,
