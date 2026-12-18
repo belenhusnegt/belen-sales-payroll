@@ -4058,6 +4058,30 @@ function runAndShowPayrollCloseCheck() {
       : `${m} сарын чек: ${issues} өнчин идэвхтэй мөр олдлоо.`
   );
 }
+    function buildAuditCsvRow(label, colCount, monthPrefix = "") {
+  const chk = typeof runMonthEndIntegrityCheck === "function"
+    ? runMonthEndIntegrityCheck(monthPrefix)
+    : {
+        orphanActiveCashCount: 0,
+        orphanActiveMovesCount: 0,
+        archivedSalesCount: 0,
+        archivedSalesAmount: 0,
+        archivedCashCount: 0,
+        archivedCashAmount: 0
+      };
+
+  const cells = [
+    `"${label} (Архивлагдсан ${monthPrefix || "Бүгд"})"`,
+    `"Өнчин касс:${chk.orphanActiveCashCount} / Бараа:${chk.orphanActiveMovesCount}"`,
+    `"Борлуулалт:${chk.archivedSalesCount} (${chk.archivedSalesAmount})"`,
+    `"Касс:${chk.archivedCashCount} (${chk.archivedCashAmount})"`
+  ];
+
+  while (cells.length < colCount) {
+    cells.push('""');
+  }
+  return cells.slice(0, colCount).join(",");
+}
     function exportPayrollExcel() {
   const m = document.getElementById("fltMonth").value || "2026-12";
   const rows = getCurrentMonthPayrollRows();
@@ -5297,6 +5321,9 @@ function runAndShowPayrollCloseCheck() {
           c.amount
         ].join(","));
       });
+      const cashMonth = document.getElementById("cashFltMonth")?.value || document.getElementById("fltMonth")?.value || "";
+const cashColCount = (lines[0] || "").split(",").length || 5;
+lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth));
       const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -5673,6 +5700,9 @@ function runAndShowPayrollCloseCheck() {
           Number(p.salePrice) || 0
         ].join(","));
       });
+      const invMonth = (document.getElementById("invFltMonth")?.value || document.getElementById("fltMonth")?.value || "");
+const invColCount = (lines[0] || "").split(",").length || 5;
+lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -5888,6 +5918,9 @@ function runAndShowPayrollCloseCheck() {
           s.reconciled ? "Тийм" : "Үгүй"
         ].join(","));
       });
+      const salesMonth = document.getElementById("fltMonth")?.value || "";
+const salesColCount = (lines[0] || "").split(",").length || 10;
+lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", salesColCount, salesMonth));
       const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
