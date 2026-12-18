@@ -6707,7 +6707,11 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
           }
         }
 
-        return await orig.apply(this, args);
+        const pulled = await orig.apply(this, args);
+if (typeof window.__bhSetSyncStatus === "function") {
+  window.__bhSetSyncStatus("saved");
+}
+return pulled;
       };
 
       wrapped.__bhPinRpcAligned = true;
