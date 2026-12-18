@@ -2916,9 +2916,8 @@ async function syncCashToDb(tx) {
       : await sbClient.from("cash_transactions").insert(payload).select("id").single();
 
     if (error) {
-  console.warn("Supabase cash sync error:", error.message, error.details, error.hint, error.code, payload);
-  return;
-}
+      console.warn("Supabase cash sync error:", error.message, error.details, error.hint, error.code);
+      return;
     }
     if (data?.id) tx.dbId = data.id;
   } catch (e) {
