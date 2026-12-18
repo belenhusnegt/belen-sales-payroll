@@ -2918,12 +2918,39 @@ function hasSyncAuth() {
   return Boolean(currentSessionUser || currentBranchPinSession);
 }
 
-async function deleteCashFromDb(id) {
-  if (!dbConnected || !sbClient || !hasSyncAuth()) return;
+async function deleteCashFromDb(dbId) {
+  const numId = Number(dbId);
+  if (!dbConnected || !sbClient || !hasSyncAuth() || !Number.isInteger(numId) || numId <= 0) return;
   try {
-    await sbClient.from("cash_transactions").delete().eq("id", id).eq("org_id", STATE_ROW_ID);
+    await sbClient
+      .from("cash_transactions")
+      .delete()
+      .eq("id", numId)
+      .eq("org_id", STATE_ROW_ID);
   } catch (e) {
     console.warn("Supabase cash delete:", e);
+  }
+}
+
+async function markCashDeletedInDb(tx) {
+  const numId = Number(tx?.dbId);
+  if (!dbConnected || !sbClient || !hasSyncAuth() || !Number.isInteger(numId) || numId <= 0) return;
+  try {
+    const { error } = await sbClient
+      .from("cash_transactions")
+      .update({
+        is_deleted: true,
+        deleted_at: tx.deleted_at || new Date().toISOString(),
+        deleted_by: tx.deleted_by || getCurrentActorLabel(),
+        delete_reason: tx.delete_reason || null
+      })
+      .eq("id", numId)
+      .eq("org_id", STATE_ROW_ID);
+    if (error) {
+      console.warn("Supabase cash soft-delete sync:", error);
+    }
+  } catch (e) {
+    console.warn("Supabase cash soft-delete:", e);
   }
 }
     
