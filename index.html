@@ -3428,25 +3428,33 @@ async function markCashDeletedInDb(tx) {
       tx.paid = Math.max(0, (Number(tx.paid) || 0) - revAmt);
 
       if (targetLog.cashId) {
-      const actor = (typeof currentUser !== "undefined" && currentUser?.email) || state.currentUserEmail || "system";
-      const nowIso = new Date().toISOString();
-      const reason = `Төлбөр буцаасан (${tx.doc || saleId})`;
-      state.cashTx = (state.cashTx || []).map(c =>
-        c.id === targetLog.cashId
-          ? {
-              ...c,
-              is_deleted: true,
-              deleted_at: nowIso,
-              deleted_by: actor,
-              delete_reason: reason
-            }
-          : c
-      );
-      if (typeof syncCashToDb === "function") {
-        const updatedCash = state.cashTx.find(c => c.id === targetLog.cashId);
-        if (updatedCash) syncCashToDb(updatedCash);
+    const actor =
+      (typeof currentSessionUser !== "undefined" && currentSessionUser?.email) ||
+      (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.branchName) ||
+      state.currentUserEmail ||
+      "system";
+    const nowIso = new Date().toISOString();
+    const reason = `Төлбөр буцаасан (${tx.doc || saleId})`;
+    state.cashTx = (state.cashTx || []).map(c =>
+      c.id === targetLog.cashId
+        ? {
+            ...c,
+            is_deleted: true,
+            deleted_at: nowIso,
+            deleted_by: actor,
+            delete_reason: reason
+          }
+        : c
+    );
+    const updatedCash = state.cashTx.find(c => c.id === targetLog.cashId);
+    if (updatedCash) {
+      if (updatedCash.dbId && typeof markCashDeletedInDb === "function") {
+        markCashDeletedInDb(updatedCash);
+      } else if (typeof syncCashToDb === "function") {
+        syncCashToDb(updatedCash);
       }
     }
+  }
 
       if (tx.reconciled) {
         tx.reconciled = false;
