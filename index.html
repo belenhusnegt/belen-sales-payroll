@@ -564,7 +564,8 @@
     <button class="tab-btn" data-tab-label="Бүтээгдэхүүн &amp; Харилцагч" onclick="switchTab('reports', this)">4. Бүтээгдэхүүн &amp; Харилцагч</button>
     <button class="tab-btn" data-tab-label="Цалин &amp; Баг" onclick="switchTab('payroll', this)">5. Цалин &amp; Баг</button>
     <button class="tab-btn" data-tab-label="Касс &amp; Банк" onclick="switchTab('cash', this)">6. Касс &amp; Банк</button>
-    <button class="tab-btn no-print" id="adminTabBtn" data-tab-label="Эрх &amp; Салбар (Админ)" onclick="switchTab('admin', this)" style="display:none;">7. Эрх &amp; Салбар (Админ)</button>
+    <button class="tab-btn" data-tab-label="Бараа материал &amp; Үлдэгдэл" onclick="switchTab('inventory', this)">7. Бараа материал</button>
+    <button class="tab-btn no-print" id="adminTabBtn" data-tab-label="Эрх &amp; Салбар (Админ)" onclick="switchTab('admin', this)" style="display:none;">8. Эрх &amp; Салбар (Админ)</button>
   </div>
 
   <datalist id="branchSuggest"></datalist>
@@ -670,7 +671,11 @@
             <input type="text" id="saleEmp" list="empSuggest" placeholder="Ажилтны нэр..." />
           </div>
         </div>
-        <div class="grid-4" style="align-items:end;">
+        <div class="grid-5" style="align-items:end;">
+          <div>
+            <label>Тоо хэмжээ (Үлдэгдлээс хасах)</label>
+            <input type="number" id="saleQty" value="1" min="0.01" step="any" placeholder="1" />
+          </div>
           <div>
             <label>Борлуулалтын дүн (₮)</label>
             <input type="number" id="saleAmount" inputmode="numeric" pattern="[0-9]*" oninput="updateSaleVatPreview()" placeholder="1200000" />
@@ -1285,6 +1290,120 @@
       </div>
     </div>
 
+    <div id="tab-inventory" class="tab-panel">
+      <div id="invAlertBanner" class="alert-banner" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="invAlertSummary"><b>Анхааруулга:</b></span>
+          <div class="row-actions no-print">
+            <button type="button" class="btn-danger btn-sm" onclick="setInvStatusFilter('NEGATIVE')">Хасах үлдэгдэл</button>
+            <button type="button" class="btn-warn btn-sm" onclick="setInvStatusFilter('LOW')">Бага үлдэгдэл</button>
+            <button type="button" class="btn-light btn-sm" onclick="setInvStatusFilter('ALL')">Бүгд</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-5" style="margin-bottom:16px;">
+        <div class="kpi">
+          <div class="title">Нийт барааны төрөл</div>
+          <div class="val" id="invKpiSkuCount">0</div>
+          <div class="sub">Бүртгэлтэй SKU</div>
+        </div>
+        <div class="kpi">
+          <div class="title">Нийт үлдэгдэл (тоо)</div>
+          <div class="val" id="invKpiTotalQty">0</div>
+          <div class="sub">Сонгосон салбараар</div>
+        </div>
+        <div class="kpi inv-cost-only">
+          <div class="title">Нийт өртгийн дүн</div>
+          <div class="val" id="invKpiCostTotal">0 ₮</div>
+          <div class="sub">Нягтлан / Админ хяналт</div>
+        </div>
+        <div class="kpi inv-cost-only">
+          <div class="title">Борлуулах үнийн дүн</div>
+          <div class="val" id="invKpiSaleTotal">0 ₮</div>
+          <div class="sub">Боломжит орлого</div>
+        </div>
+        <div class="kpi">
+          <div class="title">Анхаарах бараа</div>
+          <div class="val" id="invKpiAlertCount">0</div>
+          <div class="sub">Босго хүрсэн / Хасах</div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0;">Бараа материал &amp; Салбарын үлдэгдэл (Матриц)</h2>
+          <div class="row-actions">
+            <button type="button" class="btn-primary btn-sm" onclick="openInvProductModal()">+ Шинэ бараа</button>
+            <button type="button" class="btn-success btn-sm" onclick="openInvMovementModal('IN')">+ Орлого / Эхний үлдэгдэл</button>
+            <button type="button" class="btn-danger btn-sm" onclick="openInvMovementModal('OUT')">- Зарлага / Хорогдол</button>
+            <button type="button" class="btn-warn btn-sm" onclick="openInvTransferModal()">⇄ Салбар шилжүүлэх</button>
+            <button type="button" class="btn-light btn-sm" onclick="exportInventoryCSV()">CSV татах</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="align-items:end;">
+          <div>
+            <label>Хайлт (Код / Барааны нэр)</label>
+            <input type="text" id="invSearch" oninput="renderInventory()" placeholder="SKU эсвэл барааны нэр..." />
+          </div>
+          <div>
+            <label>Салбар шүүлтүүр</label>
+            <select id="invBranchFilter" onchange="renderInventory()"></select>
+          </div>
+          <div>
+            <label>Төлөв шүүлтүүр</label>
+            <select id="invStatusFilter" onchange="renderInventory()">
+              <option value="ALL">Бүх төлөв</option>
+              <option value="LOW">Бага үлдэгдэл (&lt;= босго)</option>
+              <option value="OUT_OF_STOCK">Дууссан (= 0)</option>
+              <option value="NEGATIVE">Хасах үлдэгдэл (&lt; 0)</option>
+            </select>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;" class="inv-cost-only">
+              <input type="checkbox" id="invShowCostToBranch" onchange="toggleInvShowCostToBranch(this.checked)" style="width:auto;" />
+              <span>Салбарт өртөг харуулах</span>
+            </label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label style="margin:0; white-space:nowrap;">Анхдагч босго:</label>
+              <input type="number" id="invDefaultMinStock" min="0" value="5" onchange="updateInvDefaultMinStock(this.value)" style="width:72px; padding:5px 7px;" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead id="invMatrixHead"></thead>
+            <tbody id="invMatrixBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 12px;">Барааны гүйлгээний түүх (Орлого, Борлуулалт, Зарлага, Шилжүүлэг)</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Огноо</th>
+                <th>Салбар</th>
+                <th>Бараа</th>
+                <th>Төрөл</th>
+                <th class="right">Тоо хэмжээ</th>
+                <th class="right inv-cost-only">Нэгж үнэ</th>
+                <th>Тайлбар / Баримт</th>
+                <th class="no-print">Устгах</th>
+              </tr>
+            </thead>
+            <tbody id="invLedgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div id="tab-admin" class="tab-panel">
       <div class="card no-print">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
@@ -1383,6 +1502,128 @@
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn-light" onclick="closeEditSaleModal()">Болих</button>
         <button class="btn-primary" onclick="saveEditedSale()">Хадгалах</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="invProductModal">
+    <div class="modal-card" style="max-width:560px;">
+      <h2 style="margin:0 0 14px;" id="invProdModalTitle">Шинэ бараа бүртгэх</h2>
+      <input type="hidden" id="invProdId" />
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label>Барааны код (SKU)</label>
+          <input type="text" id="invProdSku" placeholder="Жнь: P-001" />
+        </div>
+        <div>
+          <label>Нэгж</label>
+          <input type="text" id="invProdUnit" value="ш" placeholder="ш, кг, хайрцаг" />
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>Барааны нэр *</label>
+        <input type="text" id="invProdName" placeholder="Барааны нэр бичих..." />
+      </div>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="inv-cost-only">
+          <label>Өртөг үнэ (₮)</label>
+          <input type="number" id="invProdCost" value="0" min="0" />
+        </div>
+        <div>
+          <label>Зарах үнэ (₮)</label>
+          <input type="number" id="invProdPrice" value="0" min="0" />
+        </div>
+        <div>
+          <label>Анхааруулах босго</label>
+          <input type="number" id="invProdMinStock" placeholder="5" min="0" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-light" onclick="closeInvProductModal()">Болих</button>
+        <button type="button" class="btn-primary" onclick="saveInvProduct()">Хадгалах</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="invMovementModal">
+    <div class="modal-card" style="max-width:520px;">
+      <h2 style="margin:0 0 14px;" id="invMovModalTitle">Барааны орлого / зарлага</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label>Огноо</label>
+          <input type="date" id="invMovDate" />
+        </div>
+        <div>
+          <label>Төрөл</label>
+          <select id="invMovType">
+            <option value="IN">Орлого / Эхний үлдэгдэл (+)</option>
+            <option value="RETURN">Буцаалт (+)</option>
+            <option value="OUT">Зарлага / Хорогдол (-)</option>
+            <option value="ADJUST">Тооллогын тохируулга (+/-)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label>Салбар</label>
+          <input type="text" id="invMovBranch" list="branchSuggest" placeholder="Салбарын нэр..." />
+        </div>
+        <div>
+          <label>Бараа</label>
+          <select id="invMovProduct"></select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label>Тоо хэмжээ</label>
+          <input type="number" id="invMovQty" step="any" placeholder="10" />
+        </div>
+        <div class="inv-cost-only">
+          <label>Нэгж үнэ (заавал биш)</label>
+          <input type="number" id="invMovUnitPrice" value="0" min="0" />
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label>Тайлбар / Баримтын дугаар</label>
+        <input type="text" id="invMovNote" placeholder="Эхний үлдэгдэл, падаан №..." />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-light" onclick="closeInvMovementModal()">Болих</button>
+        <button type="button" class="btn-success" onclick="saveInvMovement()">Бүртгэх</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="invTransferModal">
+    <div class="modal-card" style="max-width:520px;">
+      <h2 style="margin:0 0 14px;">Салбар хоорондын бараа шилжүүлэх</h2>
+      <div style="margin-bottom:12px;">
+        <label>Бараа</label>
+        <select id="invTrProduct"></select>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label>Аль салбараас (Хасах -)</label>
+          <input type="text" id="invTrFrom" list="branchSuggest" placeholder="Салбар 1" />
+        </div>
+        <div>
+          <label>Аль салбар руу (Нэмэх +)</label>
+          <input type="text" id="invTrTo" list="branchSuggest" placeholder="Салбар 2" />
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div>
+          <label>Тоо хэмжээ</label>
+          <input type="number" id="invTrQty" min="0.01" step="any" placeholder="5" />
+        </div>
+        <div>
+          <label>Тайлбар</label>
+          <input type="text" id="invTrNote" placeholder="Дотоод шилжүүлэг..." />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-light" onclick="closeInvTransferModal()">Болих</button>
+        <button type="button" class="btn-warn" onclick="saveInvTransfer()">Шилжүүлэх</button>
       </div>
     </div>
   </div>
@@ -1496,7 +1737,7 @@
 
     function applyRoleUIRestrictions() {
       const restricted = isBranchRestrictedUser();
-      const allowedTabs = ["dashboard", "reports"];
+      const allowedTabs = ["dashboard", "reports", "inventory"];
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         const oc = btn.getAttribute("onclick") || "";
@@ -1924,6 +2165,12 @@
         bonusSyncedMap: {},
         payrollLockedMonths: {},
         payrollCashRecordedMonths: {},
+        inventoryProducts: [],
+        inventoryMovements: [],
+        inventorySettings: {
+          defaultMinStock: 5,
+          showCostToBranch: false
+        },
         highRecThreshold: 2000000,
         feeExpenseRecordedKey: "",
         stmtFeeTol: 5000,
@@ -2760,7 +3007,7 @@
       }
 
       const custs = [...new Set(state.salesTx.map(s => s.customer).filter(Boolean))];
-      const prods = [...new Set(state.salesTx.map(s => s.product).filter(Boolean))];
+      const prods = [...new Set([...(state.inventoryProducts || []).map(p => p.name), ...state.salesTx.map(s => s.product)].filter(Boolean))];
       document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${c.replace(/"/g, "&quot;")}"></option>`).join("");
       document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${p.replace(/"/g, "&quot;")}"></option>`).join("");
 
@@ -2810,6 +3057,7 @@
       const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, branch) : null;
       const empId = empRec ? empRec.id : "";
 
+      const saleQty = Math.max(0, Number(document.getElementById("saleQty")?.value) || 1);
       const amount = Number(document.getElementById("saleAmount").value) || 0;
       const hasVat = Boolean(document.getElementById("saleHasVat")?.checked);
       const vatInfo = calcVatBreakdown(amount, hasVat);
@@ -2848,7 +3096,9 @@
         isDemo: false
       };
 
+      tx.qty = saleQty;
       state.salesTx.unshift(tx);
+      recordSaleInventoryMovement(tx);
 
       if (autoCash && payType !== "Зээл") {
         const cTx = {
@@ -3076,6 +3326,9 @@
       linkedCash.forEach(c => deleteCashFromDb(c.id));
       state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== id);
       state.salesTx = state.salesTx.filter(s => s.id !== id);
+      if (Array.isArray(state.inventoryMovements)) {
+        state.inventoryMovements = state.inventoryMovements.filter(m => m.refSaleId !== id);
+      }
       populateSelects();
       saveState();
       renderAll();
@@ -4830,6 +5083,523 @@
           `).join("");
     }
 
+    function ensureInventoryState() {
+      if (!Array.isArray(state.inventoryProducts)) state.inventoryProducts = [];
+      if (!Array.isArray(state.inventoryMovements)) state.inventoryMovements = [];
+      if (!state.inventorySettings || typeof state.inventorySettings !== "object") {
+        state.inventorySettings = { defaultMinStock: 5, showCostToBranch: false };
+      }
+    }
+
+    function canViewInvCost() {
+      ensureInventoryState();
+      if (!isBranchRestrictedUser() && isAdminRoleUser()) return true;
+      return Boolean(state.inventorySettings.showCostToBranch);
+    }
+
+    function getInvAllowedBranches() {
+      if (isBranchRestrictedUser() && currentAssignedBranch) {
+        return [currentAssignedBranch];
+      }
+      const list = getAllBranches();
+      return list.length > 0 ? list : ["Үндсэн салбар"];
+    }
+
+    function recordSaleInventoryMovement(saleTx) {
+      ensureInventoryState();
+      const prodName = String(saleTx.product || "").trim();
+      const qty = Math.abs(Number(saleTx.qty) || 1);
+      if (!prodName || qty <= 0) return;
+
+      let prod = state.inventoryProducts.find(
+        p => String(p.name || "").trim().toLowerCase() === prodName.toLowerCase()
+      );
+      if (!prod) {
+        prod = {
+          id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          sku: "",
+          name: prodName,
+          unit: "ш",
+          costPrice: 0,
+          salePrice: Math.round((Number(saleTx.amount) || 0) / qty),
+          minStock: state.inventorySettings.defaultMinStock ?? 5
+        };
+        state.inventoryProducts.push(prod);
+      }
+
+      state.inventoryMovements.unshift({
+        id: "mov_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: saleTx.date || new Date().toISOString().slice(0, 10),
+        branch: saleTx.branch || "Үндсэн салбар",
+        productId: prod.id,
+        type: "SALE",
+        qty: -qty,
+        unitPrice: Math.round((Number(saleTx.amount) || 0) / qty),
+        refSaleId: saleTx.id,
+        note: `${saleTx.doc || ""} • ${saleTx.customer || ""}`.trim()
+      });
+    }
+
+    function setInvStatusFilter(val) {
+      const el = document.getElementById("invStatusFilter");
+      if (el) el.value = val;
+      renderInventory();
+    }
+
+    function toggleInvShowCostToBranch(checked) {
+      ensureInventoryState();
+      state.inventorySettings.showCostToBranch = Boolean(checked);
+      saveState();
+      renderInventory();
+    }
+
+    function updateInvDefaultMinStock(val) {
+      ensureInventoryState();
+      state.inventorySettings.defaultMinStock = Math.max(0, Number(val) || 0);
+      saveState();
+      renderInventory();
+    }
+
+    function populateInvBranchFilter() {
+      const sel = document.getElementById("invBranchFilter");
+      if (!sel) return;
+      const allowed = getInvAllowedBranches();
+      const prev = sel.value;
+      const opts = [];
+      if (allowed.length > 1) opts.push('<option value="ALL">Бүх салбар</option>');
+      allowed.forEach(b => opts.push(`<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`));
+      sel.innerHTML = opts.join("");
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function openInvProductModal(prodId = "") {
+      ensureInventoryState();
+      const p = prodId ? state.inventoryProducts.find(x => x.id === prodId) : null;
+      document.getElementById("invProdModalTitle").textContent = p ? "Бараа засах" : "Шинэ бараа бүртгэх";
+      document.getElementById("invProdId").value = p ? p.id : "";
+      document.getElementById("invProdSku").value = p ? (p.sku || "") : "";
+      document.getElementById("invProdName").value = p ? (p.name || "") : "";
+      document.getElementById("invProdUnit").value = p ? (p.unit || "ш") : "ш";
+      document.getElementById("invProdCost").value = p ? (Number(p.costPrice) || 0) : 0;
+      document.getElementById("invProdPrice").value = p ? (Number(p.salePrice) || 0) : 0;
+      document.getElementById("invProdMinStock").value = p && p.minStock !== undefined && p.minStock !== null ? p.minStock : "";
+      document.getElementById("invProductModal").style.display = "flex";
+    }
+
+    function closeInvProductModal() {
+      document.getElementById("invProductModal").style.display = "none";
+    }
+
+    function saveInvProduct() {
+      ensureInventoryState();
+      const id = document.getElementById("invProdId").value;
+      const sku = document.getElementById("invProdSku").value.trim();
+      const name = document.getElementById("invProdName").value.trim();
+      const unit = document.getElementById("invProdUnit").value.trim() || "ш";
+      const costPrice = Math.max(0, Number(document.getElementById("invProdCost").value) || 0);
+      const salePrice = Math.max(0, Number(document.getElementById("invProdPrice").value) || 0);
+      const minRaw = document.getElementById("invProdMinStock").value;
+      const minStock = minRaw === "" ? null : Math.max(0, Number(minRaw) || 0);
+
+      if (!name) {
+        showToast("Барааны нэрийг оруулна уу.");
+        return;
+      }
+
+      if (id) {
+        const p = state.inventoryProducts.find(x => x.id === id);
+        if (p) {
+          p.sku = sku;
+          p.name = name;
+          p.unit = unit;
+          if (canViewInvCost()) p.costPrice = costPrice;
+          p.salePrice = salePrice;
+          p.minStock = minStock;
+        }
+        showToast("Барааны мэдээлэл шинэчлэгдлээ.");
+      } else {
+        state.inventoryProducts.push({
+          id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          sku,
+          name,
+          unit,
+          costPrice,
+          salePrice,
+          minStock
+        });
+        showToast(`${name} бараа бүртгэгдлээ.`);
+      }
+
+      closeInvProductModal();
+      populateSelects();
+      saveState();
+      renderInventory();
+    }
+
+    function openInvMovementModal(type = "IN", prodId = "") {
+      ensureInventoryState();
+      if (state.inventoryProducts.length === 0) {
+        showToast("Эхлээд бараа бүртгэнэ үү.");
+        openInvProductModal();
+        return;
+      }
+      document.getElementById("invMovDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("invMovType").value = type;
+      const brInp = document.getElementById("invMovBranch");
+      brInp.value = isBranchRestrictedUser() ? currentAssignedBranch : (getInvAllowedBranches()[0] || "Үндсэн салбар");
+      brInp.readOnly = isBranchRestrictedUser();
+
+      const sel = document.getElementById("invMovProduct");
+      sel.innerHTML = state.inventoryProducts.map(p =>
+        `<option value="${escapeHtmlAttr(p.id)}" ${p.id === prodId ? "selected" : ""}>${escapeHtmlAttr(p.sku ? p.sku + " — " : "")}${escapeHtmlAttr(p.name)}</option>`
+      ).join("");
+
+      document.getElementById("invMovQty").value = "";
+      document.getElementById("invMovUnitPrice").value = "0";
+      document.getElementById("invMovNote").value = type === "IN" ? "Орлого / Эхний үлдэгдэл" : "";
+      document.getElementById("invMovementModal").style.display = "flex";
+    }
+
+    function closeInvMovementModal() {
+      document.getElementById("invMovementModal").style.display = "none";
+    }
+
+    function saveInvMovement() {
+      ensureInventoryState();
+      const date = document.getElementById("invMovDate").value || new Date().toISOString().slice(0, 10);
+      const type = document.getElementById("invMovType").value;
+      const branch = ensureBranchRecord(isBranchRestrictedUser() ? currentAssignedBranch : document.getElementById("invMovBranch").value.trim()) || "Үндсэн салбар";
+      const productId = document.getElementById("invMovProduct").value;
+      const rawQty = Number(document.getElementById("invMovQty").value);
+      const unitPrice = Number(document.getElementById("invMovUnitPrice").value) || 0;
+      const note = document.getElementById("invMovNote").value.trim();
+
+      if (!productId || !rawQty || isNaN(rawQty)) {
+        showToast("Бараа болон тоо хэмжээг зөв оруулна уу.");
+        return;
+      }
+
+      let signedQty = rawQty;
+      if (type === "IN" || type === "RETURN") signedQty = Math.abs(rawQty);
+      else if (type === "OUT") signedQty = -Math.abs(rawQty);
+
+      state.inventoryMovements.unshift({
+        id: "mov_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date,
+        branch,
+        productId,
+        type,
+        qty: signedQty,
+        unitPrice,
+        note
+      });
+
+      closeInvMovementModal();
+      populateSelects();
+      saveState();
+      renderInventory();
+      showToast("Барааны хөдөлгөөн бүртгэгдлээ.");
+    }
+
+    function openInvTransferModal() {
+      ensureInventoryState();
+      if (state.inventoryProducts.length === 0) {
+        showToast("Эхлээд бараа бүртгэнэ үү.");
+        return;
+      }
+      const allowed = getInvAllowedBranches();
+      document.getElementById("invTrProduct").innerHTML = state.inventoryProducts.map(p =>
+        `<option value="${escapeHtmlAttr(p.id)}">${escapeHtmlAttr(p.sku ? p.sku + " — " : "")}${escapeHtmlAttr(p.name)}</option>`
+      ).join("");
+      document.getElementById("invTrFrom").value = allowed[0] || "";
+      document.getElementById("invTrTo").value = allowed[1] || "";
+      document.getElementById("invTrQty").value = "";
+      document.getElementById("invTrNote").value = "";
+      document.getElementById("invTransferModal").style.display = "flex";
+    }
+
+    function closeInvTransferModal() {
+      document.getElementById("invTransferModal").style.display = "none";
+    }
+
+    function saveInvTransfer() {
+      ensureInventoryState();
+      const productId = document.getElementById("invTrProduct").value;
+      const fromBranch = ensureBranchRecord(document.getElementById("invTrFrom").value.trim());
+      const toBranch = ensureBranchRecord(document.getElementById("invTrTo").value.trim());
+      const qty = Math.abs(Number(document.getElementById("invTrQty").value) || 0);
+      const note = document.getElementById("invTrNote").value.trim() || `Шилжүүлэг: ${fromBranch} → ${toBranch}`;
+      const today = new Date().toISOString().slice(0, 10);
+
+      if (!fromBranch || !toBranch || fromBranch === toBranch) {
+        showToast("Өөр хоёр салбар сонгоно уу.");
+        return;
+      }
+      if (qty <= 0) {
+        showToast("Шилжүүлэх тоо хэмжээг оруулна уу.");
+        return;
+      }
+
+      const trId = "tr_" + Date.now();
+      state.inventoryMovements.unshift(
+        { id: trId + "_in", date: today, branch: toBranch, productId, type: "TRANSFER_IN", qty: qty, unitPrice: 0, transferId: trId, note },
+        { id: trId + "_out", date: today, branch: fromBranch, productId, type: "TRANSFER_OUT", qty: -qty, unitPrice: 0, transferId: trId, note }
+      );
+
+      closeInvTransferModal();
+      populateSelects();
+      saveState();
+      renderInventory();
+      showToast(`${fromBranch} → ${toBranch} руу ${qty} шилжүүлэгдлээ.`);
+    }
+
+    function quickEditInvMinStock(prodId, curVal) {
+      ensureInventoryState();
+      const next = prompt("Анхааруулах доод босго (тоо) оруулна уу:", curVal);
+      if (next === null) return;
+      const num = Number(next);
+      if (isNaN(num) || num < 0) {
+        showToast("Зөв тоо оруулна уу.");
+        return;
+      }
+      const p = state.inventoryProducts.find(x => x.id === prodId);
+      if (!p) return;
+      p.minStock = num;
+      saveState();
+      renderInventory();
+      showToast(`${p.name} босго ${num} боллоо.`);
+    }
+
+    function deleteInvMovement(movId) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед устгах боломжгүй.");
+        return;
+      }
+      ensureInventoryState();
+      const target = state.inventoryMovements.find(m => m.id === movId);
+      if (!target) return;
+      if (target.transferId) {
+        state.inventoryMovements = state.inventoryMovements.filter(m => m.transferId !== target.transferId);
+      } else {
+        state.inventoryMovements = state.inventoryMovements.filter(m => m.id !== movId);
+      }
+      saveState();
+      renderInventory();
+      showToast("Барааны хөдөлгөөн устгагдлаа.");
+    }
+
+    function exportInventoryCSV() {
+      ensureInventoryState();
+      const branches = getInvAllowedBranches();
+      const showCost = canViewInvCost();
+      const balMap = new Map();
+      state.inventoryMovements.forEach(m => {
+        const k = `${m.productId}__${m.branch || ""}`;
+        balMap.set(k, (balMap.get(k) || 0) + (Number(m.qty) || 0));
+      });
+      const headers = ["SKU", "Бараа", "Нэгж", ...branches, "Нийт үлдэгдэл", "Босго", ...(showCost ? ["Өртөг", "Нийт өртөг"] : []), "Зарах үнэ"];
+      const lines = [headers.join(",")];
+      state.inventoryProducts.forEach(p => {
+        let total = 0;
+        const brVals = branches.map(b => {
+          const q = Number(balMap.get(`${p.id}__${b}`) || 0);
+          total += q;
+          return q;
+        });
+        const thr = p.minStock !== null && p.minStock !== undefined ? Number(p.minStock) : Number(state.inventorySettings.defaultMinStock || 5);
+        lines.push([
+          `"${p.sku || ""}"`,
+          `"${(p.name || "").replace(/"/g, '""')}"`,
+          `"${p.unit || "ш"}"`,
+          ...brVals,
+          total,
+          thr,
+          ...(showCost ? [Number(p.costPrice) || 0, total * (Number(p.costPrice) || 0)] : []),
+          Number(p.salePrice) || 0
+        ].join(","));
+      });
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderInventory() {
+      ensureInventoryState();
+      populateInvBranchFilter();
+
+      const showCost = canViewInvCost();
+      document.querySelectorAll(".inv-cost-only").forEach(el => {
+        el.style.display = showCost ? "" : "none";
+      });
+
+      const chkCost = document.getElementById("invShowCostToBranch");
+      if (chkCost) chkCost.checked = Boolean(state.inventorySettings.showCostToBranch);
+      const defMinEl = document.getElementById("invDefaultMinStock");
+      if (defMinEl && document.activeElement !== defMinEl) {
+        defMinEl.value = state.inventorySettings.defaultMinStock ?? 5;
+      }
+
+      const allowedBranches = getInvAllowedBranches();
+      const selBranch = document.getElementById("invBranchFilter")?.value || "ALL";
+      const visibleBranches = selBranch === "ALL" ? allowedBranches : [selBranch];
+      const query = (document.getElementById("invSearch")?.value || "").trim().toLowerCase();
+      const statusFilter = document.getElementById("invStatusFilter")?.value || "ALL";
+
+      const balMap = new Map();
+      state.inventoryMovements.forEach(m => {
+        const k = `${m.productId}__${m.branch || ""}`;
+        balMap.set(k, (balMap.get(k) || 0) + (Number(m.qty) || 0));
+      });
+
+      const rows = state.inventoryProducts.map(p => {
+        const perBranch = {};
+        let totalQty = 0;
+        let hasNegative = false;
+        visibleBranches.forEach(b => {
+          const q = Number(balMap.get(`${p.id}__${b}`) || 0);
+          perBranch[b] = q;
+          totalQty += q;
+          if (q < 0) hasNegative = true;
+        });
+        const threshold = p.minStock !== null && p.minStock !== undefined && p.minStock !== ""
+          ? Number(p.minStock)
+          : Number(state.inventorySettings.defaultMinStock ?? 5);
+        const isNegative = hasNegative || totalQty < 0;
+        const isOutOfStock = totalQty === 0;
+        const isLow = totalQty <= threshold;
+        return {
+          ...p,
+          perBranch,
+          totalQty,
+          threshold,
+          isNegative,
+          isOutOfStock,
+          isLow,
+          costValue: totalQty * (Number(p.costPrice) || 0),
+          saleValue: totalQty * (Number(p.salePrice) || 0)
+        };
+      });
+
+      const negCount = rows.filter(r => r.isNegative).length;
+      const lowCount = rows.filter(r => r.isLow).length;
+      const banner = document.getElementById("invAlertBanner");
+      if (banner) {
+        if (negCount > 0 || lowCount > 0) {
+          banner.style.display = "block";
+          document.getElementById("invAlertSummary").innerHTML =
+            `<b>Анхааруулга:</b> Хасах үлдэгдэлтэй <b>${negCount}</b> бараа • Босго хүрсэн/бага үлдэгдэлтэй <b>${lowCount}</b> бараа байна.`;
+        } else {
+          banner.style.display = "none";
+        }
+      }
+
+      document.getElementById("invKpiSkuCount").textContent = String(rows.length);
+      document.getElementById("invKpiTotalQty").textContent = rows.reduce((a, r) => a + r.totalQty, 0).toLocaleString("mn-MN");
+      document.getElementById("invKpiCostTotal").textContent = fmtMoney(rows.reduce((a, r) => a + r.costValue, 0));
+      document.getElementById("invKpiSaleTotal").textContent = fmtMoney(rows.reduce((a, r) => a + r.saleValue, 0));
+      document.getElementById("invKpiAlertCount").textContent = String(lowCount);
+
+      const filtered = rows.filter(r => {
+        const matchText = !query ||
+          String(r.name || "").toLowerCase().includes(query) ||
+          String(r.sku || "").toLowerCase().includes(query);
+        if (!matchText) return false;
+        if (statusFilter === "NEGATIVE") return r.isNegative;
+        if (statusFilter === "OUT_OF_STOCK") return r.isOutOfStock;
+        if (statusFilter === "LOW") return r.isLow;
+        return true;
+      });
+
+      document.getElementById("invMatrixHead").innerHTML = `
+        <tr>
+          <th>SKU</th>
+          <th>Бараа</th>
+          ${visibleBranches.map(b => `<th class="right">${escapeHtmlAttr(b)}</th>`).join("")}
+          <th class="right">Нийт</th>
+          <th class="right">Босго</th>
+          ${showCost ? '<th class="right">Өртөг</th><th class="right">Нийт өртөг</th>' : ''}
+          <th class="right">Зарах үнэ</th>
+          <th class="no-print">Үйлдэл</th>
+        </tr>
+      `;
+
+      const tbody = document.getElementById("invMatrixBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${visibleBranches.length + (showCost ? 8 : 6)}" class="muted">Бараа бүртгэгдээгүй байна. "+ Шинэ бараа" эсвэл "+ Орлого / Эхний үлдэгдэл" товчоор эхлүүлнэ үү.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(r => {
+          const badge = r.isNegative
+            ? ' <span class="badge b-bad">Хасах!</span>'
+            : r.isOutOfStock
+              ? ' <span class="badge b-warn">Дууссан</span>'
+              : r.isLow
+                ? ' <span class="badge b-warn">Бага</span>'
+                : '';
+          return `
+            <tr>
+              <td>${escapeHtmlAttr(r.sku || "-")}</td>
+              <td><b>${escapeHtmlAttr(r.name)}</b> <span class="muted">(${escapeHtmlAttr(r.unit || "ш")})</span>${badge}</td>
+              ${visibleBranches.map(b => {
+                const q = r.perBranch[b] ?? 0;
+                const st = q < 0 ? 'style="color:var(--danger);font-weight:700;"' : '';
+                return `<td class="right" ${st}>${q}</td>`;
+              }).join("")}
+              <td class="right"><b>${r.totalQty}</b></td>
+              <td class="right">
+                <button type="button" class="btn-light btn-sm" onclick="quickEditInvMinStock('${escapeHtmlAttr(r.id)}', ${r.threshold})">${r.threshold}</button>
+              </td>
+              ${showCost ? `<td class="right">${fmtMoney(r.costPrice || 0)}</td><td class="right">${fmtMoney(r.costValue || 0)}</td>` : ''}
+              <td class="right">${fmtMoney(r.salePrice || 0)}</td>
+              <td class="no-print">
+                <div class="row-actions">
+                  <button type="button" class="btn-light btn-sm" onclick="openInvProductModal('${escapeHtmlAttr(r.id)}')">Засах</button>
+                  <button type="button" class="btn-success btn-sm" onclick="openInvMovementModal('IN', '${escapeHtmlAttr(r.id)}')">+ Орлого</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const prodMap = new Map(state.inventoryProducts.map(p => [p.id, p]));
+      const typeLabels = {
+        IN: '<span class="badge b-ok">Орлого</span>',
+        RETURN: '<span class="badge b-info">Буцаалт</span>',
+        SALE: '<span class="badge b-bad">Борлуулалт</span>',
+        OUT: '<span class="badge b-bad">Зарлага</span>',
+        TRANSFER_IN: '<span class="badge b-info">Шилжүүлэг (+)</span>',
+        TRANSFER_OUT: '<span class="badge b-warn">Шилжүүлэг (-)</span>',
+        ADJUST: '<span class="badge b-warn">Тохируулга</span>'
+      };
+      const visibleMovs = state.inventoryMovements.filter(m => visibleBranches.includes(m.branch));
+      const lBody = document.getElementById("invLedgerBody");
+      if (visibleMovs.length === 0) {
+        lBody.innerHTML = `<tr><td colspan="${showCost ? 8 : 7}" class="muted">Барааны гүйлгээний түүх алга.</td></tr>`;
+      } else {
+        lBody.innerHTML = visibleMovs.slice(0, 80).map(m => {
+          const p = prodMap.get(m.productId);
+          const q = Number(m.qty) || 0;
+          return `
+            <tr>
+              <td>${escapeHtmlAttr(m.date || "-")}</td>
+              <td>${escapeHtmlAttr(m.branch || "-")}</td>
+              <td><b>${escapeHtmlAttr(p ? p.name : m.productId)}</b></td>
+              <td>${typeLabels[m.type] || escapeHtmlAttr(m.type)}</td>
+              <td class="right" style="color:${q < 0 ? 'var(--danger)' : 'var(--success)'}; font-weight:700;">${q > 0 ? '+' + q : q}</td>
+              ${showCost ? `<td class="right">${fmtMoney(m.unitPrice || 0)}</td>` : ''}
+              <td>${escapeHtmlAttr(m.note || m.refSaleId || "-")}</td>
+              <td class="no-print"><button type="button" class="btn-danger btn-sm guard-lockable" onclick="deleteInvMovement('${escapeHtmlAttr(m.id)}')">Устгах</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
     function renderAll() {
       renderDashboard();
       renderReconcile();
@@ -4837,6 +5607,7 @@
       renderProductAndCustomerReports();
       renderPayroll();
       renderCash();
+      renderInventory();
       renderAdminRoleManager();
       applyGuardModeUI();
     }
