@@ -6626,6 +6626,105 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
 </script>
   <script>
   (function () {
+    function isUuid(val) {
+      return typeof val === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+    }
+
+    function getActiveOrgId() {
+      if (typeof STATE_ROW_ID === "string" && STATE_ROW_ID.trim()) {
+        return STATE_ROW_ID.trim();
+      }
+      return "org_default_v1";
+    }
+
+    async function unifiedRemoveCashTx(txId, { mode = "soft", reason = "" } = {}) {
+      if (!txId) return false;
+      const orgId = getActiveOrgId();
+      const canDbSync =
+        typeof dbConnected !== "undefined" &&
+        dbConnected &&
+        typeof sbClient !== "undefined" &&
+        sbClient &&
+        typeof hasSyncAuth === "function" &&
+        hasSyncAuth() &&
+        isUuid(orgId);
+
+      if (mode === "soft" && typeof window.markCashDeletedInDb === "function") {
+        await window.markCashDeletedInDb(txId, reason);
+      } else if (canDbSync && typeof window.deleteCashFromDb === "function") {
+        await window.deleteCashFromDb(txId);
+      } else if (typeof state !== "undefined" && state && Array.isArray(state.cashTx)) {
+        if (mode === "hard") {
+          state.cashTx = state.cashTx.filter(item => item && item.id !== txId);
+        } else {
+          state.cashTx = state.cashTx.map(item =>
+            item && item.id === txId
+              ? { ...item, deleted: true, deletedAt: new Date().toISOString(), deleteReason: reason || "reversed" }
+              : item
+          );
+        }
+      }
+
+      if (typeof window.scheduleCloudSave === "function") {
+        window.scheduleCloudSave();
+      }
+      if (typeof window.renderAll === "function") {
+        window.renderAll();
+      }
+      if (typeof window.__bhSetSyncStatus === "function") {
+        window.__bhSetSyncStatus("saved");
+      }
+      return true;
+    }
+
+    function wrapManualCloudPullForPinRpc() {
+      const orig = window.manualCloudPull;
+      if (typeof orig !== "function" || orig.__bhPinRpcAligned) return;
+
+      const wrapped = async function (...args) {
+        const pinSession =
+          typeof currentBranchPinSession !== "undefined" ? currentBranchPinSession : null;
+        const client = typeof sbClient !== "undefined" ? sbClient : null;
+
+        if (pinSession && client && typeof client.rpc === "function") {
+          try {
+            const { data, error } = await client.rpc("branch_pin_pull_state", {
+              p_org_id: getActiveOrgId(),
+              p_branch: pinSession.branch || pinSession.branch_name || null
+            });
+            if (!error && data) {
+              if (typeof window.applyPulledCloudState === "function") {
+                await window.applyPulledCloudState(data);
+              }
+              if (typeof window.__bhSetSyncStatus === "function") {
+                window.__bhSetSyncStatus("saved");
+              }
+              return data;
+            }
+          } catch (err) {
+            console.warn("[manualCloudPull] PIN RPC fallback:", err);
+          }
+        }
+
+        return await orig.apply(this, args);
+      };
+
+      wrapped.__bhPinRpcAligned = true;
+      window.manualCloudPull = wrapped;
+    }
+
+    window.__bhRemoveCashTx = unifiedRemoveCashTx;
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", wrapManualCloudPullForPinRpc);
+    } else {
+      wrapManualCloudPullForPinRpc();
+    }
+  })();
+</script>
+  <script>
+  (function () {
     const MOBILE_MAX_W = 768;
     const isMobile = () => window.innerWidth <= MOBILE_MAX_W;
     let bootTimer = null;
