@@ -2867,20 +2867,27 @@
     }
 
     async function syncCashToDb(tx) {
-      if (!dbConnected || !sbClient || !hasSyncAuth()) return;
-      try {
-        await sbClient.from("cash_transactions").upsert({
-          id: tx.id,
-          org_id: STATE_ROW_ID,
-          tx_date: tx.date,
-          tx_type: tx.type,
-          account: tx.account,
-          amount: tx.amount,
-          description: tx.desc
-        });
-      } catch (e) {
-        console.warn("Supabase cash sync:", e);
-      }
+  if (!dbConnected || !sbClient || !hasSyncAuth() || !tx?.id) return;
+  try {
+    const payload = {
+      id: tx.id,
+      org_id: STATE_ROW_ID,
+      tx_date: tx.date,
+      tx_type: tx.type,
+      account: tx.account,
+      amount: tx.amount,
+      description: tx.desc
+    };
+    const { error } = await sbClient
+      .from("cash_transactions")
+      .upsert(payload, { onConflict: "id" });
+    if (error) {
+      console.warn("Supabase cash sync error:", error);
+    }
+  } catch (e) {
+    console.warn("Supabase cash sync:", e);
+  }
+}
     }
 function hasSyncAuth() {
   return Boolean(currentSessionUser || currentBranchPinSession);
