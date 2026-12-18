@@ -4947,20 +4947,20 @@ function runAndShowPayrollCloseCheck() {
     const share = totalAmt > 0 ? ((r.amount / totalAmt) * 100).toFixed(1) : "0.0";
     totCnt += Number(r.count) || 0;
     lines.push([
-      `"${r.name}"`,
+      csvEscape(r.name)
       ...branches.map(b => r.branches[b] || 0),
       r.count,
       r.amount,
-      `"${share}%"`
+      csvEscape(${share}%)
     ].join(","));
   });
 
   lines.push([
-    '"НИЙТ"',
+    csvEscape("НИЙТ")
     ...branches.map(b => rows.reduce((a, r) => a + (r.branches[b] || 0), 0)),
     totCnt,
     totalAmt,
-    '"100.0%"'
+    csvEscape("100.0%")
   ].join(","));
 
   lines.push([
@@ -5017,24 +5017,24 @@ function runAndShowPayrollCloseCheck() {
   cRows.forEach(c => {
     const share = totalRecAmt > 0 ? ((c.rem / totalRecAmt) * 100).toFixed(1) : "0.0";
     lines.push([
-      `"${c.name}"`,
+      csvEscape(r.name)
       `"${[...c.branches].join(", ")}"`,
       c.count,
       c.amount,
       c.paid,
       c.rem,
-      `"${share}%"`
+      csvEscape(${share}%)
     ].join(","));
   });
 
   lines.push([
-    '"НИЙТ"',
+    csvEscape("НИЙТ")
     '""',
     totalCnt,
     totalSalesAmt,
     totalPaidAmt,
     totalRecAmt,
-    `"${totalRecAmt > 0 ? "100.0" : "0.0"}%"`
+    csvEscape(`${totalRecAmt > 0 ? "100.0" : "0.0"}%`),
   ].join(","));
 
   lines.push([
@@ -5322,11 +5322,11 @@ function runAndShowPayrollCloseCheck() {
       const lines = [headers.join(",")];
       rows.forEach(c => {
         lines.push([
-          c.date,
-          `"${c.type}"`,
-          `"${c.account}"`,
-          `"${(c.desc || "").replace(/"/g, '""')}"`,
-          c.amount
+          csvEscape(c.date),
+    csvEscape(c.type),
+    csvEscape(c.account),
+    csvEscape(c.desc || ""),
+    c.amount
         ].join(","));
       });
       const cashMonth = document.getElementById("cashFltMonth")?.value || document.getElementById("fltMonth")?.value || "";
@@ -5698,9 +5698,9 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
         });
         const thr = p.minStock !== null && p.minStock !== undefined ? Number(p.minStock) : Number(state.inventorySettings.defaultMinStock || 5);
         lines.push([
-          `"${p.sku || ""}"`,
-          `"${(p.name || "").replace(/"/g, '""')}"`,
-          `"${p.unit || "ш"}"`,
+          csvEscape(p.sku || ""),
+    csvEscape(p.name || ""),
+    csvEscape(p.unit || "ш"),
           ...brVals,
           total,
           thr,
@@ -5914,16 +5914,16 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       const lines = [headers.join(",")];
       rows.forEach(s => {
         lines.push([
-          s.date,
-          `"${s.doc}"`,
-          `"${s.branch || ""}"`,
-          `"${s.customer}"`,
-          `"${s.product || ""}"`,
-          `"${getEmployeeLabel(s.empId)}"`,
-          `"${s.payType}"`,
-          s.amount,
-          s.paid || 0,
-          s.reconciled ? "Тийм" : "Үгүй"
+          csvEscape(s.date),
+    csvEscape(s.doc),
+    csvEscape(s.branch || ""),
+    csvEscape(s.customer),
+    csvEscape(s.product || ""),
+    csvEscape(getEmployeeLabel(s.empId)),
+    csvEscape(s.payType),
+    s.amount,
+    s.paid || 0,
+    csvEscape(s.reconciled ? "Тийм" : "Үгүй")
         ].join(","));
       });
       const salesMonth = document.getElementById("fltMonth")?.value || "";
