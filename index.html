@@ -1093,11 +1093,13 @@
           <div class="row-actions no-print">
             <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
             <button class="btn-primary btn-sm" onclick="exportPayrollExcel()">Excel рүү татах</button>
+            <button class="btn-light btn-sm" id="btnMonthEndCheck" onclick="runAndShowPayrollCloseCheck()">Хаалтын чек</button>
             <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах &amp; Түгжих</button>
             <button class="btn-warn btn-sm" id="btnPayPayrollCash" onclick="recordLockedPayrollToCash()" style="display:none;">Цалинг зарлагад бүртгэх</button>
             <button class="btn-light btn-sm" id="btnUnlockPayroll" onclick="unlockCurrentPayrollMonth()" style="display:none;">Түгжээ тайлах</button>
           </div>
         </div>
+        <div id="payrollCloseCheckBanner" class="health-banner ok no-print" style="margin-bottom:12px;"></div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -3993,78 +3995,155 @@ async function markCashDeletedInDb(tx) {
       renderAll();
       showToast(`${m} сарын ${fmtMoney(totalNet)} цалин зарлагад бүртгэгдлээ.`);
     }
+function runMonthEndIntegrityCheck(monthPrefix = "") {
+  const sales = Array.isArray(state.salesTx) ? state.salesTx : [];
+  const cash = Array.isArray(state.cashTx) ? state.cashTx : [];
+  const moves = Array.isArray(state.inventoryMovements) ? state.inventoryMovements : [];
 
+  const isDeleted = (tx) => typeof isSoftDeletedTx === "function" ? isSoftDeletedTx(tx) : Boolean(tx && tx.is_deleted);
+  const inMonth = (d) => !monthPrefix || String(d || "").startsWith(monthPrefix);
+
+  const deletedSaleIds = new Set(sales.filter(s => isDeleted(s)).map(s => s.id));
+
+  const orphanActiveCash = cash.filter(c => {
+    if (isDeleted(c)) return false;
+    const dateVal = c.date || c.tx_date || "";
+    if (!inMonth(dateVal)) return false;
+    const linkedDeletedSale = Boolean(c.sourceSaleId && deletedSaleIds.has(c.sourceSaleId));
+    const metaMismatch = Boolean(c.deleted_at) && !c.is_deleted;
+    return linkedDeletedSale || metaMismatch;
+  });
+
+  const orphanActiveMoves = moves.filter(m => {
+    if (isDeleted(m)) return false;
+    if (!inMonth(m.date)) return false;
+    return Boolean(m.refSaleId && deletedSaleIds.has(m.refSaleId));
+  });
+
+  const archivedSales = sales.filter(s => isDeleted(s) && inMonth(s.date));
+  const archivedCash = cash.filter(c => isDeleted(c) && inMonth(c.date || c.tx_date || ""));
+
+  return {
+    monthPrefix: monthPrefix || "Бүгд",
+    orphanActiveCashCount: orphanActiveCash.length,
+    orphanActiveMovesCount: orphanActiveMoves.length,
+    archivedSalesCount: archivedSales.length,
+    archivedSalesAmount: archivedSales.reduce((a, s) => a + (Number(s.amount) || 0), 0),
+    archivedCashCount: archivedCash.length,
+    archivedCashAmount: archivedCash.reduce((a, c) => a + (Number(c.amount) || 0), 0)
+  };
+}
+
+function renderPayrollCloseCheckBanner() {
+  const banner = document.getElementById("payrollCloseCheckBanner");
+  if (!banner) return;
+  const m = document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
+  const chk = runMonthEndIntegrityCheck(m);
+  const issues = chk.orphanActiveCashCount + chk.orphanActiveMovesCount;
+
+  banner.className = issues === 0 ? "health-banner ok no-print" : "health-banner no-print";
+  banner.innerHTML = issues === 0
+    ? `<b>${m} Хаалтын чек хэвийн:</b> Өнчин касс 0, өнчин бараа 0 • Архивлагдсан борлуулалт: ${chk.archivedSalesCount} (${fmtMoney(chk.archivedSalesAmount)}), касс: ${chk.archivedCashCount} (${fmtMoney(chk.archivedCashAmount)}).`
+    : `<b>${m} Зөрүү илэрлээ:</b> Өнчин идэвхтэй касс ${chk.orphanActiveCashCount}, өнчин бараа ${chk.orphanActiveMovesCount} • Архивлагдсан борлуулалт: ${chk.archivedSalesCount} (${fmtMoney(chk.archivedSalesAmount)}), касс: ${chk.archivedCashCount} (${fmtMoney(chk.archivedCashAmount)}).`;
+}
+
+function runAndShowPayrollCloseCheck() {
+  const m = document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
+  const chk = runMonthEndIntegrityCheck(m);
+  renderPayrollCloseCheckBanner();
+  const issues = chk.orphanActiveCashCount + chk.orphanActiveMovesCount;
+  showToast(
+    issues === 0
+      ? `${m} сарын хаалтын чек: зөрүүгүй (0).`
+      : `${m} сарын чек: ${issues} өнчин идэвхтэй мөр олдлоо.`
+  );
+}
     function exportPayrollExcel() {
-      const m = document.getElementById("fltMonth").value || "2026-12";
-      const rows = getCurrentMonthPayrollRows();
-      const headers = [
-        "Хариуцсан хүн / Ажилтан",
-        "Салбар",
-        "Төлөвлөгөө (₮)",
-        "Бодит борлуулалт (₮)",
-        "Биелэлт (%)",
-        "Үндсэн цалин",
-        "Урамшуулал",
-        "Нийт олгох",
-        "НДШ (11.5%)",
-        "ХХОАТ (10%)",
-        "Гарт олгох"
-      ];
-      const lines = [headers.join(",")];
-      let totTarget = 0, totActual = 0, totBase = 0, totBonus = 0, totGross = 0, totNdsh = 0, totHhoat = 0, totNet = 0;
+  const m = document.getElementById("fltMonth").value || "2026-12";
+  const rows = getCurrentMonthPayrollRows();
+  const chk = runMonthEndIntegrityCheck(m);
+  const headers = [
+    "Хариуцсан хүн / Ажилтан",
+    "Салбар",
+    "Төлөвлөгөө (₮)",
+    "Бодит борлуулалт (₮)",
+    "Биелэлт (%)",
+    "Үндсэн цалин",
+    "Урамшуулал",
+    "Нийт олгох",
+    "НДШ (11.5%)",
+    "ХХОАТ (10%)",
+    "Гарт олгох"
+  ];
+  const lines = [headers.join(",")];
+  let totTarget = 0, totActual = 0, totBase = 0, totBonus = 0, totGross = 0, totNdsh = 0, totHhoat = 0, totNet = 0;
 
-      rows.forEach(r => {
-        const tVal = Number(r.targetSales) || 0;
-        const aVal = Number(r.actualSales) || 0;
-        const pctVal = tVal > 0 ? ((aVal / tVal) * 100).toFixed(1) : "0.0";
-        totTarget += tVal;
-        totActual += aVal;
-        totBase += r.base;
-        totBonus += r.bonus;
-        totGross += r.gross;
-        totNdsh += r.ndsh;
-        totHhoat += r.hhoat;
-        totNet += r.net;
+  rows.forEach(r => {
+    const tVal = Number(r.targetSales) || 0;
+    const aVal = Number(r.actualSales) || 0;
+    const pctVal = tVal > 0 ? ((aVal / tVal) * 100).toFixed(1) : "0.0";
+    totTarget += tVal;
+    totActual += aVal;
+    totBase += r.base;
+    totBonus += r.bonus;
+    totGross += r.gross;
+    totNdsh += r.ndsh;
+    totHhoat += r.hhoat;
+    totNet += r.net;
 
-        lines.push([
-          `"${r.name}"`,
-          `"${r.branch}"`,
-          tVal,
-          aVal,
-          `"${pctVal}%"`,
-          r.base,
-          r.bonus,
-          r.gross,
-          r.ndsh,
-          r.hhoat,
-          r.net
-        ].join(","));
-      });
+    lines.push([
+      `"${r.name}"`,
+      `"${r.branch}"`,
+      tVal,
+      aVal,
+      `"${pctVal}%"`,
+      r.base,
+      r.bonus,
+      r.gross,
+      r.ndsh,
+      r.hhoat,
+      r.net
+    ].join(","));
+  });
 
-      const totPct = totTarget > 0 ? ((totActual / totTarget) * 100).toFixed(1) : "0.0";
-      lines.push([
-        '"НИЙТ"',
-        '""',
-        totTarget,
-        totActual,
-        `"${totPct}%"`,
-        totBase,
-        totBonus,
-        totGross,
-        totNdsh,
-        totHhoat,
-        totNet
-      ].join(","));
+  const totPct = totTarget > 0 ? ((totActual / totTarget) * 100).toFixed(1) : "0.0";
+  lines.push([
+    '"НИЙТ"',
+    '""',
+    totTarget,
+    totActual,
+    `"${totPct}%"`,
+    totBase,
+    totBonus,
+    totGross,
+    totNdsh,
+    totHhoat,
+    totNet
+  ].join(","));
 
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `tsalin_${m}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`${m} сарын цалин Excel файлд татагдлаа.`);
-    }
+  lines.push([
+    `"ХЯНАЛТЫН МӨР (Архивлагдсан ${m})"`,
+    `"Өнчин касс:${chk.orphanActiveCashCount} / Бараа:${chk.orphanActiveMovesCount}"`,
+    chk.archivedSalesCount,
+    chk.archivedSalesAmount,
+    '""',
+    chk.archivedCashCount,
+    chk.archivedCashAmount,
+    0,
+    0,
+    0,
+    0
+  ].join(","));
+
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "application/vnd.ms-excel;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `tsalin_${m}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`${m} сарын цалин хяналтын мөртэй татагдлаа.`);
+}
 
     function lockCurrentPayrollMonth() {
       const m = document.getElementById("fltMonth").value || "2026-12";
@@ -5128,6 +5207,7 @@ async function markCashDeletedInDb(tx) {
               <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
             </tr>
           `).join("");
+      renderPayrollCloseCheckBanner();
     }
 
     function getFilteredCashTx() {
