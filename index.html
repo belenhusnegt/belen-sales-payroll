@@ -3369,9 +3369,25 @@ async function deleteCashFromDb(id) {
       tx.paid = Math.max(0, (Number(tx.paid) || 0) - revAmt);
 
       if (targetLog.cashId) {
-        state.cashTx = state.cashTx.filter(c => c.id !== targetLog.cashId);
-        deleteCashFromDb(targetLog.cashId);
+      const actor = (typeof currentUser !== "undefined" && currentUser?.email) || state.currentUserEmail || "system";
+      const nowIso = new Date().toISOString();
+      const reason = `Төлбөр буцаасан (${tx.doc || saleId})`;
+      state.cashTx = (state.cashTx || []).map(c =>
+        c.id === targetLog.cashId
+          ? {
+              ...c,
+              is_deleted: true,
+              deleted_at: nowIso,
+              deleted_by: actor,
+              delete_reason: reason
+            }
+          : c
+      );
+      if (typeof syncCashToDb === "function") {
+        const updatedCash = state.cashTx.find(c => c.id === targetLog.cashId);
+        if (updatedCash) syncCashToDb(updatedCash);
       }
+    }
 
       if (tx.reconciled) {
         tx.reconciled = false;
