@@ -1894,34 +1894,41 @@
       if (!currentSessionUser || !isAdminRoleUser()) return;
       const branchName = (document.getElementById("newPinBranchName")?.value || "").trim();
       const pinCode = (document.getElementById("newPinCodeVal")?.value || "").trim();
-      const quota = Number(currentMaxBranchLogins) || 0;
+      const allowedQuota = Math.max(0, Number(currentMaxBranchLogins) || 0);
 
       if (!branchName || !pinCode) {
         showToast("Салбарын нэр болон PIN кодыг оруулна уу.");
         return;
       }
 
-      const { data: existing } = await sbClient
+      const { data: existing, error: fetchError } = await sbClient
         .from("org_branch_pins")
         .select("id, branch_name, is_active")
         .eq("org_id", STATE_ROW_ID);
+
+      if (fetchError) {
+        showToast("PIN квот шалгахад алдаа гарлаа: " + fetchError.message);
+        return;
+      }
+
       const rows = Array.isArray(existing) ? existing : [];
-    const matchedRow = rows.find(
-      r => String(r.branch_name || "").trim().toLowerCase() === branchName.toLowerCase()
-    );
-    const activeCount = rows.filter(r => r.is_active !== false).length;
-    const allowedQuota = Math.max(0, Number(quota) || 0);
+      const normalizedName = branchName.toLowerCase();
+      const matchedRow = rows.find(
+        r => String(r.branch_name || "").trim().toLowerCase() === normalizedName
+      );
 
-    if (!matchedRow && activeCount >= allowedQuota) {
-      showToast(`Таны нээх боломжтой эрхийн хязгаар (${allowedQuota}) дүүрсэн байна.`);
-      return;
-    }
+      // Одоогийн идэвхтэй PIN-үүдийг тоолохдоо шинэчилж буй мөрийг (matchedRow) давхар тоолохгүй
+      const activeOtherCount = rows.filter(
+        r => r.is_active !== false && (!matchedRow || r.id !== matchedRow.id)
+      ).length;
 
-      const list = Array.isArray(existing) ? existing : [];
-      const sameBranch = list.find(x => x.branch_name.toLowerCase() === branchName.toLowerCase());
+      if (!matchedRow && activeOtherCount >= allowedQuota) {
+        showToast(`Таны нээх боломжтой эрхийн хязгаар (${allowedQuota}) дүүрсэн байна.`);
+        return;
+      }
 
-      if (!sameBranch && list.length >= quota) {
-        showToast(`Таны багцын салбарын эрхийн хязгаар (${quota}) дүүрсэн байна.`);
+      if (matchedRow && matchedRow.is_active === false && activeOtherCount >= allowedQuota) {
+        showToast(`Идэвхжүүлэхэд эрхийн хязгаар (${allowedQuota}) хүрсэн байна.`);
         return;
       }
 
