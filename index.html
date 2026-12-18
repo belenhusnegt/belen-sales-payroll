@@ -4901,27 +4901,52 @@ function runAndShowPayrollCloseCheck() {
     }
 
     function exportProductMatrixCSV() {
-      const { branches, totalAmt, rows } = getProductMatrixRows();
-      const headers = ["Бүтээгдэхүүн", ...branches, "Гүйлгээ", "Нийт дүн", "Эзлэх хувь"];
-      const lines = [headers.join(",")];
-      rows.forEach(r => {
-        const share = totalAmt > 0 ? ((r.amount / totalAmt) * 100).toFixed(1) : "0.0";
-        lines.push([
-          `"${r.name}"`,
-          ...branches.map(b => r.branches[b] || 0),
-          r.count,
-          r.amount,
-          `"${share}%"`
-        ].join(","));
-      });
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `product_matrix_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+  const { branches, totalAmt, rows } = getProductMatrixRows();
+  const m = document.getElementById("fltMonth")?.value || "";
+  const chk = typeof runMonthEndIntegrityCheck === "function"
+    ? runMonthEndIntegrityCheck(m)
+    : { orphanActiveCashCount: 0, orphanActiveMovesCount: 0, archivedSalesCount: 0, archivedSalesAmount: 0 };
+
+  const headers = ["Бүтээгдэхүүн", ...branches, "Гүйлгээ", "Нийт дүн", "Эзлэх хувь"];
+  const lines = [headers.join(",")];
+  let totCnt = 0;
+
+  rows.forEach(r => {
+    const share = totalAmt > 0 ? ((r.amount / totalAmt) * 100).toFixed(1) : "0.0";
+    totCnt += Number(r.count) || 0;
+    lines.push([
+      `"${r.name}"`,
+      ...branches.map(b => r.branches[b] || 0),
+      r.count,
+      r.amount,
+      `"${share}%"`
+    ].join(","));
+  });
+
+  lines.push([
+    '"НИЙТ"',
+    ...branches.map(b => rows.reduce((a, r) => a + (r.branches[b] || 0), 0)),
+    totCnt,
+    totalAmt,
+    '"100.0%"'
+  ].join(","));
+
+  lines.push([
+    `"ХЯНАЛТЫН МӨР (Архивлагдсан ${m || "Бүгд"})"`,
+    ...branches.map((_, i) => i === 0 ? `"Өнчин касс:${chk.orphanActiveCashCount} / Бараа:${chk.orphanActiveMovesCount}"` : '""'),
+    chk.archivedSalesCount,
+    chk.archivedSalesAmount,
+    '""'
+  ].join(","));
+
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `product_matrix_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
     function getCustomerReportRows() {
       const list = getFilteredSales(Boolean(state.reportOnlyReconciled));
@@ -4943,30 +4968,61 @@ function runAndShowPayrollCloseCheck() {
     }
 
     function exportCustomerReportCSV() {
-      const cRows = getCustomerReportRows();
-      const totalRecAmt = cRows.reduce((a, c) => a + c.rem, 0);
-      const headers = ["Харилцагч", "Салбар", "Гүйлгээ", "Нийт борлуулалт", "Төлсөн дүн", "Үлдэгдэл авлага", "Авлагын хувь"];
-      const lines = [headers.join(",")];
-      cRows.forEach(c => {
-        const share = totalRecAmt > 0 ? ((c.rem / totalRecAmt) * 100).toFixed(1) : "0.0";
-        lines.push([
-          `"${c.name}"`,
-          `"${[...c.branches].join(", ")}"`,
-          c.count,
-          c.amount,
-          c.paid,
-          c.rem,
-          `"${share}%"`
-        ].join(","));
-      });
-      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `customer_receivables_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+  const cRows = getCustomerReportRows();
+  const m = document.getElementById("fltMonth")?.value || "";
+  const chk = typeof runMonthEndIntegrityCheck === "function"
+    ? runMonthEndIntegrityCheck(m)
+    : { orphanActiveCashCount: 0, orphanActiveMovesCount: 0, archivedSalesCount: 0, archivedSalesAmount: 0, archivedCashAmount: 0 };
+
+  const totalSalesAmt = cRows.reduce((a, c) => a + (Number(c.amount) || 0), 0);
+  const totalPaidAmt = cRows.reduce((a, c) => a + (Number(c.paid) || 0), 0);
+  const totalRecAmt = cRows.reduce((a, c) => a + (Number(c.rem) || 0), 0);
+  const totalCnt = cRows.reduce((a, c) => a + (Number(c.count) || 0), 0);
+
+  const headers = ["Харилцагч", "Салбар", "Гүйлгээ", "Нийт борлуулалт", "Төлсөн дүн", "Үлдэгдэл авлага", "Авлагын хувь"];
+  const lines = [headers.join(",")];
+
+  cRows.forEach(c => {
+    const share = totalRecAmt > 0 ? ((c.rem / totalRecAmt) * 100).toFixed(1) : "0.0";
+    lines.push([
+      `"${c.name}"`,
+      `"${[...c.branches].join(", ")}"`,
+      c.count,
+      c.amount,
+      c.paid,
+      c.rem,
+      `"${share}%"`
+    ].join(","));
+  });
+
+  lines.push([
+    '"НИЙТ"',
+    '""',
+    totalCnt,
+    totalSalesAmt,
+    totalPaidAmt,
+    totalRecAmt,
+    `"${totalRecAmt > 0 ? "100.0" : "0.0"}%"`
+  ].join(","));
+
+  lines.push([
+    `"ХЯНАЛТЫН МӨР (Архивлагдсан ${m || "Бүгд"})"`,
+    `"Өнчин касс:${chk.orphanActiveCashCount} / Бараа:${chk.orphanActiveMovesCount}"`,
+    chk.archivedSalesCount,
+    chk.archivedSalesAmount,
+    chk.archivedCashAmount || 0,
+    0,
+    '""'
+  ].join(","));
+
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `customer_receivables_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
     function renderProductAndCustomerReports() {
       const repChk = document.getElementById("reportOnlyReconciled");
