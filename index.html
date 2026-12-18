@@ -6473,6 +6473,159 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
   (function () {
+    const activeLocks = new Set();
+
+    function formatTimeHM(d = new Date()) {
+      const h = String(d.getHours()).padStart(2, "0");
+      const m = String(d.getMinutes()).padStart(2, "0");
+      return `${h}:${m}`;
+    }
+
+    function setSyncStatus(mode, text) {
+      const statusEl = document.getElementById("dbStatus");
+      const timeStr = formatTimeHM();
+      const baseOrg =
+        typeof STATE_ROW_ID === "string" && STATE_ROW_ID.trim()
+          ? STATE_ROW_ID.trim()
+          : "org_default_v1";
+
+      let label = text;
+      if (!label) {
+        if (mode === "saving") label = `Хадгалж байна... (${baseOrg})`;
+        else if (mode === "saved") label = `Хадгалагдсан ${timeStr} (${baseOrg})`;
+        else if (mode === "error") label = `Хадгалахад алдаа ${timeStr} (${baseOrg})`;
+        else label = `Supabase холбогдсон (${baseOrg})`;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = label;
+        statusEl.dataset.syncMode = mode || "idle";
+        if (mode === "error") {
+          statusEl.style.borderColor = "#ef4444";
+          statusEl.style.color = "#fecaca";
+        } else if (mode === "saving") {
+          statusEl.style.borderColor = "#f59e0b";
+          statusEl.style.color = "#fde68a";
+        } else {
+          statusEl.style.borderColor = "";
+          statusEl.style.color = "";
+        }
+      }
+
+      window.__bhLastSyncState = { mode, label, at: new Date().toISOString() };
+    }
+
+    function setSubmitButtonsDisabled(disabled) {
+      const candidates = [
+        document.getElementById("btnAddSale"),
+        document.getElementById("btnAddCash"),
+        document.getElementById("saleSubmitBtn"),
+        document.getElementById("cashSubmitBtn"),
+        ...Array.from(document.querySelectorAll("button")).filter(btn => {
+          const t = (btn.textContent || "").trim();
+          return /бүртгэх|нэмэх|хадгалах/i.test(t) && btn.closest("#tab-dashboard");
+        })
+      ].filter(Boolean);
+
+      new Set(candidates).forEach(btn => {
+        if (disabled) {
+          if (!btn.dataset.bhPrevDisabled) {
+            btn.dataset.bhPrevDisabled = btn.disabled ? "1" : "0";
+          }
+          btn.disabled = true;
+          btn.style.opacity = "0.65";
+          btn.style.pointerEvents = "none";
+        } else if (btn.dataset.bhPrevDisabled !== undefined) {
+          btn.disabled = btn.dataset.bhPrevDisabled === "1";
+          btn.style.opacity = "";
+          btn.style.pointerEvents = "";
+          delete btn.dataset.bhPrevDisabled;
+        }
+      });
+    }
+
+    function wrapAsyncGuarded(fnName, { lockKey, notifyError = true } = {}) {
+      const orig = window[fnName];
+      if (typeof orig !== "function" || orig.__bhGuarded) return;
+
+      const wrapped = async function (...args) {
+        const key = lockKey || fnName;
+        if (activeLocks.has(key)) return;
+        activeLocks.add(key);
+        setSubmitButtonsDisabled(true);
+        if (lockKey === "tx_submit") setSyncStatus("saving");
+
+        try {
+          const result = await orig.apply(this, args);
+          if (lockKey === "tx_submit") setSyncStatus("saved");
+          return result;
+        } catch (err) {
+          console.warn(`[${fnName}] error:`, err);
+          if (notifyError) setSyncStatus("error", `Хадгалахад алдаа (${fnName})`);
+          throw err;
+        } finally {
+          activeLocks.delete(key);
+          setSubmitButtonsDisabled(false);
+        }
+      };
+
+      wrapped.__bhGuarded = true;
+      window[fnName] = wrapped;
+    }
+
+    function wrapSyncNotify(fnName, label) {
+      const orig = window[fnName];
+      if (typeof orig !== "function" || orig.__bhSyncNotified) return;
+
+      const wrapped = function (...args) {
+        setSyncStatus("saving");
+        try {
+          const res = orig.apply(this, args);
+          if (res && typeof res.then === "function") {
+            return res
+              .then(val => {
+                setSyncStatus("saved");
+                return val;
+              })
+              .catch(err => {
+                console.warn(`[${fnName}] async error:`, err);
+                setSyncStatus("error", `${label} алдаа`);
+                throw err;
+              });
+          }
+          setTimeout(() => {
+            if (window.__bhLastSyncState?.mode === "saving") setSyncStatus("saved");
+          }, 600);
+          return res;
+        } catch (err) {
+          console.warn(`[${fnName}] error:`, err);
+          setSyncStatus("error", `${label} алдаа`);
+          throw err;
+        }
+      };
+
+      wrapped.__bhSyncNotified = true;
+      window[fnName] = wrapped;
+    }
+
+    function initSubmitAndSyncGuards() {
+      wrapAsyncGuarded("addSale", { lockKey: "tx_submit" });
+      wrapAsyncGuarded("addCashTx", { lockKey: "tx_submit" });
+      wrapSyncNotify("scheduleCloudSave", "Үүлэн хадгалалт");
+      wrapSyncNotify("syncPayrollHistoryToDb", "Цалингийн түүх");
+    }
+
+    window.__bhSetSyncStatus = setSyncStatus;
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initSubmitAndSyncGuards);
+    } else {
+      initSubmitAndSyncGuards();
+    }
+  })();
+</script>
+  <script>
+  (function () {
     const MOBILE_MAX_W = 768;
     const isMobile = () => window.innerWidth <= MOBILE_MAX_W;
     let bootTimer = null;
