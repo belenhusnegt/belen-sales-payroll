@@ -2866,18 +2866,55 @@
       }
     }
 
-    async function syncCashToDb(tx) {
+    function normalizeAccountType(tx) {
+  const raw = String(tx?.account_type || tx?.account || "").trim().toLowerCase();
+  if (raw === "bank" || raw.includes("банк")) return "bank";
+  return "cash";
+}
+
+function normalizeTxType(tx) {
+  const raw = String(tx?.type || tx?.tx_type || "").trim().toLowerCase();
+  if (
+    raw === "expense" ||
+    raw === "out" ||
+    raw === "debit" ||
+    raw.includes("зарлага") ||
+    raw.includes("буцаалт") ||
+    raw.includes("архив")
+  ) {
+    return "expense";
+  }
+  return "income";
+}
+
+async function syncCashToDb(tx) {
   if (!dbConnected || !sbClient || !hasSyncAuth() || !tx) return;
   try {
     const payload = {
       org_id: STATE_ROW_ID,
       tx_date: tx.date,
-      account_type: tx.account_type || tx.account || "cash",
-      tx_type: tx.type,
-      amount: tx.amount,
+      account_type: normalizeAccountType(tx),
+      tx_type: normalizeTxType(tx),
+      amount: Math.abs(Number(tx.amount) || 0),
       description: tx.desc,
       source_ref: tx.sourceRef || tx.source_ref || null
     };
+
+    const existingId = Number.isInteger(Number(tx.dbId)) ? Number(tx.dbId) : null;
+    const query = existingId
+      ? sbClient.from("cash_transactions").update(payload).eq("id", existingId)
+      : sbClient.from("cash_transactions").insert(payload).select("id").single();
+
+    const { data, error } = await query;
+    if (error) {
+      console.warn("Supabase cash sync error:", error);
+      return;
+    }
+    if (data?.id) tx.dbId = data.id;
+  } catch (e) {
+    console.warn("Supabase cash sync:", e);
+  }
+}
 
     const existingId = Number.isInteger(Number(tx.dbId)) ? Number(tx.dbId) : null;
     const query = existingId
