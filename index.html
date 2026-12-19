@@ -3366,8 +3366,11 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       if (prevPayType !== "Зээл" && newPayType === "Зээл") {
         s.paid = 0;
         s.paymentLogs = [];
-        state.cashTx.filter(c => c.sourceSaleId === s.id).forEach(c => deleteCashFromDb(c.id));
-        state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
+        const linkedCash = state.cashTx.filter(c => c.sourceSaleId === s.id);
+linkedCash.forEach(c => {
+  if (c.dbId) deleteCashFromDb(c.dbId);
+});
+state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
       } else if (prevPayType === "Зээл" && newPayType !== "Зээл") {
         s.paid = newAmount;
         s.paymentLogs = [];
