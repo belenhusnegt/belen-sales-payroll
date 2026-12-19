@@ -5961,25 +5961,39 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
     }
 
     function applyOrgFeatureFlags() {
-      const bonusOn = isBonusEnabled();
-      const chk = document.getElementById("orgBonusEnabledChk");
-      if (chk) chk.checked = bonusOn;
+  const bonusOn = isBonusEnabled();
+  const chk = document.getElementById("orgBonusEnabledChk");
+  if (chk) chk.checked = bonusOn;
 
-      const kpiTabBtn = document.querySelector('.tab-btn[onclick*="\x27kpi\x27"], .tab-btn[onclick*="\"kpi\""], .tab-btn[data-tab-label*="KPI"]');
-      if (kpiTabBtn) {
-        kpiTabBtn.style.display = bonusOn ? "" : "none";
-      }
+  let kpiTabBtn = null;
+  try {
+    kpiTabBtn = document.querySelector(
+      '.tab-btn[onclick*="kpi"], .tab-btn[onclick*="KPI"], .tab-btn[data-tab*="kpi"], .tab-btn[data-tab-label*="KPI"]'
+    );
+  } catch (err) {
+    console.warn("applyOrgFeatureFlags kpiTabBtn:", err);
+  }
+  if (kpiTabBtn) {
+    kpiTabBtn.style.display = bonusOn ? "" : "none";
+  }
 
-      const kpiPanel = document.getElementById("tab-kpi");
-      if (kpiPanel && !bonusOn && kpiPanel.classList.contains("active")) {
-        const dashBtn = document.querySelector('.tab-btn[onclick*="\x27dashboard\x27"], .tab-btn[onclick*="\"dashboard\""]');
-        if (typeof switchTab === "function") {
-          switchTab("dashboard", dashBtn || null);
-        } else if (dashBtn && typeof dashBtn.click === "function") {
-          dashBtn.click();
-        }
-      }
+  const kpiPanel = document.getElementById("tab-kpi");
+  if (kpiPanel && !bonusOn && kpiPanel.classList.contains("active")) {
+    let dashBtn = null;
+    try {
+      dashBtn = document.querySelector(
+        '.tab-btn[onclick*="dashboard"], .tab-btn[data-tab*="dashboard"]'
+      );
+    } catch (err) {
+      console.warn("applyOrgFeatureFlags dashBtn:", err);
     }
+    if (typeof switchTab === "function") {
+      switchTab("dashboard", dashBtn || null);
+    } else if (dashBtn && typeof dashBtn.click === "function") {
+      dashBtn.click();
+    }
+  }
+}
 
     function renderAll() {
       renderDashboard();
