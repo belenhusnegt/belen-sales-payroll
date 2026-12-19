@@ -431,63 +431,6 @@
     border: none;
   }
 }
-    @media (max-width: 768px) {
-  /* Утасны дэлгэц дээр дээд талын давхардсан салбар шошгыг цэгцлэх */
-  .topbar .branch-badge,
-  .topbar .badge-branch,
-  .topbar [class*="branch"]:nth-of-type(2) {
-    display: none !important;
-  }
-
-  /* Шүүлтүүрийн хэсгийг утсан дээр эвхэгддэг болгох */
-  .mobile-filter-toggle {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 10px 14px;
-    margin-bottom: 10px;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #0f172a;
-    cursor: pointer;
-  }
-
-  .filter-card.mobile-collapsed .filter-body,
-  .filter-card.mobile-collapsed .filter-grid,
-  .filter-card.mobile-collapsed form {
-    display: none !important;
-  }
-}
-
-@media (min-width: 769px) {
-  .mobile-filter-toggle {
-    display: none !important;
-  }
-}
-
-    @media (max-width: 768px) {
-      /* 1. Дээд бүх табуудыг нуух */
-      .tabs-wrap {
-        display: none !important;
-      }
-
-      /* 2. Хяналтын сануулгыг нуух */
-      #dataHealthBanner,
-      #bhCompactAuditAlert,
-      .health-banner {
-        display: none !important;
-      }
-
-      /* 3. Шүүлтүүрийн хэсгийг нуух */
-      .mobile-filter-toggle,
-      .mobile-filter-content {
-        display: none !important;
-      }
-    }
   </style>
 </head>
 <body>
