@@ -2495,6 +2495,18 @@
         ...state.employees.map(e => (e.branch || "").trim()).filter(Boolean)
       ]);
       return [...set];
+      function getOrgBranchLimit() {
+      const quota = Number(currentMaxBranchLogins) || 0;
+      return quota > 0 ? quota : 1;
+    }
+
+    function getVisibleBranches() {
+      const all = getAllBranches();
+      if (isBranchRestrictedUser() && currentAssignedBranch) {
+        return all.includes(currentAssignedBranch) ? [currentAssignedBranch] : [currentAssignedBranch];
+      }
+      const limit = getOrgBranchLimit();
+      return all.slice(0, limit);
     }
 
     function getEmployeeLabel(empOrId) {
@@ -3105,7 +3117,7 @@ async function markCashDeletedInDb(txOrId, reason = null) {
     }
 
     function populateSelects() {
-      const branches = getAllBranches();
+      const branches = getVisibleBranches();
       const fltBranch = document.getElementById("fltBranch");
       const prevFltBranch = fltBranch.value;
 
@@ -4866,7 +4878,7 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
       document.getElementById("multMid").value = state.kpiSettings.multMid;
       document.getElementById("multLow").value = state.kpiSettings.multLow;
 
-      const branches = getAllBranches();
+      const branches = getVisibleBranches();
       document.getElementById("branchPerfBody").innerHTML = branches.length === 0
         ? '<tr><td colspan="5" class="muted">Салбарын мэдээлэл хараахан бүртгэгдээгүй байна. Борлуулалт эсвэл баг дээр салбарын нэр бичнэ үү.</td></tr>'
         : branches.map(br => {
@@ -4955,7 +4967,7 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
 
     function getProductMatrixRows() {
       const list = getFilteredSales(Boolean(state.reportOnlyReconciled));
-      const branches = getAllBranches();
+      const branches = getVisibleBranches();
       const totalAmt = list.reduce((a, s) => a + (Number(s.amount) || 0), 0);
 
       const pMap = new Map();
@@ -5442,7 +5454,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       if (isBranchRestrictedUser() && currentAssignedBranch) {
         return [currentAssignedBranch];
       }
-      const list = getAllBranches();
+      const list = getVisibleBranches();
       return list.length > 0 ? list : ["Үндсэн салбар"];
     }
 
