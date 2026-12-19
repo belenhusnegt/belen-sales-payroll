@@ -7097,6 +7097,18 @@ return pulled;
     }
 
     function initPosCameraOnce(amountInput) {
+      if (!amountInput) return;
+      const existingBoxes = document.querySelectorAll("#bhPosCameraBox");
+  if (existingBoxes.length > 0) {
+    existingBoxes.forEach((el, idx) => {
+      if (idx > 0) el.remove();
+    });
+    const keepBox = existingBoxes[0];
+    if (amountInput.parentNode && keepBox.previousElementSibling !== amountInput) {
+      amountInput.insertAdjacentElement("afterend", keepBox);
+    }
+    return;
+  }
       if (!amountInput || document.getElementById("bhPosCameraBox")) return;
 
       const box = document.createElement("div");
