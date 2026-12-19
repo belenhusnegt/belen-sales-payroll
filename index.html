@@ -5976,6 +5976,19 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
   if (kpiTabBtn) {
     kpiTabBtn.style.display = bonusOn ? "" : "none";
   }
+      const dashKpiGrid = document.querySelector("#tab-dashboard .grid-4");
+  const bonusCard = document.getElementById("kpiBonusTotal")?.closest(".kpi") || null;
+  const newCustCard = document.getElementById("kpiNewCustTotal")?.closest(".kpi") || null;
+
+  [bonusCard, newCustCard].forEach((card) => {
+    if (card) card.style.display = bonusOn ? "" : "none";
+  });
+
+  if (dashKpiGrid) {
+    dashKpiGrid.style.gridTemplateColumns = bonusOn
+      ? ""
+      : "repeat(2, minmax(0, 1fr))";
+  }
 
   const kpiPanel = document.getElementById("tab-kpi");
   if (kpiPanel && !bonusOn && kpiPanel.classList.contains("active")) {
