@@ -5926,10 +5926,18 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       }
     }
 
+    function getBonusOrgKey() {
+      if (typeof STATE_ROW_ID === "string" && STATE_ROW_ID.trim()) return STATE_ROW_ID.trim();
+      if (typeof currentOrgId !== "undefined" && currentOrgId) return String(currentOrgId).trim();
+      return "default";
+    }
+
     function isBonusEnabled() {
       try {
-        const orgKey = (typeof currentOrgId !== "undefined" && currentOrgId) ? currentOrgId : "default";
-        const raw = localStorage.getItem("bh_bonus_enabled_" + orgKey);
+        if (typeof state !== "undefined" && state && state.org_settings && typeof state.org_settings.bonus_enabled === "boolean") {
+          return state.org_settings.bonus_enabled;
+        }
+        const raw = localStorage.getItem("bh_bonus_enabled_" + getBonusOrgKey());
         if (raw === "0" || raw === "false") return false;
         return true;
       } catch (e) {
@@ -5940,8 +5948,11 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
     function toggleOrgBonusEnabled(enabled) {
       const val = !!enabled;
       try {
-        const orgKey = (typeof currentOrgId !== "undefined" && currentOrgId) ? currentOrgId : "default";
-        localStorage.setItem("bh_bonus_enabled_" + orgKey, val ? "1" : "0");
+        if (typeof state !== "undefined" && state) {
+          state.org_settings = { ...(state.org_settings || {}), bonus_enabled: val };
+          if (typeof saveState === "function") saveState();
+        }
+        localStorage.setItem("bh_bonus_enabled_" + getBonusOrgKey(), val ? "1" : "0");
       } catch (e) {}
       applyOrgFeatureFlags();
       if (typeof renderAll === "function") {
@@ -5954,15 +5965,17 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       const chk = document.getElementById("orgBonusEnabledChk");
       if (chk) chk.checked = bonusOn;
 
-      const kpiTabBtn = document.querySelector('[onclick*="tab-kpi"]');
+      const kpiTabBtn = document.querySelector('.tab-btn[onclick*="\x27kpi\x27"], .tab-btn[onclick*="\"kpi\""], .tab-btn[data-tab-label*="KPI"]');
       if (kpiTabBtn) {
         kpiTabBtn.style.display = bonusOn ? "" : "none";
       }
 
       const kpiPanel = document.getElementById("tab-kpi");
       if (kpiPanel && !bonusOn && kpiPanel.classList.contains("active")) {
-        const dashBtn = document.querySelector('[onclick*="tab-dashboard"]');
-        if (dashBtn && typeof dashBtn.click === "function") {
+        const dashBtn = document.querySelector('.tab-btn[onclick*="\x27dashboard\x27"], .tab-btn[onclick*="\"dashboard\""]');
+        if (typeof switchTab === "function") {
+          switchTab("dashboard", dashBtn || null);
+        } else if (dashBtn && typeof dashBtn.click === "function") {
           dashBtn.click();
         }
       }
