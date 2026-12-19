@@ -2961,7 +2961,14 @@ async function deleteCashFromDb(dbId) {
   }
 }
 
-async function markCashDeletedInDb(tx) {
+async function markCashDeletedInDb(txOrId, reason = null) {
+  const tx = (txOrId && typeof txOrId === "object")
+    ? txOrId
+    : (state?.cashTransactions || []).find(
+        (item) => String(item?.id) === String(txOrId) || String(item?.dbId) === String(txOrId)
+      );
+  if (!tx) return;
+
   const numId = Number(tx?.dbId);
   if (!dbConnected || !sbClient || !hasSyncAuth() || !Number.isInteger(numId) || numId <= 0) return;
   try {
@@ -2971,7 +2978,7 @@ async function markCashDeletedInDb(tx) {
         is_deleted: true,
         deleted_at: tx.deleted_at || new Date().toISOString(),
         deleted_by: tx.deleted_by || getCurrentActorLabel(),
-        delete_reason: tx.delete_reason || null
+        delete_reason: tx.delete_reason ?? reason ?? null
       })
       .eq("id", numId)
       .eq("org_id", STATE_ROW_ID);
@@ -2981,7 +2988,6 @@ async function markCashDeletedInDb(tx) {
   } catch (e) {
     console.warn("Supabase cash soft-delete:", e);
   }
-}
     
     async function syncPayrollHistoryToDb(monthKey, payloadObj) {
       if (!dbConnected || !sbClient || !hasSyncAuth()) return;
