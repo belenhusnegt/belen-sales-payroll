@@ -431,6 +431,64 @@
     border: none;
   }
 }
+    @media (max-width: 768px) {
+  /* Утасны дэлгэц дээр дээд талын давхардсан салбар шошгыг цэгцлэх */
+  .topbar .branch-badge,
+  .topbar .badge-branch,
+  .topbar [class*="branch"]:nth-of-type(2) {
+    display: none !important;
+  }
+
+  /* Шүүлтүүрийн хэсгийг утсан дээр эвхэгддэг болгох */
+  .mobile-filter-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+  }
+
+  .filter-card.mobile-collapsed .filter-body,
+  .filter-card.mobile-collapsed .filter-grid,
+  .filter-card.mobile-collapsed form {
+    display: none !important;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-filter-toggle {
+    display: none !important;
+  }
+}
+
+    @media (max-width: 768px) {
+      /* 1. Дээд бүх табуудыг нуух */
+      .tabs-wrap {
+        display: flex !important;
+        padding: 0 10px;
+      }
+
+      /* 2. Хяналтын сануулгыг нуух */
+      #dataHealthBanner,
+      #bhCompactAuditAlert,
+      .health-banner {
+        display: block;
+      }
+
+      /* 3. Шүүлтүүрийн хэсгийг нуух */
+      .mobile-filter-toggle,
+      .mobile-filter-content {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1723,8 +1781,9 @@
         e.preventDefault();
         const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
         const cleaned = sanitizeNumericAmountValue(pasted);
-        const curCleaned = sanitizeNumericAmountValue(amountInput.value);
-        amountInput.value = curCleaned + cleaned;
+        const start = amountInput.selectionStart ?? amountInput.value.length;
+        const end = amountInput.selectionEnd ?? start;
+        amountInput.value = sanitizeNumericAmountValue(amountInput.value.slice(0, start) + cleaned + amountInput.value.slice(end));
         amountInput.dispatchEvent(new Event("input", { bubbles: true }));
         amountInput.dispatchEvent(new Event("change", { bubbles: true }));
       });
@@ -1864,7 +1923,7 @@
 
       const { data: pins, error } = await sbClient
         .from("org_branch_pins")
-        .select("id, branch_name, pin_code, is_active")
+        .select("id, branch_name, is_active")
         .eq("org_id", STATE_ROW_ID)
         .order("created_at", { ascending: true });
 
@@ -1896,7 +1955,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; margin-bottom:8px; flex-wrap:wrap;">
           <div>
             <b>${escapeHtmlAttr(r.branch_name)}</b>
-            <span class="badge b-info" style="margin-left:8px;">PIN: ${escapeHtmlAttr(r.pin_code)}</span>
+            <span class="badge b-info" style="margin-left:8px;">PIN: Нууцлагдсан</span>
           </div>
           <button type="button" class="btn-danger btn-sm" onclick="deleteBranchPin('${escapeHtmlAttr(r.id)}')">Устгах</button>
         </div>
@@ -2662,28 +2721,50 @@ function getVisibleBranches() {
       }
     }
 
-    function scheduleCloudSave() {
-      if (!dbConnected || !sbClient || (!currentSessionUser && !currentBranchPinSession)) return;
-      clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(async () => {
-        try {
-          if (currentBranchPinSession) {
-            await sbClient.rpc("branch_pin_save_state", {
-              p_org_id: currentBranchPinSession.orgId,
-              p_pin: currentBranchPinSession.pin,
-              p_payload: state
+    // Serialize writes from this browser tab and keep the last snapshot if changes happen mid-save.
+    let cloudSaveBusy = false;
+    let cloudSavePending = false;
+    async function flushCloudSave() {
+      if (cloudSaveBusy || !dbConnected || !sbClient || (!currentSessionUser && !currentBranchPinSession)) return;
+      cloudSaveBusy = true;
+      try {
+        do {
+          cloudSavePending = false;
+          const payload = JSON.parse(JSON.stringify(state));
+          const orgId = STATE_ROW_ID;
+          const branchSession = currentBranchPinSession ? { ...currentBranchPinSession } : null;
+          let result;
+          if (branchSession) {
+            result = await sbClient.rpc("branch_pin_save_state", {
+              p_org_id: branchSession.orgId,
+              p_pin: branchSession.pin,
+              p_payload: payload
             });
           } else {
-            await sbClient.from("app_state").upsert({
-              id: STATE_ROW_ID,
-              payload: state,
+            result = await sbClient.from("app_state").upsert({
+              id: orgId,
+              payload,
               updated_at: new Date().toISOString()
             });
           }
-        } catch (err) {
-          console.warn("Cloud save error:", err);
-        }
-      }, 450);
+          if (result.error || (branchSession && result.data && result.data.ok === false)) {
+            throw result.error || new Error(result.data.error || "Cloud save rejected");
+          }
+          if (orgId !== STATE_ROW_ID) break;
+        } while (cloudSavePending);
+      } catch (err) {
+        console.warn("Cloud save error:", err);
+        showToast("Үүлэнд хадгалахад алдаа гарлаа. Интернэт, эрхээ шалгаад дахин хадгална уу.");
+      } finally {
+        cloudSaveBusy = false;
+        if (cloudSavePending) scheduleCloudSave();
+      }
+    }
+    function scheduleCloudSave() {
+      if (!dbConnected || !sbClient || (!currentSessionUser && !currentBranchPinSession)) return;
+      cloudSavePending = true;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(flushCloudSave, 450);
     }
     async function manualCloudPull() {
       if (!hasSyncAuth()) {
@@ -5578,9 +5659,17 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
         return;
       }
 
+      if (!Number.isFinite(rawQty) || !Number.isFinite(unitPrice) || unitPrice < 0) {
+        showToast("Тоо хэмжээ, нэгж үнийг зөв оруулна уу.");
+        return;
+      }
       let signedQty = rawQty;
       if (type === "IN" || type === "RETURN") signedQty = Math.abs(rawQty);
       else if (type === "OUT") signedQty = -Math.abs(rawQty);
+      if (signedQty < 0 && currentInventoryBalance(productId, branch) + signedQty < 0) {
+        showToast("Үлдэгдэл хүрэлцэхгүй байна. Хорогдлын тоо хэмжээг шалгана уу.");
+        return;
+      }
 
       state.inventoryMovements.unshift({
         id: "mov_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -5621,6 +5710,12 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       document.getElementById("invTransferModal").style.display = "none";
     }
 
+    function currentInventoryBalance(productId, branch) {
+      return getActiveInventoryMovements()
+        .filter(m => m.productId === productId && m.branch === branch)
+        .reduce((sum, m) => sum + (Number(m.qty) || 0), 0);
+    }
+
     function saveInvTransfer() {
       ensureInventoryState();
       const productId = document.getElementById("invTrProduct").value;
@@ -5628,14 +5723,18 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       const toBranch = ensureBranchRecord(document.getElementById("invTrTo").value.trim());
       const qty = Math.abs(Number(document.getElementById("invTrQty").value) || 0);
       const note = document.getElementById("invTrNote").value.trim() || `Шилжүүлэг: ${fromBranch} → ${toBranch}`;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Date().toLocaleDateString("en-CA");
 
       if (!fromBranch || !toBranch || fromBranch === toBranch) {
         showToast("Өөр хоёр салбар сонгоно уу.");
         return;
       }
-      if (qty <= 0) {
-        showToast("Шилжүүлэх тоо хэмжээг оруулна уу.");
+      if (!productId || !Number.isFinite(qty) || qty <= 0) {
+        showToast("Бараа болон шилжүүлэх тоо хэмжээг зөв сонгоно уу.");
+        return;
+      }
+      if (currentInventoryBalance(productId, fromBranch) < qty) {
+        showToast("Шилжүүлэх салбарын үлдэгдэл хүрэлцэхгүй байна.");
         return;
       }
 
