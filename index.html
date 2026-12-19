@@ -1876,7 +1876,8 @@
           branchTargets: { ...(remote.branchTargets || {}) },
           bonusSyncedMap: { ...(remote.bonusSyncedMap || {}) },
           payrollLockedMonths: { ...(remote.payrollLockedMonths || {}) },
-          payrollCashRecordedMonths: { ...(remote.payrollCashRecordedMonths || {}) }
+          payrollCashRecordedMonths: { ...(remote.payrollCashRecordedMonths || {}) },
+          org_settings: { ...(base.org_settings || { bonus_enabled: true }), ...(remote.org_settings || {}) }
         };
         localStorage.setItem(getStorageKey(), JSON.stringify(state));
 
@@ -2222,6 +2223,7 @@
         },
         reportOnlyReconciled: false,
         guardMode: false,
+        org_settings: { bonus_enabled: true },
         tiers: [
           { id: "t1", metric: "sales", minPct: 100, type: "percent", value: 3 },
           { id: "t2", metric: "new_cust", minPct: 100, type: "per_unit", value: 50000 }
@@ -2681,8 +2683,9 @@
             branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
             bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
             payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
-            payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) }
-          };
+        payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) },
+        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(parsed.org_settings || {}) }
+      };
         }
       } catch (e) {
         console.error(e);
@@ -2737,7 +2740,8 @@
             branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
             bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
             payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
-            payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
+            payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) },
+        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(data.payload.org_settings || {}) }
           };
           localStorage.setItem(getStorageKey(), JSON.stringify(state));
           populateSelects();
@@ -2790,7 +2794,8 @@
               branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
               bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
               payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
-              payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) }
+              payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) },
+        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(data.payload.org_settings || {}) }
             };
             localStorage.setItem(getStorageKey(), JSON.stringify(state));
             populateSelects();
@@ -3881,7 +3886,7 @@ async function markCashDeletedInDb(tx) {
 
         const rawBonus = salesRes.bonus + custRes.bonus;
         const brInfo = getBranchMultiplier(emp.branch);
-        const finalBonus = Math.round(rawBonus * brInfo.mult);
+        const finalBonus = isBonusEnabled() ? Math.round(rawBonus * brInfo.mult) : 0;
 
         return {
           emp,
@@ -3919,17 +3924,22 @@ async function markCashDeletedInDb(tx) {
         return;
       }
       const stats = computeEmployeeBonuses();
-      if (stats.length === 0) {
-        showToast("Цалинд татах ажилтны мэдээлэл алга.");
-        return;
-      }
-      stats.forEach(st => {
-        const empKey = st.emp.name.toLowerCase();
-        state.bonusSyncedMap[`${m}_${empKey}`] = st.finalBonus;
-      });
-      saveState();
-      renderAll();
-      showToast(`Нийт ${stats.length} хүний урамшуулал цалингийн тооцоонд татагдлаа.`);
+    if (stats.length === 0) {
+      showToast("Цалинд татах ажилтны мэдээлэл алга.");
+      return;
+    }
+    const bonusActive = isBonusEnabled();
+    stats.forEach(st => {
+      const empKey = st.emp.name.toLowerCase();
+      state.bonusSyncedMap[`${m}_${empKey}`] = bonusActive ? st.finalBonus : 0;
+    });
+    saveState();
+    renderAll();
+    showToast(
+      bonusActive
+        ? `Нийт ${stats.length} хүний урамшуулал цалингийн тооцоонд татагдлаа.`
+        : `Урамшуулал хаалттай тул ${stats.length} хүний урамшуулал 0₮-өөр цалинд татагдлаа.`
+    );
     }
 
     function getCurrentMonthPayrollRows() {
@@ -4553,10 +4563,12 @@ function runAndShowPayrollCloseCheck() {
       if (vatSubEl) {
         vatSubEl.textContent = `Цэвэр: ${fmtMoney(totalNetSales)} • НӨАТ: ${fmtMoney(totalVatSales)}`;
       }
-      document.getElementById("kpiBonusTotal").textContent = fmtMoney(totalBonus);
-      const multTxt = state.kpiSettings.branchMultEnabled ? "Үржүүлэгч: Идэвхтэй" : "Үржүүлэгч: Идэвхгүй";
-      const recTxt = state.kpiSettings.bonusOnlyReconciled ? " • Тулгагдсан борлуулалт" : "";
-      document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
+      document.getElementById("kpiBonusTotal").textContent = isBonusEnabled() ? fmtMoney(totalBonus) : "0₮";
+const multTxt = !isBonusEnabled()
+  ? "Урамшуулал: Идэвхгүй"
+  : (state.kpiSettings.branchMultEnabled ? "Үржүүлэгч: Идэвхтэй" : "Үржүүлэгч: Идэвхгүй");
+const recTxt = (isBonusEnabled() && state.kpiSettings.bonusOnlyReconciled) ? " • Тулгагдсан борлуулалт" : "";
+document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
       document.getElementById("kpiCashBankTotal").textContent = fmtMoney(netBal);
       document.getElementById("kpiCashBankSplitSub").textContent = `Бэлэн: ${fmtMoney(cashBal)} • Банк: ${fmtMoney(bankBal)}`;
       document.getElementById("kpiNewCustTotal").textContent = String(totalNewCust);
@@ -6003,6 +6015,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
             bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
             payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
             payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) },
+        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(parsed.org_settings || {}) },
             updatedAt: Date.now()
           };
           localStorage.setItem(getStorageKey(), JSON.stringify(state));
