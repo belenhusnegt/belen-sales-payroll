@@ -2496,6 +2496,21 @@
       ]);
       return [...set];
     }
+    function getOrgBranchLimit() {
+  const quota = Number(currentMaxBranchLogins) || 0;
+  return quota > 0 ? quota : null;
+}
+
+function getVisibleBranches() {
+  const all = getAllBranches();
+  if (typeof isBranchRestrictedUser === "function" && isBranchRestrictedUser() && currentAssignedBranch) {
+    return [currentAssignedBranch];
+  }
+  const limit = getOrgBranchLimit();
+  if (!limit) return all;
+  return all.slice(0, limit);
+}
+    
 
     function getEmployeeLabel(empOrId) {
       if (!empOrId) return "-";
@@ -3092,7 +3107,7 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       } else if (mode === "product") {
         list = [...new Set(state.salesTx.map(s => (s.product || "").trim()).filter(Boolean))];
       } else if (mode === "branch") {
-        list = getAllBranches();
+        list = getVisibleBranches();
       } else if (mode === "employee") {
         const namesFromSales = state.salesTx.map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-");
         const namesFromEmp = state.employees.map(e => e.name).filter(Boolean);
@@ -3105,7 +3120,7 @@ async function markCashDeletedInDb(txOrId, reason = null) {
     }
 
     function populateSelects() {
-      const branches = getAllBranches();
+      const branches = getVisibleBranches();
       const fltBranch = document.getElementById("fltBranch");
       const prevFltBranch = fltBranch.value;
 
@@ -4355,7 +4370,7 @@ function runAndShowPayrollCloseCheck() {
         targetsToUpdate = allPeople.filter(p => (p.branch || "").trim().toLowerCase() === branchName.toLowerCase());
         scopeLabel = `Салбар: ${branchName}`;
       } else {
-        const exactBranchMatch = getAllBranches().find(b => b.toLowerCase() === normalizedScope);
+        const exactBranchMatch = getVisibleBranches().find(b => b.toLowerCase() === normalizedScope);
         if (exactBranchMatch && !allPeople.some(p => p.name.toLowerCase() === normalizedScope)) {
           targetsToUpdate = allPeople.filter(p => (p.branch || "").trim().toLowerCase() === normalizedScope);
           scopeLabel = `Салбар: ${exactBranchMatch}`;
@@ -4866,7 +4881,7 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
       document.getElementById("multMid").value = state.kpiSettings.multMid;
       document.getElementById("multLow").value = state.kpiSettings.multLow;
 
-      const branches = getAllBranches();
+      const branches = getVisibleBranches();
       document.getElementById("branchPerfBody").innerHTML = branches.length === 0
         ? '<tr><td colspan="5" class="muted">Салбарын мэдээлэл хараахан бүртгэгдээгүй байна. Борлуулалт эсвэл баг дээр салбарын нэр бичнэ үү.</td></tr>'
         : branches.map(br => {
@@ -4955,7 +4970,7 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
 
     function getProductMatrixRows() {
       const list = getFilteredSales(Boolean(state.reportOnlyReconciled));
-      const branches = getAllBranches();
+      const branches = getVisibleBranches();
       const totalAmt = list.reduce((a, s) => a + (Number(s.amount) || 0), 0);
 
       const pMap = new Map();
@@ -5442,7 +5457,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       if (isBranchRestrictedUser() && currentAssignedBranch) {
         return [currentAssignedBranch];
       }
-      const list = getAllBranches();
+      const list = getVisibleBranches();
       return list.length > 0 ? list : ["Үндсэн салбар"];
     }
 
@@ -7393,7 +7408,6 @@ return pulled;
 
 window.addEventListener('DOMContentLoaded', () => setTimeout(syncMobileSaleFormOrder, 150));
 window.addEventListener('resize', syncMobileSaleFormOrder);
-setInterval(syncMobileSaleFormOrder, 1000);
 </script>
 </body>
 </html>
