@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Түргэн Борлуулалт (Mobile)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #3b82f6;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      font-size: 12px; padding: 3px 8px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .badge.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .wrap { width: 100%; max-width: 520px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .col { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 12px; color: var(--muted); }
+    input, select, button {
+      font: inherit; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); padding: 11px 12px;
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent-2); border-color: transparent; }
+    button { cursor: pointer; font-weight: 600; }
+    button:active { transform: scale(0.99); }
+    .btn-primary { background: var(--accent); color: #052e16; border: none; }
+    .btn-secondary { background: #334155; border: none; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); font-size: 12px; padding: 6px 10px; }
+    .btn-danger { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); color: #fca5a5; font-size: 12px; padding: 6px 10px; }
+    .video-box {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      background: #000; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+    }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    .scan-hint {
+      position: absolute; inset: 14% 20%;
+      border: 2px solid rgba(34, 197, 94, 0.8); border-radius: 10px; pointer-events: none;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 7px 10px; border-radius: 999px; font-size: 13px;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .chip.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+    .amount-input {
+      font-size: 26px; font-weight: 700; text-align: right; padding: 12px 14px; width: 100%;
+    }
+    .summary {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .stat .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+    }
+    .item.voided { opacity: 0.5; text-decoration: line-through; }
+    .meta { font-size: 12px; color: var(--muted); }
+    .toast {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+      width: calc(100% - 24px); max-width: 496px; z-index: 50;
+      background: #0f172a; border: 1px solid var(--accent); border-radius: 12px;
+      padding: 10px 12px; display: none; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    }
+    .toast.show { display: flex; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="row" style="gap:8px;">
+      <strong>Түргэн POS</strong>
+      <span id="orgBadge" class="badge">Нэвтрээгүй</span>
+    </div>
+    <div class="row" style="gap:6px;">
+      <span id="netBadge" class="badge ok">Online</span>
+      <button id="logoutBtn" class="btn-ghost hidden" type="button">Гарах</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 1. НЭВТРЭХ ДЭЛГЭЦ -->
+    <section id="loginCard" class="card col">
+      <h2 style="margin:0 0 4px; font-size:18px;">Байгууллагын нэвтрэлт</h2>
+      <div class="col">
+        <label for="orgIdInput">Байгууллагын ID (org_id / код)</label>
+        <input id="orgIdInput" type="text" autocomplete="username" placeholder="жнь: ORG-001" />
+      </div>
+      <div class="col">
+        <label for="passInput">Нууц үг</label>
+        <input id="passInput" type="password" autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <label class="row" style="cursor:pointer;">
+        <input id="rememberCheck" type="checkbox" checked style="width:auto;" />
+        <span>Энэ төхөөрөмж дээр санах</span>
+      </label>
+      <button id="loginBtn" class="btn-primary" type="button">Нэвтрэх</button>
+      <div id="loginErr" class="meta" style="color:#fca5a5;"></div>
+    </section>
+
+    <!-- 2. ҮНДСЭН 1 ХУУДАС (QR -> ДҮН -> ХАДГАЛАХ -> ЖАГСААЛТ) -->
+    <section id="posSection" class="col hidden">
+      <div class="card col">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row" style="gap:6px; flex-wrap:wrap;">
+            <button id="toggleCamBtn" class="btn-secondary" type="button" style="padding:7px 11px; font-size:13px;">Камер асаах</button>
+            <button id="lastQrChip" class="chip hidden" type="button"></button>
+          </div>
+          <span id="queueBadge" class="badge hidden"></span>
+        </div>
+
+        <div id="camWrap" class="video-box hidden">
+          <video id="video" playsinline muted></video>
+          <div class="scan-hint"></div>
+        </div>
+
+        <div class="row">
+          <input id="qrInput" type="text" placeholder="QR код / гар аргаар код" style="flex:1;" />
+          <input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" style="width:78px; text-align:center;" title="Тоо" />
+        </div>
+        <div id="qrLabel" class="meta">QR уншуулах эсвэл код оруулна уу.</div>
+
+        <input id="amountInput" class="amount-input" type="text" inputmode="decimal" placeholder="0" autocomplete="off" />
+
+        <div class="chips">
+          <button class="chip" type="button" data-add="10000">+10k</button>
+          <button class="chip" type="button" data-add="50000">+50k</button>
+          <button class="chip" type="button" data-add="100000">+100k</button>
+          <button id="repeatAmtBtn" class="chip" type="button">Өмнөх дүн</button>
+          <button id="clearAmtBtn" class="chip" type="button">Цэвэрлэх</button>
+        </div>
+
+        <div class="chips" id="payChips">
+          <button class="chip active" type="button" data-pay="cash">Бэлэн</button>
+          <button class="chip" type="button" data-pay="bank">Данс</button>
+          <button class="chip" type="button" data-pay="card">Карт</button>
+          <button class="chip" type="button" data-pay="credit">Зээл</button>
+        </div>
+
+        <button id="saveBtn" class="btn-primary" type="button" style="padding:14px; font-size:16px;">Хадгалах</button>
+      </div>
+
+      <div class="summary">
+        <div class="stat">
+          <div class="k">Өнөөдрийн нийлбэр</div>
+          <div id="sumAmount" class="v">0 ₮</div>
+        </div>
+        <div class="stat">
+          <div class="k">Бүртгэсэн тоо</div>
+          <div id="sumCount" class="v">0</div>
+        </div>
+      </div>
+
+      <div class="card col">
+        <div class="row" style="justify-content:space-between;">
+          <strong>Бүртгэсэн борлуулалт</strong>
+          <button id="syncBtn" class="btn-ghost" type="button">Sync</button>
+        </div>
+        <div id="salesList" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">
+    <span id="toastText"></span>
+    <button id="undoBtn" class="btn-ghost" type="button">Буцаах</button>
+  </div>
+
+  <script>
+    // =========================================================
+    // ТОХИРГОО: Өөрийн Supabase мэдээллээр солино уу
+    // =========================================================
+    const CONFIG = {
+      SUPABASE_URL: '', // жнь: 'https://xxxx.supabase.co'
+      SUPABASE_ANON_KEY: '', // жнь: 'eyJ...'
+      TABLE_SALES: 'mobile_quick_sales',
+      AUTH_ENDPOINT: '', // хүсвэл Edge Function эсвэл RPC нэр
+      POST_SAVE_FOCUS: 'qr', // 'qr' эсвэл 'amount'
+      DEFAULT_PAY_METHOD: 'cash',
+    };
+
+    const LS_SESSION = 'pos_mobile_session_v1';
+    const LS_QUEUE = 'pos_mobile_queue_v1';
+    const LS_SALES = 'pos_mobile_sales_v1';
+    const LS_LAST_QR = 'pos_mobile_last_qr_v1';
+    const LS_LAST_AMT = 'pos_mobile_last_amt_v1';
+
+    let state = {
+      session: null,
+      payMethod: CONFIG.DEFAULT_PAY_METHOD,
+      stream: null,
+      scanning: false,
+      lastScanAt: 0,
+      lastSavedId: null,
+      undoTimer: null,
+      submitting: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const fmtMnt = (n) => Number(n || 0).toLocaleString('mn-MN') + ' ₮';
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+
+    function loadJson(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; }
+      catch { return fallback; }
+    }
+    function saveJson(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function setNetBadge() {
+      const online = navigator.onLine;
+      const b = $('netBadge');
+      b.textContent = online ? 'Online' : 'Offline';
+      b.className = 'badge ' + (online ? 'ok' : 'warn');
+      if (online && state.session) flushQueue();
+    }
+
+    function showToast(msg, canUndo = false) {
+      $('toastText').textContent = msg;
+      $('undoBtn').classList.toggle('hidden', !canUndo);
+      $('toast').classList.add('show');
+      clearTimeout(state.undoTimer);
+      state.undoTimer = setTimeout(() => {
+        $('toast').classList.remove('show');
+        state.lastSavedId = null;
+      }, 5000);
+    }
+
+    async function verifyOrgLogin(orgId, password) {
+      // Хэрэв Supabase RPC/Edge Function холбох бол энд дуудна.
+      // Одоогоор локал/демо шалгалт: хоосон биш бол нэвтрүүлнэ.
+      if (!orgId || !password) throw new Error('Байгууллагын ID болон нууц үгээ оруулна уу.');
+      if (CONFIG.SUPABASE_URL && CONFIG.AUTH_ENDPOINT) {
+        const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/${CONFIG.AUTH_ENDPOINT}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': CONFIG.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({ p_org_id: orgId, p_password: password }),
+        });
+        if (!res.ok) throw new Error('Нэвтрэх мэдээлэл буруу байна.');
+        const data = await res.json();
+        if (!data) throw new Error('Нэвтрэх эрх олдсонгүй.');
+      }
+      return {
+        org_id: orgId.trim(),
+        device_id: loadJson('pos_device_id', null) || (() => {
+          const id = 'DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+          saveJson('pos_device_id', id);
+          return id;
+        })(),
+        logged_at: new Date().toISOString(),
+      };
+    }
+
+    function enterPos(session) {
+      state.session = session;
+      $('orgBadge').textContent = session.org_id;
+      $('orgBadge').className = 'badge ok';
+      $('logoutBtn').classList.remove('hidden');
+      $('loginCard').classList.add('hidden');
+      $('posSection').classList.remove('hidden');
+      refreshLastChips();
+      renderSales();
+      updateQueueBadge();
+      flushQueue();
+    }
+
+    async function sendSaleToSupabase(record) {
+      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+      const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': CONFIG.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+          'Prefer': 'resolution=merge-duplicates',
+        },
+        body: JSON.stringify(record),
+      });
+      if (!res.ok) throw new Error('Supabase хадгалалт амжилтгүй');
+      return true;
+    }
+
+    async function voidSaleInSupabase(clientTxId) {
+      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+      const res = await fetch(
+        `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?client_tx_id=eq.${encodeURIComponent(clientTxId)}&org_id=eq.${encodeURIComponent(state.session.org_id)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': CONFIG.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({ status: 'voided' }),
+        }
+      );
+      return res.ok;
+    }
+
+    async function flushQueue() {
+      if (!navigator.onLine || !state.session) return;
+      const queue = loadJson(LS_QUEUE, []);
+      if (!queue.length) return;
+      const remaining = [];
+      for (const item of queue) {
+        try {
+          if (item.action === 'void') await voidSaleInSupabase(item.client_tx_id);
+          else await sendSaleToSupabase(item.payload);
+        } catch {
+          remaining.push(item);
+        }
+      }
+      saveJson(LS_QUEUE, remaining);
+      updateQueueBadge();
+    }
+
+    function updateQueueBadge() {
+      const q = loadJson(LS_QUEUE, []);
+      const b = $('queueBadge');
+      if (!q.length) { b.classList.add('hidden'); return; }
+      b.textContent = `Хүлээгдэж буй: ${q.length}`;
+      b.className = 'badge warn';
+      b.classList.remove('hidden');
+    }
+
+    function refreshLastChips() {
+      const lastQr = localStorage.getItem(LS_LAST_QR);
+      const chip = $('lastQrChip');
+      if (lastQr) {
+        chip.textContent = `Сүүлийн QR: ${lastQr}`;
+        chip.classList.remove('hidden');
+      } else {
+        chip.classList.add('hidden');
+      }
+      const lastAmt = Number(localStorage.getItem(LS_LAST_AMT) || 0);
+      $('repeatAmtBtn').textContent = lastAmt ? `Өмнөх (${lastAmt.toLocaleString('mn-MN')})` : 'Өмнөх дүн';
+    }
+
+    function renderSales() {
+      if (!state.session) return;
+      const all = loadJson(LS_SALES, []).filter(x => x.org_id === state.session.org_id && x.day === todayKey());
+      const active = all.filter(x => x.status !== 'voided');
+      const total = active.reduce((s, x) => s + Number(x.amount || 0), 0);
+      $('sumAmount').textContent = fmtMnt(total);
+      $('sumCount').textContent = String(active.length);
+
+      const list = $('salesList');
+      list.innerHTML = '';
+      if (!all.length) {
+        list.innerHTML = '<div class="meta">Өнөөдөр бүртгэсэн борлуулалт алга.</div>';
+        return;
+      }
+      for (const x of all.slice().reverse()) {
+        const div = document.createElement('div');
+        div.className = 'item' + (x.status === 'voided' ? ' voided' : '');
+        div.innerHTML = `
+          <div>
+            <div><strong>${fmtMnt(x.amount)}</strong> <span class="meta">×${x.qty} · ${x.pay_method}</span></div>
+            <div class="meta">${x.qr_code || 'QR-гүй'} · ${x.time_str}</div>
+          </div>
+          ${x.status === 'voided'
+            ? '<span class="meta">Цуцалсан</span>'
+            : `<button class="btn-danger" data-void="${x.client_tx_id}">Цуцлах</button>`}
+        `;
+        list.appendChild(div);
+      }
+    }
+
+    async function handleSave() {
+      if (state.submitting || !state.session) return;
+      const rawAmt = $('amountInput').value.replace(/[^\d.]/g, '');
+      const amount = Number(rawAmt);
+      if (!amount || amount <= 0) {
+        $('amountInput').focus();
+        showToast('Дүн оруулна уу.');
+        return;
+      }
+      state.submitting = true;
+      $('saveBtn').disabled = true;
+
+      const qty = Math.max(1, parseInt($('qtyInput').value || '1', 10));
+      const qrCode = $('qrInput').value.trim();
+      const now = new Date();
+      const clientTxId = 'TX-' + now.getTime() + '-' + Math.random().toString(36).slice(2, 6);
+
+      const record = {
+        client_tx_id: clientTxId,
+        org_id: state.session.org_id,
+        device_id: state.session.device_id,
+        qr_code: qrCode || null,
+        qty,
+        amount,
+        pay_method: state.payMethod,
+        status: 'active',
+        created_at: now.toISOString(),
+        day: todayKey(),
+        time_str: now.toTimeString().slice(0, 5),
+      };
+
+      const sales = loadJson(LS_SALES, []);
+      sales.push(record);
+      saveJson(LS_SALES, sales);
+
+      if (qrCode) localStorage.setItem(LS_LAST_QR, qrCode);
+      localStorage.setItem(LS_LAST_AMT, String(amount));
+      state.lastSavedId = clientTxId;
+
+      const queue = loadJson(LS_QUEUE, []);
+      if (navigator.onLine) {
+        try {
+          await sendSaleToSupabase(record);
+        } catch {
+          queue.push({ action: 'insert', client_tx_id: clientTxId, payload: record });
+          saveJson(LS_QUEUE, queue);
+        }
+      } else {
+        queue.push({ action: 'insert', client_tx_id: clientTxId, payload: record });
+        saveJson(LS_QUEUE, queue);
+      }
+
+      $('amountInput').value = '';
+      $('qtyInput').value = '1';
+      $('qrInput').value = '';
+      $('qrLabel').textContent = 'Хадгалагдлаа. Дараагийнхэд бэлэн.';
+      refreshLastChips();
+      renderSales();
+      updateQueueBadge();
+      showToast(`✓ ${fmtMnt(amount)} бүртгэгдлээ`, true);
+
+      if (CONFIG.POST_SAVE_FOCUS === 'amount') $('amountInput').focus();
+      else if (!state.scanning) $('qrInput').focus();
+
+      state.submitting = false;
+      $('saveBtn').disabled = false;
+    }
+
+    function voidSale(clientTxId) {
+      const sales = loadJson(LS_SALES, []);
+      const item = sales.find(x => x.client_tx_id === clientTxId);
+      if (!item || item.status === 'voided') return;
+      item.status = 'voided';
+      saveJson(LS_SALES, sales);
+
+      const queue = loadJson(LS_QUEUE, []);
+      queue.push({ action: 'void', client_tx_id: clientTxId });
+      saveJson(LS_QUEUE, queue);
+      flushQueue();
+      renderSales();
+      updateQueueBadge();
+    }
+
+    async function toggleCamera() {
+      if (state.scanning) {
+        state.scanning = false;
+        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+        $('camWrap').classList.add('hidden');
+        $('toggleCamBtn').textContent = 'Камер асаах';
+        return;
+      }
+      if (!('BarcodeDetector' in window)) {
+        showToast('Энэ хөтөч QR камер дэмжихгүй байна — гараар оруулна уу.');
+        $('qrInput').focus();
+        return;
+      }
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        $('video').srcObject = state.stream;
+        await $('video').play();
+        $('camWrap').classList.remove('hidden');
+        $('toggleCamBtn').textContent = 'Камер хаах';
+        state.scanning = true;
+
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        const tick = async () => {
+          if (!state.scanning) return;
+          try {
+            const codes = await detector.detect($('video'));
+            if (codes.length && Date.now() - state.lastScanAt > 1200) {
+              state.lastScanAt = Date.now();
+              const val = codes[0].rawValue.trim();
+              $('qrInput').value = val;
+              $('qrLabel').textContent = `Уншсан QR: ${val}`;
+              if (navigator.vibrate) navigator.vibrate(40);
+              $('amountInput').focus();
+            }
+          } catch {}
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      } catch {
+        showToast('Камерын эрх олгогдоогүй байна.');
+      }
+    }
+
+    // Events
+    $('loginBtn').addEventListener('click', async () => {
+      $('loginErr').textContent = '';
+      try {
+        const session = await verifyOrgLogin($('orgIdInput').value, $('passInput').value);
+        if ($('rememberCheck').checked) saveJson(LS_SESSION, session);
+        enterPos(session);
+      } catch (e) {
+        $('loginErr').textContent = e.message;
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(LS_SESSION);
+      state.session = null;
+      if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+      state.scanning = false;
+      $('posSection').classList.add('hidden');
+      $('loginCard').classList.remove('hidden');
+      $('logoutBtn').classList.add('hidden');
+      $('orgBadge').textContent = 'Нэвтрээгүй';
+      $('orgBadge').className = 'badge';
+    });
+
+    $('toggleCamBtn').addEventListener('click', toggleCamera);
+    $('lastQrChip').addEventListener('click', () => {
+      const v = localStorage.getItem(LS_LAST_QR) || '';
+      $('qrInput').value = v;
+      $('qrLabel').textContent = `Сонгосон QR: ${v}`;
+      $('amountInput').focus();
+    });
+
+    document.querySelectorAll('[data-add]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cur = Number($('amountInput').value.replace(/[^\d.]/g, '') || 0);
+        $('amountInput').value = String(cur + Number(btn.dataset.add));
+      });
+    });
+
+    $('repeatAmtBtn').addEventListener('click', () => {
+      const v = localStorage.getItem(LS_LAST_AMT);
+      if (v) $('amountInput').value = v;
+    });
+    $('clearAmtBtn').addEventListener('click', () => { $('amountInput').value = ''; });
+
+    $('payChips').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pay]');
+      if (!btn) return;
+      state.payMethod = btn.dataset.pay;
+      $('payChips').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+    });
+
+    $('saveBtn').addEventListener('click', handleSave);
+    $('amountInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSave(); });
+
+    $('salesList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-void]');
+      if (btn) voidSale(btn.dataset.void);
+    });
+
+    $('undoBtn').addEventListener('click', () => {
+      if (state.lastSavedId) voidSale(state.lastSavedId);
+      $('toast').classList.remove('show');
+    });
+
+    $('syncBtn').addEventListener('click', flushQueue);
+    window.addEventListener('online', setNetBadge);
+    window.addEventListener('offline', setNetBadge);
+
+    // Boot
+    setNetBadge();
+    const saved = loadJson(LS_SESSION, null);
+    if (saved && saved.org_id) enterPos(saved);
+  </script>
+</body>
+</html>
