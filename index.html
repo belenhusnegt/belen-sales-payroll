@@ -7137,9 +7137,16 @@ stopQrBtn.type = "button";
 stopQrBtn.textContent = "QR камер хаах";
 stopQrBtn.style.cssText = "display:none;width:100%;padding:7px 10px;margin-top:6px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;";
 
-box.appendChild(qrVideo);
-box.appendChild(stopQrBtn);
-scanBtn.parentNode.insertBefore(qrBtn, scanBtn);
+box.append(fileInput, scanBtn, statusEl, previewImg, qrVideo, stopQrBtn);
+
+if (!document.getElementById("posQrBtn")) {
+  qrBtn.id = "posQrBtn";
+  box.insertBefore(qrBtn, scanBtn);
+}
+
+if (!box.isConnected && amountInput.parentNode) {
+  amountInput.insertAdjacentElement("afterend", box);
+}
 
 let qrStream = null;
 let qrTimer = null;
