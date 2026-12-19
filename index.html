@@ -1407,6 +1407,18 @@
     </div>
 
     <div id="tab-admin" class="tab-panel">
+      <div class="card no-print" style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Байгууллагын нэмэлт тохиргоо</h2>
+            <div class="muted">Урамшуулал / KPI модулийг энэ байгууллагад асаах эсвэл унтраах</div>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; margin:0;">
+            <input type="checkbox" id="orgBonusEnabledChk" onchange="toggleOrgBonusEnabled(this.checked)" />
+            <span>Урамшуулал / KPI идэвхтэй</span>
+          </label>
+        </div>
+      </div>
       <div class="card no-print">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
@@ -5914,6 +5926,48 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       }
     }
 
+    function isBonusEnabled() {
+      try {
+        const orgKey = (typeof currentOrgId !== "undefined" && currentOrgId) ? currentOrgId : "default";
+        const raw = localStorage.getItem("bh_bonus_enabled_" + orgKey);
+        if (raw === "0" || raw === "false") return false;
+        return true;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function toggleOrgBonusEnabled(enabled) {
+      const val = !!enabled;
+      try {
+        const orgKey = (typeof currentOrgId !== "undefined" && currentOrgId) ? currentOrgId : "default";
+        localStorage.setItem("bh_bonus_enabled_" + orgKey, val ? "1" : "0");
+      } catch (e) {}
+      applyOrgFeatureFlags();
+      if (typeof renderAll === "function") {
+        renderAll();
+      }
+    }
+
+    function applyOrgFeatureFlags() {
+      const bonusOn = isBonusEnabled();
+      const chk = document.getElementById("orgBonusEnabledChk");
+      if (chk) chk.checked = bonusOn;
+
+      const kpiTabBtn = document.querySelector('[onclick*="tab-kpi"]');
+      if (kpiTabBtn) {
+        kpiTabBtn.style.display = bonusOn ? "" : "none";
+      }
+
+      const kpiPanel = document.getElementById("tab-kpi");
+      if (kpiPanel && !bonusOn && kpiPanel.classList.contains("active")) {
+        const dashBtn = document.querySelector('[onclick*="tab-dashboard"]');
+        if (dashBtn && typeof dashBtn.click === "function") {
+          dashBtn.click();
+        }
+      }
+    }
+
     function renderAll() {
       renderDashboard();
       renderReconcile();
@@ -5924,6 +5978,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       renderInventory();
       renderAdminRoleManager();
       renderAdminArchive();
+      applyOrgFeatureFlags();
       applyGuardModeUI();
       if (typeof window.__bhRefreshMobileUI === "function") {
     window.__bhRefreshMobileUI();
