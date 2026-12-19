@@ -2988,6 +2988,7 @@ async function markCashDeletedInDb(txOrId, reason = null) {
   } catch (e) {
     console.warn("Supabase cash soft-delete:", e);
   }
+}
   
     async function syncPayrollHistoryToDb(monthKey, payloadObj) {
       if (!dbConnected || !sbClient || !hasSyncAuth()) return;
