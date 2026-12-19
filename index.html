@@ -7111,7 +7111,7 @@ return pulled;
 
       const scanBtn = document.createElement("button");
       scanBtn.type = "button";
-      scanBtn.textContent = "Камераар POS баримт унших";
+      scanBtn.textContent = "Зураг / OCR (нөөц)";
       scanBtn.style.cssText =
         "width:100%;padding:9px 12px;border-radius:8px;border:1px solid #0284c7;background:#0284c7;color:#ffffff;font-size:13px;font-weight:600;cursor:pointer;";
 
@@ -7122,6 +7122,91 @@ return pulled;
       const previewImg = document.createElement("img");
       previewImg.style.cssText =
         "display:none;width:100%;max-height:180px;object-fit:contain;margin-top:8px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;";
+const qrBtn = document.createElement("button");
+qrBtn.type = "button";
+qrBtn.textContent = "QR унших (eBarimt)";
+qrBtn.style.cssText = scanBtn.style.cssText + ";margin-bottom:6px;background:#0f766e;border-color:#0f766e;";
+
+const qrVideo = document.createElement("video");
+qrVideo.playsInline = true;
+qrVideo.muted = true;
+qrVideo.style.cssText = "display:none;width:100%;max-height:220px;border-radius:8px;margin-top:6px;background:#000;";
+
+const stopQrBtn = document.createElement("button");
+stopQrBtn.type = "button";
+stopQrBtn.textContent = "QR камер хаах";
+stopQrBtn.style.cssText = "display:none;width:100%;padding:7px 10px;margin-top:6px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;";
+
+box.appendChild(qrVideo);
+box.appendChild(stopQrBtn);
+scanBtn.parentNode.insertBefore(qrBtn, scanBtn);
+
+let qrStream = null;
+let qrTimer = null;
+
+function stopQrCamera() {
+  if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+  if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  qrVideo.style.display = "none";
+  stopQrBtn.style.display = "none";
+  scanBtn.disabled = false;
+}
+
+stopQrBtn.addEventListener("click", stopQrCamera);
+
+qrBtn.addEventListener("click", async () => {
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+    statusEl.textContent = "Энэ хөтөч дээр шууд QR танигч алга — «Зураг / OCR (нөөц)» товчоор авна уу.";
+    return;
+  }
+  try {
+    stopQrCamera();
+    scanBtn.disabled = true;
+    qrStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    });
+    qrVideo.srcObject = qrStream;
+    qrVideo.style.display = "block";
+    stopQrBtn.style.display = "block";
+    await qrVideo.play();
+
+    const detector = new BarcodeDetector({ formats: ["qr_code"] });
+    statusEl.textContent = "eBarimt / QR кодыг хүрээнд барина уу…";
+
+    qrTimer = setInterval(async () => {
+      try {
+        const codes = await detector.detect(qrVideo);
+        if (!codes || !codes.length) return;
+
+        const raw = String(codes[0].rawValue || "").trim();
+        stopQrCamera();
+        if (navigator.vibrate) navigator.vibrate(80);
+
+        let amt = null;
+        try {
+          const obj = JSON.parse(raw);
+          amt = Number(obj.amount ?? obj.total ?? NaN);
+        } catch (_) {
+          const m = raw.match(/(?:amount|total|amt)=([0-9]+(?:\.[0-9]+)?)/i);
+          if (m) amt = Number(m[1]);
+        }
+
+        if (Number.isFinite(amt) && amt > 0) {
+          amountInput.value = amt;
+          amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+          amountInput.dispatchEvent(new Event("change", { bubbles: true }));
+          statusEl.textContent = `QR-аас дүн татагдлаа: ${amt.toLocaleString("mn-MN")}₮`;
+        } else {
+          statusEl.textContent = `QR уншигдлаа (дүн талбарыг шалгана уу): ${raw.slice(0, 60)}`;
+        }
+      } catch (_) {}
+    }, 250);
+  } catch (err) {
+    stopQrCamera();
+    statusEl.textContent = `Камер нээгдсэнгүй: ${err.message}`;
+  }
+});
 
       scanBtn.addEventListener("click", () => fileInput.click());
       fileInput.addEventListener("change", async () => {
