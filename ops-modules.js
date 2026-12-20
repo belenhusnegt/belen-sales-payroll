@@ -1,0 +1,921 @@
+// 3. ops-modules.js — Sales, Receivables, Reconciliation, Cash/Bank & Inventory
+function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + tabId).classList.add("active");
+      if (btn) btn.classList.add("active");
+      renderAll();
+    }
+
+    function resetDashboardFilters() {
+      const curMonth = new Date().toISOString().slice(0, 7);
+      document.getElementById("fltMonth").value = curMonth;
+      document.getElementById("fltBranch").value = isBranchRestrictedUser() ? currentAssignedBranch : "Бүх салбар";
+      document.getElementById("fltEmp").value = "Бүх ажилтан";
+      document.getElementById("fltPayType").value = "Бүгд";
+      document.getElementById("fltSaleSearch").value = "";
+      populateSelects();
+      renderAll();
+      showToast("Хяналтын самбарын шүүлтүүр цэвэрлэгдлээ.");
+    }
+
+    function resetReconcileFilters() {
+      const curMonth = new Date().toISOString().slice(0, 7);
+      document.getElementById("recMonthFilter").value = curMonth;
+      document.getElementById("recFromDate").value = "";
+      document.getElementById("recToDate").value = "";
+      document.getElementById("recSearch").value = "";
+      document.getElementById("recFilter").value = "ALL";
+      if (document.getElementById("recBranchFilter")) document.getElementById("recBranchFilter").value = "";
+      if (document.getElementById("recMinAmount")) document.getElementById("recMinAmount").value = "";
+      if (document.getElementById("recMaxAmount")) document.getElementById("recMaxAmount").value = "";
+      renderReconcile();
+      showToast("Тулгалтын шүүлтүүр цэвэрлэгдлээ.");
+    }
+
+    function resetCashFilters() {
+      if (document.getElementById("cashFltMonth")) document.getElementById("cashFltMonth").value = "";
+      if (document.getElementById("cashFltType")) document.getElementById("cashFltType").value = "Бүгд";
+      if (document.getElementById("cashFltAccount")) document.getElementById("cashFltAccount").value = "Бүгд";
+      if (document.getElementById("cashFltSearch")) document.getElementById("cashFltSearch").value = "";
+      renderCash();
+      showToast("Касс/Банкны шүүлтүүр цэвэрлэгдлээ.");
+    }
+
+    function getNextMonthStr(ym) {
+      const parts = (ym || new Date().toISOString().slice(0, 7)).split("-");
+      let y = Number(parts[0]) || new Date().getFullYear();
+      let m = Number(parts[1]) || (new Date().getMonth() + 1);
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      return `${y}-${String(m).padStart(2, "0")}`;
+    }
+
+    function startNextMonthCycle() {
+      const curM = document.getElementById("fltMonth").value || new Date().toISOString().slice(0, 7);
+      const nextM = getNextMonthStr(curM);
+      openConfirmModal(
+        "Шинэ сар эхлүүлэх",
+        `${curM} сарын цалинг автоматаар түгжиж, тайлант сарыг ${nextM} болгон шилжүүлэх үү?`,
+        () => {
+          if (!state.payrollLockedMonths[curM]) {
+            lockCurrentPayrollMonth();
+          }
+          document.getElementById("fltMonth").value = nextM;
+          document.getElementById("recMonthFilter").value = nextM;
+          renderAll();
+          showToast(`${nextM} сарын шинэ цикл эхэллээ.`);
+        },
+        "Шинэ сар эхлүүлэх",
+        "btn-success"
+      );
+    }
+
+    function populateMergeOptions() {
+      const typeSel = document.getElementById("mergeEntityType");
+      const oldSel = document.getElementById("mergeOldName");
+      if (!typeSel || !oldSel) return;
+      const mode = typeSel.value;
+      let list = [];
+      if (mode === "customer") {
+        list = [...new Set(state.salesTx.map(s => (s.customer || "").trim()).filter(Boolean))];
+      } else if (mode === "product") {
+        list = [...new Set(state.salesTx.map(s => (s.product || "").trim()).filter(Boolean))];
+      } else if (mode === "branch") {
+        list = getVisibleBranches();
+      } else if (mode === "employee") {
+        const namesFromSales = state.salesTx.map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-");
+        const namesFromEmp = state.employees.map(e => e.name).filter(Boolean);
+        list = [...new Set([...namesFromSales, ...namesFromEmp])];
+      }
+      list.sort();
+      oldSel.innerHTML = list.length === 0
+        ? '<option value="">Өгөгдөл алга</option>'
+        : list.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+    }
+
+    function populateSelects() {
+      const branches = getVisibleBranches();
+      const fltBranch = document.getElementById("fltBranch");
+      const prevFltBranch = fltBranch.value;
+
+      fltBranch.innerHTML = '<option value="Бүх салбар">Бүх салбар</option>' +
+        branches.map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`).join("");
+      if (prevFltBranch && [...fltBranch.options].some(o => o.value === prevFltBranch)) {
+        fltBranch.value = prevFltBranch;
+      } else {
+        fltBranch.value = "Бүх салбар";
+      }
+
+      const saleBranchInp = document.getElementById("saleBranch");
+      if (isBranchRestrictedUser()) {
+        fltBranch.innerHTML = `<option value="${escapeHtmlAttr(currentAssignedBranch)}">${escapeHtmlAttr(currentAssignedBranch)}</option>`;
+        fltBranch.value = currentAssignedBranch;
+        fltBranch.disabled = true;
+        if (saleBranchInp) {
+          saleBranchInp.value = currentAssignedBranch;
+          saleBranchInp.readOnly = true;
+        }
+      } else {
+        fltBranch.disabled = false;
+        if (saleBranchInp) {
+          saleBranchInp.readOnly = false;
+        }
+      }
+
+      document.getElementById("branchSuggest").innerHTML = branches
+        .map(b => `<option value="${escapeHtmlAttr(b)}"></option>`)
+        .join("");
+
+      const empNames = [...new Set([
+        ...state.employees.map(e => e.name).filter(Boolean),
+        ...getActiveSalesTx().map(s => getEmployeeLabel(s.empId)).filter(n => n && n !== "-")
+      ])];
+
+      const fltEmp = document.getElementById("fltEmp");
+      const prevFltEmp = fltEmp.value;
+      fltEmp.innerHTML = '<option value="Бүх ажилтан">Бүх ажилтан</option>' +
+  empNames.map(name => `<option value="${escapeHtmlAttr(name)}">${escapeHtmlAttr(name)}</option>`).join("");
+      if (prevFltEmp && [...fltEmp.options].some(o => o.value === prevFltEmp)) {
+        fltEmp.value = prevFltEmp;
+      } else {
+        fltEmp.value = "Бүх ажилтан";
+      }
+
+      document.getElementById("empSuggest").innerHTML = empNames
+  .map(n => `<option value="${escapeHtmlAttr(n)}"></option>`)
+  .join("");
+
+      const scopeList = [
+        "Бүх ажилтан",
+        ...branches.map(b => `Салбар: ${b}`),
+        ...empNames
+      ];
+      const scopeDl = document.getElementById("targetScopeSuggest");
+      if (scopeDl) {
+        scopeDl.innerHTML = scopeList.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
+      }
+
+      const activeSalesForSuggest = getActiveSalesTx();
+      const custs = [...new Set(activeSalesForSuggest.map(s => s.customer).filter(Boolean))];
+      const prods = [...new Set([...(state.inventoryProducts || []).map(p => p.name), ...activeSalesForSuggest.map(s => s.product)].filter(Boolean))];
+      document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
+      document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
+
+      refreshNextDocPlaceholder();
+      populateMergeOptions();
+    }
+
+    function getFilteredSales(forceOnlyReconciled = false) {
+      const m = document.getElementById("fltMonth").value;
+      const br = document.getElementById("fltBranch").value;
+      const emp = document.getElementById("fltEmp").value;
+      const pt = document.getElementById("fltPayType").value;
+      const q = ((document.getElementById("fltSaleSearch") && document.getElementById("fltSaleSearch").value) || "").trim().toLowerCase();
+
+      return getActiveSalesTx().filter(tx => {
+        if (m && tx.date && !tx.date.startsWith(m)) return false;
+        if (isBranchRestrictedUser()) {
+          if ((tx.branch || "").trim() !== currentAssignedBranch) return false;
+        } else if (br && br !== "Бүх салбар" && tx.branch !== br) {
+          return false;
+        }
+        const txEmpName = getEmployeeLabel(tx.empId);
+        if (emp && emp !== "Бүх ажилтан" && txEmpName !== emp) return false;
+        if (pt && pt !== "Бүгд" && tx.payType !== pt) return false;
+        if (forceOnlyReconciled && !tx.reconciled) return false;
+        if (q) {
+          const hay = `${tx.doc || ""} ${tx.customer || ""} ${tx.product || ""} ${tx.branch || ""} ${txEmpName} ${tx.amount || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function addSale() {
+      const date = document.getElementById("saleDate").value || new Date().toISOString().slice(0, 10);
+      const rawBranch = isBranchRestrictedUser()
+        ? currentAssignedBranch
+        : document.getElementById("saleBranch").value.trim();
+      const branch = ensureBranchRecord(rawBranch) || "Үндсэн салбар";
+      if (!rawBranch) ensureBranchRecord(branch);
+
+      const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
+      const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
+      const product = document.getElementById("saleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
+
+      const rawEmp = document.getElementById("saleEmp").value.trim();
+      const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, branch) : null;
+      const empId = empRec ? empRec.id : "";
+
+      const saleQty = Math.max(0, Number(document.getElementById("saleQty")?.value) || 1);
+      const amount = Number(document.getElementById("saleAmount").value) || 0;
+      const hasVat = Boolean(document.getElementById("saleHasVat")?.checked);
+      const vatInfo = calcVatBreakdown(amount, hasVat);
+      const payType = document.getElementById("salePayType").value;
+      const newCust = Number(document.getElementById("saleNewCust").value) || 0;
+      const autoCash = document.getElementById("saleAutoCash").checked;
+
+      if (amount <= 0) {
+        showToast("Борлуулалтын дүнг зөв оруулна уу.");
+        return;
+      }
+
+      const paid = payType === "Зээл" ? 0 : amount;
+      const paymentLogs = [];
+
+      const tx = {
+        id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date,
+        branch,
+        doc,
+        customer,
+        product,
+        empId,
+        empName: empRec ? empRec.name : "",
+        amount,
+        hasVat: vatInfo.hasVat,
+        netAmount: vatInfo.net,
+        vatAmount: vatInfo.vat,
+        paid,
+        paymentLogs,
+        payType,
+        newCust,
+        reconciled: false,
+        reconReason: payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй",
+        matchedFee: 0,
+        isDemo: false
+      };
+
+      tx.qty = saleQty;
+      state.salesTx.unshift(tx);
+      recordSaleInventoryMovement(tx);
+
+      if (autoCash && payType !== "Зээл") {
+        const cTx = {
+          id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          date,
+          type: "Орлого",
+          account: payType === "Бэлэн" ? "Бэлэн" : "Банк",
+          amount,
+          desc: `[${branch}] ${doc} • ${customer} (${product})`,
+          sourceSaleId: tx.id,
+          isDemo: false
+        };
+        state.cashTx.unshift(cTx);
+        syncCashToDb(cTx);
+      }
+
+      document.getElementById("saleDoc").value = "";
+      document.getElementById("saleCustomer").value = "";
+      document.getElementById("saleProduct").value = "";
+      document.getElementById("saleAmount").value = "";
+      document.getElementById("saleNewCust").value = "0";
+      updateSaleVatPreview();
+
+      populateSelects();
+      saveState();
+      renderAll();
+      showToast(`${doc} борлуулалт бүртгэгдлээ.`);
+    }
+
+    function openEditSaleModal(saleId) {
+      const s = state.salesTx.find(x => x.id === saleId);
+      if (!s) return;
+      if (!isOrgAdmin() && currentAssignedBranch && (s.branch || "").trim() !== currentAssignedBranch) {
+        showToast("Зөвхөн өөрийн салбарын гүйлгээг засна.");
+        return;
+      }
+      populateSelects();
+      document.getElementById("editSaleId").value = s.id;
+      document.getElementById("editSaleDate").value = s.date;
+      document.getElementById("editSaleBranch").value = s.branch || "";
+      document.getElementById("editSaleDoc").value = s.doc;
+      document.getElementById("editSaleCustomer").value = s.customer;
+      document.getElementById("editSaleProduct").value = s.product || "";
+      document.getElementById("editSaleEmp").value = getEmployeeLabel(s.empId) === "-" ? "" : getEmployeeLabel(s.empId);
+      document.getElementById("editSaleAmount").value = s.amount;
+      document.getElementById("editSaleQty").value = Number(s.qty) > 0 ? s.qty : 1;
+      document.getElementById("editSalePayType").value = s.payType;
+      document.getElementById("editSaleNewCust").value = s.newCust || 0;
+      const editVatChk = document.getElementById("editSaleHasVat");
+      if (editVatChk) editVatChk.checked = Boolean(s.hasVat);
+      updateEditSaleVatPreview();
+      const matchedCount = (state.statementLines || []).filter(st => st.matchedSaleId === s.id).length;
+      window.__editSaleOriginalSnapshot = {
+        date: s.date || "",
+        branch: s.branch || "",
+        doc: s.doc || "",
+        customer: s.customer || "",
+        product: s.product || "",
+        emp: getEmployeeLabel(s.empId) === "-" ? "" : getEmployeeLabel(s.empId),
+        amount: Number(s.amount) || 0,
+        qty: Number(s.qty) > 0 ? Number(s.qty) : 1,
+        payType: s.payType || "Банк",
+        newCust: Number(s.newCust) || 0,
+        hasVat: Boolean(s.hasVat),
+        reconciled: Boolean(s.reconciled),
+        matchedCount
+      };
+      bindEditSaleDiffListeners();
+      updateEditSaleDiffPreview();
+      document.getElementById("editSaleModal").style.display = "flex";
+    }
+
+    function bindEditSaleDiffListeners() {
+      const ids = [
+        "editSaleDate", "editSaleBranch", "editSaleDoc", "editSaleCustomer",
+        "editSaleProduct", "editSaleEmp", "editSaleQty", "editSaleAmount",
+        "editSalePayType", "editSaleNewCust", "editSaleHasVat"
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || el.dataset.diffBound === "1") return;
+        el.dataset.diffBound = "1";
+        el.addEventListener("input", updateEditSaleDiffPreview);
+        el.addEventListener("change", updateEditSaleDiffPreview);
+      });
+    }
+
+    function updateEditSaleDiffPreview() {
+      const snap = window.__editSaleOriginalSnapshot;
+      const box = document.getElementById("editSaleDiffPreview");
+      if (!box) return;
+      const fieldMeta = [
+        { id: "editSaleDate", key: "date", label: "Огноо", type: "str" },
+        { id: "editSaleBranch", key: "branch", label: "Салбар", type: "str" },
+        { id: "editSaleDoc", key: "doc", label: "Баримт №", type: "str" },
+        { id: "editSaleCustomer", key: "customer", label: "Харилцагч", type: "str" },
+        { id: "editSaleProduct", key: "product", label: "Бүтээгдэхүүн", type: "str" },
+        { id: "editSaleEmp", key: "emp", label: "Ажилтан", type: "str" },
+        { id: "editSaleQty", key: "qty", label: "Тоо хэмжээ", type: "num" },
+        { id: "editSaleAmount", key: "amount", label: "Дүн (₮)", type: "money" },
+        { id: "editSalePayType", key: "payType", label: "Төлбөр", type: "str" },
+        { id: "editSaleNewCust", key: "newCust", label: "Шинэ хэрэглэгч", type: "num" },
+        { id: "editSaleHasVat", key: "hasVat", label: "НӨАТ", type: "bool" }
+      ];
+      if (!snap) {
+        fieldMeta.forEach(f => {
+          const el = document.getElementById(f.id);
+          if (el) el.classList.remove("edit-diff-changed");
+        });
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      const esc = (v) => String(v ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+      const fmtVal = (val, type) => {
+        if (type === "bool") return val ? "НӨАТ-тэй" : "НӨАТ-гүй";
+        if (type === "money") return (Number(val) || 0).toLocaleString("en-US") + " ₮";
+        if (type === "num") return String(Number(val) || 0);
+        return String(val || "—");
+      };
+      const changes = [];
+      const changedKeys = new Set();
+      fieldMeta.forEach(f => {
+        const el = document.getElementById(f.id);
+        if (!el) return;
+        const cur = f.type === "bool"
+          ? Boolean(el.checked)
+          : (f.type === "num" || f.type === "money" ? (Number(el.value) || 0) : el.value.trim());
+        const old = snap[f.key];
+        const isDiff = f.type === "str"
+          ? String(cur).trim() !== String(old || "").trim()
+          : cur !== old;
+        el.classList.toggle("edit-diff-changed", isDiff);
+        if (isDiff) {
+          changedKeys.add(f.key);
+          changes.push(`<b>${esc(f.label)}:</b> ${esc(fmtVal(old, f.type))} → ${esc(fmtVal(cur, f.type))}`);
+        }
+      });
+      if (changes.length === 0) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      const warnings = [];
+      if (changedKeys.has("qty") || changedKeys.has("product") || changedKeys.has("branch")) {
+        warnings.push("Агуулахын хөдөлгөөн шинэчлэгдэнэ");
+      }
+      if ((snap.reconciled || snap.matchedCount > 0) &&
+          (changedKeys.has("amount") || changedKeys.has("payType") || changedKeys.has("date"))) {
+        warnings.push("Холбогдсон дансны хуулгын тулгалт сална");
+      }
+      const warnHtml = warnings.length
+        ? `<div style="margin-top:4px; color:#b45309;"><b>Анхааруулга:</b> ${warnings.map(esc).join(" • ")}</div>`
+        : "";
+      box.innerHTML = `<div><b>Өөрчлөлт (${changes.length}):</b> ${changes.join(" • ")}</div>${warnHtml}`;
+      box.style.display = "block";
+    }
+
+    function closeEditSaleModal() {
+      document.getElementById("editSaleModal").style.display = "none";
+      window.__editSaleOriginalSnapshot = null;
+      updateEditSaleDiffPreview();
+    }
+
+    function saveEditedSale() {
+      const id = document.getElementById("editSaleId").value;
+      const s = state.salesTx.find(x => x.id === id);
+      if (!s) return;
+      if (!isOrgAdmin() && currentAssignedBranch && (s.branch || "").trim() !== currentAssignedBranch) {
+        showToast("Зөвхөн өөрийн салбарын гүйлгээг хадгална.");
+        return;
+      }
+
+      const newDate = document.getElementById("editSaleDate").value || s.date;
+      const rawBranch = document.getElementById("editSaleBranch").value.trim();
+      const newBranch = ensureBranchRecord(rawBranch) || s.branch || "Үндсэн салбар";
+      const newDoc = document.getElementById("editSaleDoc").value.trim() || s.doc;
+      const newCustomer = document.getElementById("editSaleCustomer").value.trim() || s.customer;
+      const newProduct = document.getElementById("editSaleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
+
+      const rawEmp = document.getElementById("editSaleEmp").value.trim();
+      const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, newBranch) : null;
+      const newEmpId = empRec ? empRec.id : "";
+
+      const newAmount = Number(document.getElementById("editSaleAmount").value) || 0;
+      const newQty = Number(document.getElementById("editSaleQty").value);
+      const newHasVat = Boolean(document.getElementById("editSaleHasVat")?.checked);
+      const newVatInfo = calcVatBreakdown(newAmount, newHasVat);
+      const newPayType = document.getElementById("editSalePayType").value;
+      const newCust = Number(document.getElementById("editSaleNewCust").value) || 0;
+
+      if (!Number.isFinite(newQty) || newQty <= 0) {
+        showToast("Борлуулсан тоо хэмжээ 0-ээс их байх ёстой.");
+        return;
+      }
+      if (newAmount <= 0) {
+        showToast("Борлуулалтын дүнг зөв оруулна уу.");
+        return;
+      }
+
+      const prevPayType = s.payType;
+      s.date = newDate;
+      s.branch = newBranch;
+      s.doc = newDoc;
+      s.customer = newCustomer;
+      s.product = newProduct;
+      s.empId = newEmpId;
+      s.empName = empRec ? empRec.name : "";
+      s.amount = newAmount;
+      s.qty = newQty;
+      // Update the linked stock movement in place, not by appending another sale deduction.
+      reconcileSaleInventoryMovement(s);
+      s.hasVat = newVatInfo.hasVat;
+      s.netAmount = newVatInfo.net;
+      s.vatAmount = newVatInfo.vat;
+      s.payType = newPayType;
+      s.newCust = newCust;
+
+      if (prevPayType !== "Зээл" && newPayType === "Зээл") {
+        s.paid = 0;
+        s.paymentLogs = [];
+        const linkedCash = state.cashTx.filter(c => c.sourceSaleId === s.id);
+linkedCash.forEach(c => {
+  if (c.dbId) deleteCashFromDb(c.dbId);
+});
+state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
+      } else if (prevPayType === "Зээл" && newPayType !== "Зээл") {
+        s.paid = newAmount;
+        s.paymentLogs = [];
+        const cTx = {
+          id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          date: newDate,
+          type: "Орлого",
+          account: newPayType === "Бэлэн" ? "Бэлэн" : "Банк",
+          amount: newAmount,
+          desc: `[${newBranch}] ${newDoc} • ${newCustomer} (${newProduct})`,
+          sourceSaleId: s.id,
+          isDemo: Boolean(s.isDemo)
+        };
+        state.cashTx.unshift(cTx);
+        syncCashToDb(cTx);
+      } else if (newPayType !== "Зээл") {
+        s.paid = newAmount;
+        const initCash = state.cashTx.find(c => c.sourceSaleId === s.id && !c.desc.includes("Авлагын төлөлт"));
+        if (initCash) {
+          initCash.date = newDate;
+          initCash.amount = newAmount;
+          initCash.account = newPayType === "Бэлэн" ? "Бэлэн" : "Банк";
+          initCash.desc = `[${newBranch}] ${newDoc} • ${newCustomer} (${newProduct})`;
+          syncCashToDb(initCash);
+        }
+      } else {
+        s.paid = Math.min(Number(s.paid) || 0, newAmount);
+      }
+
+      // Bank totals may change when the amount/payment method is edited.
+      detachSaleStatementMatches(s.id);
+
+      closeEditSaleModal();
+      populateSelects();
+      saveState();
+      renderAll();
+      showToast("Борлуулалтын гүйлгээ шинэчлэгдлээ.");
+    }
+
+    function payReceivable(saleId, inputId, accSelectId) {
+      const tx = state.salesTx.find(s => s.id === saleId);
+      if (!tx) return;
+      const rem = Math.max(0, (tx.amount || 0) - (tx.paid || 0));
+      const val = Number(document.getElementById(inputId).value) || rem;
+      const account = (document.getElementById(accSelectId) && document.getElementById(accSelectId).value) || "Банк";
+      if (val <= 0) return;
+
+      const payAmt = Math.min(rem, val);
+      const today = new Date().toISOString().slice(0, 10);
+      const logId = "pl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+      const cashId = "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+      tx.paid = (tx.paid || 0) + payAmt;
+      tx.paymentLogs = Array.isArray(tx.paymentLogs) ? tx.paymentLogs : [];
+      tx.paymentLogs.push({ id: logId, cashId, date: today, amount: payAmt, account, note: "Хэсэгчилсэн төлөлт" });
+
+      if (tx.reconciled) {
+        tx.reconciled = false;
+        tx.reconReason = "Шинэ төлөлт орсон — дахин тулгах";
+      }
+
+      const cTx = {
+        id: cashId,
+        date: today,
+        type: "Орлого",
+        account,
+        amount: payAmt,
+        desc: `[${tx.branch}] Авлагын төлөлт (${account}) • ${tx.doc} (${tx.customer})`,
+        sourceSaleId: tx.id,
+        isDemo: Boolean(tx.isDemo)
+      };
+      state.cashTx.unshift(cTx);
+      syncCashToDb(cTx);
+
+      saveState();
+      renderAll();
+      showToast(`${fmtMoney(payAmt)} (${account}) төлөлт бүртгэгдлээ.`);
+    }
+
+    function removePaymentLogItem(saleId, logIdx) {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед төлөлт буцаах боломжгүй.");
+        return;
+      }
+      const tx = state.salesTx.find(s => s.id === saleId);
+      if (!tx || !Array.isArray(tx.paymentLogs)) return;
+      const targetLog = tx.paymentLogs[logIdx];
+      if (!targetLog) return;
+
+      tx.paymentLogs.splice(logIdx, 1);
+      const revAmt = Number(targetLog.amount) || 0;
+      tx.paid = Math.max(0, (Number(tx.paid) || 0) - revAmt);
+
+      if (targetLog.cashId) {
+    const actor =
+      (typeof currentSessionUser !== "undefined" && currentSessionUser?.email) ||
+      (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.branchName) ||
+      state.currentUserEmail ||
+      "system";
+    const nowIso = new Date().toISOString();
+    const reason = `Төлбөр буцаасан (${tx.doc || saleId})`;
+    state.cashTx = (state.cashTx || []).map(c =>
+      c.id === targetLog.cashId
+        ? {
+            ...c,
+            is_deleted: true,
+            deleted_at: nowIso,
+            deleted_by: actor,
+            delete_reason: reason
+          }
+        : c
+    );
+    const updatedCash = state.cashTx.find(c => c.id === targetLog.cashId);
+    if (updatedCash) {
+      if (updatedCash.dbId && typeof markCashDeletedInDb === "function") {
+        markCashDeletedInDb(updatedCash);
+      } else if (typeof syncCashToDb === "function") {
+        syncCashToDb(updatedCash);
+      }
+    }
+  }
+
+      if (tx.reconciled) {
+        tx.reconciled = false;
+        tx.reconReason = "Төлөлт буцаагдсан — дахин тулгах";
+      }
+
+      saveState();
+      renderAll();
+      showToast(`${fmtMoney(revAmt)} төлөлт буцаагдлаа.`);
+    }
+
+    function deleteSale(id) {
+      const sale = (state.salesTx || []).find(s => s.id === id);
+      if (!sale) return;
+      openSoftDeleteModal(
+        `Борлуулалт архивлах (${sale.doc || ""})`,
+        `${sale.doc || ""} баримт болон холбогдох касс/банк, барааны хөдөлгөөнийг soft-delete (архив) болгоно.`,
+        (reason) => softDeleteSaleBatch(id, reason)
+      );
+    }
+
+    function parseStatementText(raw) {
+      const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, idx) => {
+        const parts = line.split(/[|,;]/).map(p => p.trim());
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(parts[0]) ? parts[0] : new Date().toISOString().slice(0, 10);
+        const amount = Number((parts[1] || "0").replace(/[^\d.-]/g, "")) || 0;
+        const fee = Number((parts[2] || "0").replace(/[^\d.-]/g, "")) || 0;
+        const desc = parts.slice(3).join(" ") || parts[2] || `Хуулгын мөр #${idx + 1}`;
+        if (amount > 0) {
+          parsed.push({
+            id: "st_" + idx + "_" + amount + "_" + date,
+            date,
+            amount,
+            fee,
+            desc,
+            status: "UNMATCHED",
+            matchedDoc: "",
+            matchedSaleId: "",
+            computedDiffFee: 0,
+            imported: false,
+            feeRecorded: false,
+            isDemo: false
+          });
+        }
+      });
+      return parsed;
+    }
+
+    function handleStmtFile(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("stmtBulkInput").value = e.target.result;
+        runAutoMatchStatement();
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function clearStatementLines() {
+      if (state.guardMode) {
+        showToast("Хяналтын горим идэвхтэй үед хуулга цэвэрлэх боломжгүй.");
+        return;
+      }
+      state.statementLines = [];
+      document.getElementById("stmtBulkInput").value = "";
+      getActiveSalesTx().forEach(s => {
+        s.reconciled = false;
+        s.matchedFee = 0;
+        s.reconReason = s.payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй";
+      });
+      saveState();
+      renderAll();
+      showToast("Хуулгын мөрүүд цэвэрлэгдлээ.");
+    }
+
+    function getReconcilableExpectedAmount(s) {
+      if (s.payType === "Зээл") return Number(s.paid) || 0;
+      return Number(s.amount) || 0;
+    }
+
+    function runAutoMatchStatement() {
+      const raw = document.getElementById("stmtBulkInput").value;
+      const tol = Number(document.getElementById("stmtFeeTol").value) || 0;
+      state.stmtFeeTol = tol;
+
+      const parsed = parseStatementText(raw);
+      if (parsed.length === 0) {
+        state.statementLines = [];
+        saveState();
+        renderAll();
+        showToast("0 хуулгын мөр шалгаж, 0 гүйлгээг автоматаар таарууллаа.");
+        return;
+      }
+
+      const prevImportedMap = new Map(
+        state.statementLines.filter(x => x.imported).map(x => [x.id, true])
+      );
+      const prevFeeRecMap = new Map(
+        state.statementLines.filter(x => x.feeRecorded).map(x => [x.id, true])
+      );
+
+      state.statementLines = parsed.map(p => ({
+        ...p,
+        status: "UNMATCHED",
+        matchedDoc: "",
+        matchedSaleId: "",
+        computedDiffFee: 0,
+        imported: prevImportedMap.has(p.id) || false,
+        feeRecorded: prevFeeRecMap.has(p.id) || false
+      }));
+
+      getActiveSalesTx().forEach(s => {
+        s.reconciled = false;
+        s.matchedFee = 0;
+        if (s.payType !== "Зээл") s.reconReason = "Тулгаагүй";
+        else s.reconReason = (Number(s.paid) || 0) > 0 ? "Хэсэгчилсэн төлөлт" : "Зээлийн гүйлгээ";
+      });
+
+      let matchedCount = 0;
+
+      state.statementLines.forEach(st => {
+        if (st.status !== "UNMATCHED") return;
+        const candidate = getActiveSalesTx().find(s => {
+          if (s.reconciled) return false;
+          const targetAmt = getReconcilableExpectedAmount(s);
+          if (targetAmt <= 0) return false;
+          const diff = Math.abs(targetAmt - st.amount);
+          return diff === 0 || diff <= tol;
+        });
+
+        if (candidate) {
+          const targetAmt = getReconcilableExpectedAmount(candidate);
+          const diff = Math.abs(targetAmt - st.amount);
+          const effFee = st.fee > 0 ? st.fee : diff;
+          candidate.reconciled = true;
+          candidate.matchedFee = effFee;
+          candidate.reconReason = diff === 0
+            ? (candidate.payType === "Зээл" ? "Хэсэгчилсэн төлөлт тулгагдсан" : "Зөрүүгүй / Тулгагдсан")
+            : "Шилжүүлгийн шимтгэл";
+          st.status = diff === 0 ? "MATCHED" : "FEE_MATCHED";
+          st.matchedDoc = `${candidate.doc} (${candidate.customer})`;
+          st.matchedSaleId = candidate.id;
+          st.computedDiffFee = effFee;
+          matchedCount++;
+        }
+      });
+
+      saveState();
+      renderAll();
+      showToast(`${state.statementLines.length} хуулгын мөр шалгаж, ${matchedCount} гүйлгээг автоматаар таарууллаа.`);
+    }
+
+    function manualMatchStatementLine(stId, selectId) {
+      const sel = document.getElementById(selectId);
+      const saleId = sel ? sel.value : "";
+      const st = state.statementLines.find(x => x.id === stId);
+      if (!st) return;
+
+      if (!saleId) {
+        if (st.matchedSaleId) {
+          const prevSale = state.salesTx.find(s => s.id === st.matchedSaleId);
+          if (prevSale) {
+            prevSale.reconciled = false;
+            prevSale.matchedFee = 0;
+            prevSale.reconReason = "Тулгаагүй";
+          }
+        }
+        st.status = "UNMATCHED";
+        st.matchedDoc = "";
+        st.matchedSaleId = "";
+        st.computedDiffFee = 0;
+        saveState();
+        renderAll();
+        showToast("Холболт салгагдлаа.");
+        return;
+      }
+
+      const sale = getActiveSalesTx().find(s => s.id === saleId);
+      if (!sale) return;
+
+      if (st.matchedSaleId && st.matchedSaleId !== sale.id) {
+        const prevSale = getActiveSalesTx().find(s => s.id === st.matchedSaleId);
+        if (prevSale) {
+          prevSale.reconciled = false;
+          prevSale.matchedFee = 0;
+          prevSale.reconReason = "Тулгаагүй";
+        }
+      }
+
+      const expAmt = getReconcilableExpectedAmount(sale);
+      const feeDiff = Math.max(0, expAmt - (Number(st.amount) || 0));
+      const effFee = (Number(st.fee) || 0) > 0 ? Number(st.fee) : feeDiff;
+      sale.reconciled = true;
+      sale.matchedFee = effFee;
+      sale.reconReason = effFee > 0 ? "Шилжүүлгийн шимтгэл" : "Гараар тулгагдсан";
+
+      st.status = effFee > 0 ? "FEE_MATCHED" : "MATCHED";
+      st.matchedSaleId = sale.id;
+      st.matchedDoc = `${sale.doc} (${sale.customer})`;
+      st.computedDiffFee = effFee;
+
+      saveState();
+      renderAll();
+      showToast(`${sale.doc} баримттай гараар холбогдлоо.`);
+    }
+
+    function recordSingleLineFee(stId) {
+      const st = state.statementLines.find(x => x.id === stId);
+      const feeAmt = (Number(st.fee) || 0) > 0 ? Number(st.fee) : (Number(st.computedDiffFee) || 0);
+      if (!st || feeAmt <= 0) return;
+      if (st.feeRecorded) {
+        showToast("Энэ мөрийн шимтгэл аль хэдийн зарлагад бүртгэгдсэн байна.");
+        return;
+      }
+      const cTx = {
+        id: "c_fee_line_" + st.id + "_" + Date.now(),
+        date: st.date,
+        type: "Зарлага",
+        account: "Банк",
+        amount: feeAmt,
+        desc: `Шимтгэлийн зарлага • ${st.desc}`,
+        linkedStmtId: st.id,
+        isDemo: Boolean(st.isDemo)
+      };
+      state.cashTx.unshift(cTx);
+      st.feeRecorded = true;
+      syncCashToDb(cTx);
+      saveState();
+      renderAll();
+      showToast(`${fmtMoney(feeAmt)} шимтгэл зарлагад бүртгэгдлээ.`);
+    }
+
+    function recordFeeVarianceAsExpense() {
+      const feeTotal = state.salesTx
+        .filter(s => s.reconciled)
+        .reduce((a, s) => a + (Number(s.matchedFee) || 0), 0);
+
+      if (feeTotal <= 0) {
+        showToast("Бүртгэх шимтгэлийн зөрүү алга.");
+        return;
+      }
+
+      const key = `${document.getElementById("recMonthFilter").value || "all"}_${feeTotal}`;
+      if (state.feeExpenseRecordedKey === key) {
+        showToast("Энэ шимтгэлийн зөрүү өмнө нь зарлагад бүртгэгдсэн байна.");
+        return;
+      }
+
+      const cTx = {
+        id: "c_fee_" + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: "Зарлага",
+        account: "Банк",
+        amount: feeTotal,
+        desc: "Банкны шилжүүлгийн шимтгэлийн зөрүү",
+        linkedBulkFeeKey: key,
+        isDemo: false
+      };
+      state.cashTx.unshift(cTx);
+      state.feeExpenseRecordedKey = key;
+      state.statementLines.forEach(l => {
+        if (((Number(l.fee) || 0) > 0) || ((Number(l.computedDiffFee) || 0) > 0)) l.feeRecorded = true;
+      });
+      syncCashToDb(cTx);
+      saveState();
+      renderAll();
+      showToast(`${fmtMoney(feeTotal)} шимтгэлийн зөрүү зарлагад бүртгэгдлээ.`);
+    }
+
+    function toggleReconcileSale(saleId) {
+      const s = state.salesTx.find(x => x.id === saleId);
+      if (!s) return;
+      s.reconciled = !s.reconciled;
+      s.reconReason = s.reconciled ? "Гараар тулгагдсан" : "Тулгаагүй";
+      if (!s.reconciled) s.matchedFee = 0;
+      saveState();
+      renderReconcile();
+      renderDashboard();
+    }
+
+    function changeReconReason(saleId, reason) {
+      const s = state.salesTx.find(x => x.id === saleId);
+      if (!s) return;
+      s.reconReason = reason;
+      saveState();
+      renderReconcile();
+    }
+
+    function importStmtToCash(stId) {
+      const st = state.statementLines.find(x => x.id === stId);
+      if (!st) return;
+      if (st.imported) {
+        showToast("Энэ хуулгын мөр өмнө нь бүртгэгдсэн байна (давхардал сэргийлэгдсэн).");
+        return;
+      }
+
+      const cTx = {
+        id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: st.date,
+        type: "Орлого",
+        account: "Банк",
+        amount: st.amount,
+        desc: `Хуулгын орлого: ${st.desc}`,
+        linkedImportStmtId: st.id,
+        isDemo: Boolean(st.isDemo)
+      };
+      state.cashTx.unshift(cTx);
+      st.imported = true;
+      syncCashToDb(cTx);
+
+      saveState();
+      renderAll();
+      showToast("Хуулгын орлого Касс/Банкинд бүртгэгдлээ.");
+    }
