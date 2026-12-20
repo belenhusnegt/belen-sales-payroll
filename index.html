@@ -350,7 +350,13 @@
       .print-header h1 { margin: 0 0 4px; font-size: 16px; }
       .print-header .p-meta { font-size: 11px; color: #475569; }
     }
-    </style>
+    
+    .edit-diff-changed {
+      border-color: #d97706 !important;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15) !important;
+      background: #fffdf5 !important;
+    }
+  </style>
 </head>
 <body>
 
@@ -715,6 +721,9 @@
               <option value="MATCHED">Тулгагдсан</option>
               <option value="UNMATCHED">Тулгаагүй</option>
             </select>
+            <input type="text" id="recBranchFilter" list="branchSuggest" oninput="renderReconcile()" placeholder="Салбар..." style="width:140px;" title="Салбараар шүүх" />
+            <input type="number" id="recMinAmount" oninput="renderReconcile()" placeholder="Доод дүн (₮)" style="width:125px;" min="0" title="Доод дүнгийн хязгаар" />
+            <input type="number" id="recMaxAmount" oninput="renderReconcile()" placeholder="Дээд дүн (₮)" style="width:125px;" min="0" title="Дээд дүнгийн хязгаар" />
             <button class="btn-light btn-sm" onclick="resetReconcileFilters()">Шүүлтүүр цэвэрлэх</button>
           </div>
         </div>
@@ -1418,6 +1427,7 @@
           </label>
         </div>
       </div>
+      <div id="editSaleDiffPreview" style="display:none; margin-bottom:12px; padding:10px 12px; border-radius:8px; background:#fffbeb; border:1px solid #f59e0b; font-size:12px; color:#92400e; line-height:1.5;"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn-light" onclick="closeEditSaleModal()">Болих</button>
         <button class="btn-primary" onclick="saveEditedSale()">Хадгалах</button>
@@ -2942,6 +2952,9 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       document.getElementById("recToDate").value = "";
       document.getElementById("recSearch").value = "";
       document.getElementById("recFilter").value = "ALL";
+      if (document.getElementById("recBranchFilter")) document.getElementById("recBranchFilter").value = "";
+      if (document.getElementById("recMinAmount")) document.getElementById("recMinAmount").value = "";
+      if (document.getElementById("recMaxAmount")) document.getElementById("recMaxAmount").value = "";
       renderReconcile();
       showToast("Тулгалтын шүүлтүүр цэвэрлэгдлээ.");
     }
@@ -3217,11 +3230,119 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       const editVatChk = document.getElementById("editSaleHasVat");
       if (editVatChk) editVatChk.checked = Boolean(s.hasVat);
       updateEditSaleVatPreview();
+      const matchedCount = (state.statementLines || []).filter(st => st.matchedSaleId === s.id).length;
+      window.__editSaleOriginalSnapshot = {
+        date: s.date || "",
+        branch: s.branch || "",
+        doc: s.doc || "",
+        customer: s.customer || "",
+        product: s.product || "",
+        emp: getEmployeeLabel(s.empId) === "-" ? "" : getEmployeeLabel(s.empId),
+        amount: Number(s.amount) || 0,
+        qty: Number(s.qty) > 0 ? Number(s.qty) : 1,
+        payType: s.payType || "Банк",
+        newCust: Number(s.newCust) || 0,
+        hasVat: Boolean(s.hasVat),
+        reconciled: Boolean(s.reconciled),
+        matchedCount
+      };
+      bindEditSaleDiffListeners();
+      updateEditSaleDiffPreview();
       document.getElementById("editSaleModal").style.display = "flex";
+    }
+
+    function bindEditSaleDiffListeners() {
+      const ids = [
+        "editSaleDate", "editSaleBranch", "editSaleDoc", "editSaleCustomer",
+        "editSaleProduct", "editSaleEmp", "editSaleQty", "editSaleAmount",
+        "editSalePayType", "editSaleNewCust", "editSaleHasVat"
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || el.dataset.diffBound === "1") return;
+        el.dataset.diffBound = "1";
+        el.addEventListener("input", updateEditSaleDiffPreview);
+        el.addEventListener("change", updateEditSaleDiffPreview);
+      });
+    }
+
+    function updateEditSaleDiffPreview() {
+      const snap = window.__editSaleOriginalSnapshot;
+      const box = document.getElementById("editSaleDiffPreview");
+      if (!box) return;
+      const fieldMeta = [
+        { id: "editSaleDate", key: "date", label: "Огноо", type: "str" },
+        { id: "editSaleBranch", key: "branch", label: "Салбар", type: "str" },
+        { id: "editSaleDoc", key: "doc", label: "Баримт №", type: "str" },
+        { id: "editSaleCustomer", key: "customer", label: "Харилцагч", type: "str" },
+        { id: "editSaleProduct", key: "product", label: "Бүтээгдэхүүн", type: "str" },
+        { id: "editSaleEmp", key: "emp", label: "Ажилтан", type: "str" },
+        { id: "editSaleQty", key: "qty", label: "Тоо хэмжээ", type: "num" },
+        { id: "editSaleAmount", key: "amount", label: "Дүн (₮)", type: "money" },
+        { id: "editSalePayType", key: "payType", label: "Төлбөр", type: "str" },
+        { id: "editSaleNewCust", key: "newCust", label: "Шинэ хэрэглэгч", type: "num" },
+        { id: "editSaleHasVat", key: "hasVat", label: "НӨАТ", type: "bool" }
+      ];
+      if (!snap) {
+        fieldMeta.forEach(f => {
+          const el = document.getElementById(f.id);
+          if (el) el.classList.remove("edit-diff-changed");
+        });
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      const esc = (v) => String(v ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+      const fmtVal = (val, type) => {
+        if (type === "bool") return val ? "НӨАТ-тэй" : "НӨАТ-гүй";
+        if (type === "money") return (Number(val) || 0).toLocaleString("en-US") + " ₮";
+        if (type === "num") return String(Number(val) || 0);
+        return String(val || "—");
+      };
+      const changes = [];
+      const changedKeys = new Set();
+      fieldMeta.forEach(f => {
+        const el = document.getElementById(f.id);
+        if (!el) return;
+        const cur = f.type === "bool"
+          ? Boolean(el.checked)
+          : (f.type === "num" || f.type === "money" ? (Number(el.value) || 0) : el.value.trim());
+        const old = snap[f.key];
+        const isDiff = f.type === "str"
+          ? String(cur).trim() !== String(old || "").trim()
+          : cur !== old;
+        el.classList.toggle("edit-diff-changed", isDiff);
+        if (isDiff) {
+          changedKeys.add(f.key);
+          changes.push(`<b>${esc(f.label)}:</b> ${esc(fmtVal(old, f.type))} → ${esc(fmtVal(cur, f.type))}`);
+        }
+      });
+      if (changes.length === 0) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      const warnings = [];
+      if (changedKeys.has("qty") || changedKeys.has("product") || changedKeys.has("branch")) {
+        warnings.push("Агуулахын хөдөлгөөн шинэчлэгдэнэ");
+      }
+      if ((snap.reconciled || snap.matchedCount > 0) &&
+          (changedKeys.has("amount") || changedKeys.has("payType") || changedKeys.has("date"))) {
+        warnings.push("Холбогдсон дансны хуулгын тулгалт сална");
+      }
+      const warnHtml = warnings.length
+        ? `<div style="margin-top:4px; color:#b45309;"><b>Анхааруулга:</b> ${warnings.map(esc).join(" • ")}</div>`
+        : "";
+      box.innerHTML = `<div><b>Өөрчлөлт (${changes.length}):</b> ${changes.join(" • ")}</div>${warnHtml}`;
+      box.style.display = "block";
     }
 
     function closeEditSaleModal() {
       document.getElementById("editSaleModal").style.display = "none";
+      window.__editSaleOriginalSnapshot = null;
+      updateEditSaleDiffPreview();
     }
 
     function saveEditedSale() {
@@ -4633,11 +4754,21 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
       const stmtTotal = visibleStmt.reduce((a, l) => a + (Number(l.amount) || 0), 0);
       const unimportedStmtTotal = visibleStmt.filter(l => !l.imported).reduce((a, l) => a + (Number(l.amount) || 0), 0);
 
+      const branchQ = (document.getElementById("recBranchFilter")?.value || "").trim().toLowerCase();
+      const minAmtRaw = document.getElementById("recMinAmount")?.value ?? "";
+      const maxAmtRaw = document.getElementById("recMaxAmount")?.value ?? "";
+      const minAmt = minAmtRaw !== "" ? Number(minAmtRaw) : null;
+      const maxAmt = maxAmtRaw !== "" ? Number(maxAmtRaw) : null;
+
       const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
       const scopedSales = activeSales.filter(s => {
         if (m && s.date && !s.date.startsWith(m)) return false;
         if (fromDate && s.date && s.date < fromDate) return false;
         if (toDate && s.date && s.date > toDate) return false;
+        if (branchQ && !(s.branch || "").toLowerCase().includes(branchQ)) return false;
+        const amt = Number(s.amount) || 0;
+        if (minAmt !== null && Number.isFinite(minAmt) && amt < minAmt) return false;
+        if (maxAmt !== null && Number.isFinite(maxAmt) && amt > maxAmt) return false;
         return true;
       });
 
