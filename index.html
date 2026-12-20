@@ -1097,9 +1097,15 @@
           <label>Барааны код (SKU)</label>
           <input type="text" id="invProdSku" placeholder="Жнь: P-001" />
         </div>
-        <div>
-          <label>Нэгж</label>
-          <input type="text" id="invProdUnit" value="ш" placeholder="ш, кг, хайрцаг" />
+        <div class="grid-2" style="gap:8px;">
+          <div>
+            <label for="invProdUnitPrice">Үнэ</label>
+            <input type="number" id="invProdUnitPrice" min="0" step="any" placeholder="Жнь: 6000" />
+          </div>
+          <div>
+            <label for="invProdUnit">Хэмжих нэгж</label>
+            <input type="text" id="invProdUnit" value="ш" placeholder="ш, кг, хайрцаг" />
+          </div>
         </div>
       </div>
       <div style="margin-bottom:12px;">
