@@ -2124,7 +2124,27 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
         (reason) => softDeleteInvMovementBatch(movId, reason)
       );
     }
+function deleteInvProduct(productId) {
+  ensureInventoryState();
+  const idx = (state.inventoryProducts || []).findIndex(
+    p => String(p.id) === String(productId)
+  );
+  if (idx === -1) return;
+  const prod = state.inventoryProducts[idx];
+  if (!confirm(`"${prod.name || "Бараа"}" барааг устгах уу?`)) return;
 
+  state.inventoryProducts.splice(idx, 1);
+  if (Array.isArray(state.inventoryMovements)) {
+    state.inventoryMovements = state.inventoryMovements.filter(
+      m => String(m.productId) !== String(productId)
+    );
+  }
+  if (typeof saveState === "function") saveState();
+  renderInventory();
+  if (typeof showToast === "function") {
+    showToast(`"${prod.name || "Бараа"}" бараа устгагдлаа.`);
+  }
+}
     function exportInventoryCSV() {
       ensureInventoryState();
       const branches = getInvAllowedBranches();
@@ -2284,7 +2304,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
             <tr>
               <td>${escapeHtmlAttr(r.sku || "-")}</td>
               <td><b>${escapeHtmlAttr(r.name)}</b>${badge}</td>
-              <td>${escapeHtmlAttr(r.unit || "ш")}</td>
+              <td>${escapeHtmlAttr(String(r.unit || "ш").replace(/\d+/g, "").trim() || "ш")}</td>
               ${visibleBranches.map(b => {
                 const q = r.perBranch[b] ?? 0;
                 const st = q < 0 ? 'style="color:var(--danger);font-weight:700;"' : '';
@@ -2298,8 +2318,9 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
               <td class="right">${fmtMoney(r.salePrice || 0)}</td>
               <td class="no-print">
                 <div class="row-actions">
-                  <button type="button" class="btn-light btn-sm" onclick="openInvProductModal('${escapeHtmlAttr(r.id)}')">Засах</button>
-                  <button type="button" class="btn-success btn-sm" onclick="openInvMovementModal('IN', '${escapeHtmlAttr(r.id)}')">+ Орлого</button>
+                 <button type="button" class="btn-light btn-sm" onclick="openInvProductModal('${escapeHtmlAttr(r.id)}')">Засах</button>
+                 <button type="button" class="btn-success btn-sm" onclick="openInvMovementModal('IN', '${escapeHtmlAttr(r.id)}')">+ Орлого</button>
+                 <button type="button" class="btn-danger btn-sm guard-lockable" onclick="deleteInvProduct('${escapeHtmlAttr(r.id)}')">Устгах</button>
                 </div>
               </td>
             </tr>
