@@ -164,15 +164,9 @@ function switchTab(tabId, btn) {
       const visibleInventoryProducts = (state.inventoryProducts || []).filter(
   (p) => p && !p.deletedAt && p.archived !== true
 );
-const prods = [
-  ...new Set([
-    ...visibleInventoryProducts.map((p) => p.name),
-    ...activeSalesForSuggest.map((s) => s.product),
-  ]),
-].filter(Boolean);
-      document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
-      document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
-
+const prods = [...new Set(visibleInventoryProducts.map((p) => p.name))].filter(Boolean);
+    document.getElementById("customersSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
+    document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
       refreshNextDocPlaceholder();
       populateMergeOptions();
     }
@@ -213,7 +207,20 @@ const prods = [
 
       const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
       const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
-      const product = document.getElementById("saleProduct").value.trim() || "Үндсэн бүтээгдэхүүн";
+      const rawProduct = document.getElementById("saleProduct").value.trim();
+    const activeProducts = (state.inventoryProducts || []).filter(
+      p => p && !p.deletedAt && p.archived !== true
+    );
+    const matchedProd = activeProducts.find(
+      p => String(p.name || "").trim().toLowerCase() === rawProduct.toLowerCase()
+    );
+    if (!rawProduct || !matchedProd) {
+      showToast("Бараа материал дээр бүртгэлтэй идэвхтэй бараанаас сонгоно уу.");
+      return;
+    }
+      return;
+    }
+    const product = matchedProd.name;
 
       const rawEmp = document.getElementById("saleEmp").value.trim();
       const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, branch) : null;
@@ -242,6 +249,7 @@ const prods = [
         doc,
         customer,
         product,
+        productId: matchedProd.id,
         empId,
         empName: empRec ? empRec.name : "",
         amount,
