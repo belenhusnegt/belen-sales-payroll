@@ -161,7 +161,15 @@ function switchTab(tabId, btn) {
 
       const activeSalesForSuggest = getActiveSalesTx();
       const custs = [...new Set(activeSalesForSuggest.map(s => s.customer).filter(Boolean))];
-      const prods = [...new Set([...(state.inventoryProducts || []).map(p => p.name), ...activeSalesForSuggest.map(s => s.product)].filter(Boolean))];
+      const visibleInventoryProducts = (state.inventoryProducts || []).filter(
+  (p) => p && !p.deletedAt && p.archived !== true
+);
+const prods = [
+  ...new Set([
+    ...visibleInventoryProducts.map((p) => p.name),
+    ...activeSalesForSuggest.map((s) => s.product),
+  ]),
+].filter(Boolean);
       document.getElementById("customerSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
       document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
 
