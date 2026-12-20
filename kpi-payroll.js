@@ -1865,7 +1865,7 @@ function bindInvBranchInput() {
       invSelectedBranches = existingBranches;
       renderInvBranchChipsAndRows(p?.branchConfig || {});
       bindInvBranchInput();
-      ["invProdCost", "invProdPrice", "invProdUnitPrice", "invProdMinStock", "invProdInitQty"].forEach((inpId) => {
+      ["invProdCost", "invProdPrice", "invProdMinStock", "invProdInitQty"].forEach((inpId) => {
         const el = document.getElementById(inpId);
         if (!el || el.dataset.zeroCleanBound === "1") return;
         el.dataset.zeroCleanBound = "1";
@@ -1894,7 +1894,6 @@ function bindInvBranchInput() {
       const sku = document.getElementById("invProdSku").value.trim();
       const name = document.getElementById("invProdName").value.trim();
       const unit = document.getElementById("invProdUnit").value.trim() || "ш";
-      const unitPriceInput = Math.max(0, Number(document.getElementById("invProdUnitPrice")?.value) || 0);
       const initQtyInput = Math.max(0, Number(document.getElementById("invProdInitQty")?.value) || 0);
       const costPrice = Math.max(0, Number(document.getElementById("invProdCost").value) || 0);
       const salePrice = Math.max(0, Number(document.getElementById("invProdPrice").value) || 0);
