@@ -1882,6 +1882,7 @@ function bindInvBranchInput() {
         });
       });
       document.getElementById("invProductModal").style.display = "flex";
+      }
 
     function closeInvProductModal() {
       document.getElementById("invProductModal").style.display = "none";
