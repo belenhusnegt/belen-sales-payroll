@@ -165,8 +165,14 @@ function switchTab(tabId, btn) {
   (p) => p && !p.deletedAt && p.archived !== true
 );
 const prods = [...new Set(visibleInventoryProducts.map((p) => p.name))].filter(Boolean);
-    document.getElementById("customersSuggest").innerHTML = custs.map(c => `<option value="${escapeHtmlAttr(c)}"></option>`).join("");
-    document.getElementById("productSuggest").innerHTML = prods.map(p => `<option value="${escapeHtmlAttr(p)}"></option>`).join("");
+    const setSuggestOptions = (id, items) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = items.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
+};
+
+setSuggestOptions("customersSuggest", custs);
+setSuggestOptions("productSuggest", prods);
       refreshNextDocPlaceholder();
       populateMergeOptions();
     }
