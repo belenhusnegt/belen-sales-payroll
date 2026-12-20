@@ -2204,6 +2204,14 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       }
 
       const allowedBranches = getInvAllowedBranches();
+          const rawBranches = [
+  ...(Array.isArray(allowedBranches) ? allowedBranches : []),
+  ...(Array.isArray(state.branches) ? state.branches : []),
+  ...(Array.isArray(state.inventoryMovements) ? state.inventoryMovements.map(m => m.branch) : [])
+];
+const cleanBranches = Array.from(
+  new Set(rawBranches.map(b => String(b ?? "").trim()).filter(Boolean))
+);
       const selBranch = document.getElementById("invBranchFilter")?.value || "ALL";
       const visibleBranches = selBranch === "ALL" ? allowedBranches : [selBranch];
       const query = (document.getElementById("invSearch")?.value || "").trim().toLowerCase();
