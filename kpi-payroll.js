@@ -1755,6 +1755,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       if (!sel) return;
       const allowed = typeof getInvAllowedBranches === "function" ? getInvAllowedBranches() : [];
       const prev = sel.value;
+      const isNotCenter = (b) => b && b.toLowerCase() !== "төв";
       const list = Array.from(new Set(
         [
           ...(Array.isArray(allowed) ? allowed : []),
@@ -1763,7 +1764,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
         ]
           .map(b => (b && typeof b === "object" ? (b.name ?? b.branch ?? "") : b))
           .map(b => String(b ?? "").trim())
-          .filter(Boolean)
+          .filter(isNotCenter)
       ));
       const opts = ['<option value="ALL">Бүх салбар</option>'];
       list.forEach(b => opts.push(`<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`));
@@ -2198,9 +2199,11 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         defMinEl.value = state.inventorySettings.defaultMinStock ?? 5;
       }
 
-      const allowedBranches = getInvAllowedBranches();
+      const isNotCenter = (b) => b && b.toLowerCase() !== "төв";
+      const allowedBranches = (getInvAllowedBranches() || [])
+        .map(b => String(b ?? "").trim())
+        .filter(isNotCenter);
       const rawBranches = [
-        ...(Array.isArray(allowedBranches) ? allowedBranches : []),
         ...(Array.isArray(state.branches) ? state.branches : []),
         ...(Array.isArray(state.inventoryMovements) ? state.inventoryMovements.map(m => m.branch) : []),
         ...state.inventoryProducts.flatMap(p => [
@@ -2213,7 +2216,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
           rawBranches
             .map(b => (b && typeof b === "object" ? (b.name ?? b.branch ?? "") : b))
             .map(b => String(b ?? "").trim())
-            .filter(Boolean)
+            .filter(isNotCenter)
         )
       );
       const selBranch = document.getElementById("invBranchFilter")?.value || "ALL";
