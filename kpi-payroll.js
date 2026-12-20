@@ -1863,6 +1863,10 @@ function bindInvBranchInput() {
         ? [...p.branches]
         : Object.keys(p?.branchConfig || {});
       invSelectedBranches = existingBranches;
+          const multiToggle = document.getElementById("invMultiBranchToggle");
+      const hasMulti = existingBranches.length > 0;
+      if (multiToggle) multiToggle.checked = hasMulti;
+      toggleInvMultiBranchMode(hasMulti);
       renderInvBranchChipsAndRows(p?.branchConfig || {});
       bindInvBranchInput();
       ["invProdCost", "invProdPrice", "invProdMinStock", "invProdInitQty"].forEach((inpId) => {
@@ -1887,7 +1891,14 @@ function bindInvBranchInput() {
     function closeInvProductModal() {
       document.getElementById("invProductModal").style.display = "none";
     }
-
+    function toggleInvMultiBranchMode(checked) {
+      const sec = document.getElementById("invMultiBranchSection");
+      if (sec) sec.style.display = checked ? "block" : "none";
+      if (checked) {
+        bindInvBranchInput();
+        renderInvBranchChipsAndRows();
+      }
+    }
     function saveInvProduct() {
       ensureInventoryState();
       const id = document.getElementById("invProdId").value;
@@ -1917,7 +1928,8 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
             .find(b => b && b.toLowerCase() !== "төв")) ||
         "Агуулах";
 
-      const isSingleMode = !Array.isArray(invSelectedBranches) || invSelectedBranches.length === 0;
+      const multiEnabled = Boolean(document.getElementById("invMultiBranchToggle")?.checked);
+      const isSingleMode = !multiEnabled || !Array.isArray(invSelectedBranches) || invSelectedBranches.length === 0;
       const branches = isSingleMode ? [fallbackBranch] : [...invSelectedBranches];
 
       const branchConfig = {};
