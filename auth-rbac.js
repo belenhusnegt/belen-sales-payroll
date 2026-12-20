@@ -1161,6 +1161,7 @@ function normalizeTxType(tx) {
 
 async function syncCashToDb(tx) {
   const isPinSession =
+  (typeof currentBranchPinSession !== "undefined" && Boolean(currentBranchPinSession)) ||
   (typeof branchPinSession !== "undefined" && Boolean(branchPinSession)) ||
   (typeof activePinBranch !== "undefined" && Boolean(activePinBranch)) ||
   (typeof currentUserRole !== "undefined" && currentUserRole === "branch_pin");
