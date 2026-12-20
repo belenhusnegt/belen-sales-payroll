@@ -728,7 +728,52 @@ function getVisibleBranches() {
       if (foundByName) return foundByName.name;
       return String(empOrId);
     }
+function ensureEmployeeRecord(rawName, branchHint = "") {
+  const cleanName = String(rawName || "").trim();
+  if (!cleanName) return { id: "", name: "" };
 
+  const deletedIds = new Set(
+    (Array.isArray(state.deletedEmpIds) ? state.deletedEmpIds : []).map((x) =>
+      String(x || "").trim()
+    )
+  );
+
+  if (!Array.isArray(state.employees)) {
+    state.employees = [];
+  }
+
+  if (/^emp_/i.test(cleanName)) {
+    const byId = state.employees.find(
+      (e) => String(e?.id || "").trim() === cleanName
+    );
+    if (byId) return byId;
+    if (deletedIds.has(cleanName)) return { id: "", name: "" };
+  }
+
+  const lower = cleanName.toLowerCase();
+  let existing = state.employees.find(
+    (e) =>
+      String(e?.name || "").trim().toLowerCase() === lower ||
+      String(e?.id || "").trim().toLowerCase() === lower
+  );
+
+  if (!existing) {
+    if (deletedIds.has(cleanName)) return { id: "", name: "" };
+    existing = {
+      id: "emp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      name: cleanName,
+      branch: String(branchHint || "").trim(),
+      baseSalary: 0,
+      monthlyTarget: 0,
+      custTarget: 0,
+    };
+    state.employees.push(existing);
+  } else if (branchHint && !existing.branch) {
+    existing.branch = String(branchHint || "").trim();
+  }
+
+  return existing;
+}
     function ensureBranchRecord(rawBranch) {
       const cleanBranch = (rawBranch || "").trim();
       if (!cleanBranch) return "";
