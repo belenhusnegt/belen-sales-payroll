@@ -1790,7 +1790,7 @@ function renderInvBranchChipsAndRows(defaults = {}) {
     return `
       <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:6px; align-items:center; margin-bottom:6px;">
         <strong style="font-size:13px;">${esc(br)}</strong>
-        <input type="number" id="invBranchStock_${i}" min="0" step="any" placeholder="Үлдэгдэл" value="${esc(prevStock)}" />
+        <input type="number" id="invBranchStock_${i}" min="0" step="any" placeholder="Үлдэгдэл" value="${esc(prevStock)}" oninput="recalcInvModalTotalStock()" />
         <input type="number" id="invBranchPrice_${i}" min="0" step="any" placeholder="Зарах үнэ (₮)" value="${esc(prevPrice)}" />
         ${i === 0 && invSelectedBranches.length > 1
           ? '<button type="button" onclick="copyFirstInvBranchConfig()" style="font-size:12px; padding:4px 8px;">Бүгдэд хуулах</button>'
@@ -1891,13 +1891,29 @@ function bindInvBranchInput() {
     function closeInvProductModal() {
       document.getElementById("invProductModal").style.display = "none";
     }
+    function recalcInvModalTotalStock() {
+      const totalEl = document.getElementById("invBranchTotalStock");
+      if (!totalEl) return;
+      const multiEnabled = Boolean(document.getElementById("invMultiBranchToggle")?.checked);
+      if (multiEnabled && Array.isArray(invSelectedBranches) && invSelectedBranches.length > 0) {
+        const sum = invSelectedBranches.reduce((acc, _br, idx) => {
+          const val = Number(document.getElementById(`invBranchStock_${idx}`)?.value);
+          return acc + (Number.isFinite(val) && val > 0 ? val : 0);
+        }, 0);
+        totalEl.textContent = String(sum);
+      } else {
+        const initVal = Number(document.getElementById("invProdInitQty")?.value);
+        totalEl.textContent = String(Number.isFinite(initVal) && initVal > 0 ? initVal : 0);
+      }
+    }
     function toggleInvMultiBranchMode(checked) {
       const sec = document.getElementById("invMultiBranchSection");
       if (sec) sec.style.display = checked ? "block" : "none";
       if (checked) {
         bindInvBranchInput();
-        renderInvBranchChipsAndRows();
+       renderInvBranchChipsAndRows();
       }
+      recalcInvModalTotalStock();
     }
     function saveInvProduct() {
       ensureInventoryState();
