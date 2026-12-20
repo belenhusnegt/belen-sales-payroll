@@ -1649,21 +1649,19 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       const qty = Math.abs(Number(saleTx.qty) || 1);
       if (!prodName || qty <= 0) return;
 
-      let prod = state.inventoryProducts.find(
-        p => String(p.name || "").trim().toLowerCase() === prodName.toLowerCase()
-      );
-      if (!prod) {
-        prod = {
-          id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          sku: "",
-          name: prodName,
-          unit: "ш",
-          costPrice: 0,
-          salePrice: Math.round((Number(saleTx.amount) || 0) / qty),
-          minStock: state.inventorySettings.defaultMinStock ?? 5
-        };
-        state.inventoryProducts.push(prod);
-      }
+      let prod = (state.inventoryProducts || []).find(
+      p =>
+        p &&
+        !p.deletedAt &&
+        p.archived !== true &&
+        (
+          (saleTx.productId && String(p.id) === String(saleTx.productId)) ||
+          String(p.name || "").trim().toLowerCase() === prodName.toLowerCase()
+        )
+    );
+    if (!prod) {
+      return;
+    }
 
       state.inventoryMovements.unshift({
         id: "mov_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
