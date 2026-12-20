@@ -729,26 +729,6 @@ function getVisibleBranches() {
       return String(empOrId);
     }
 
-    function ensureEmployeeRecord(rawName, branchHint = "") {
-      const cleanName = (rawName || "").trim();
-      if (!cleanName) return { id: "", name: "" };
-      let existing = state.employees.find(e => e.name.toLowerCase() === cleanName.toLowerCase());
-      if (!existing) {
-        existing = {
-          id: "emp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          name: cleanName,
-          branch: (branchHint || "").trim(),
-          baseSalary: 0,
-          monthlyTarget: 0,
-          custTarget: 0
-        };
-        state.employees.push(existing);
-      } else if (branchHint && !existing.branch) {
-        existing.branch = branchHint.trim();
-      }
-      return existing;
-    }
-
     function ensureBranchRecord(rawBranch) {
       const cleanBranch = (rawBranch || "").trim();
       if (!cleanBranch) return "";
