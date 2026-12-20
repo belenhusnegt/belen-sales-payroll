@@ -1753,14 +1753,22 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
     function populateInvBranchFilter() {
       const sel = document.getElementById("invBranchFilter");
       if (!sel) return;
-      const allowed = getInvAllowedBranches();
-      const prev = sel.value;
-      const opts = [];
-      if (allowed.length > 1) opts.push('<option value="ALL">Бүх салбар</option>');
-      allowed.forEach(b => opts.push(`<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`));
-      sel.innerHTML = opts.join("");
-      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
-    }
+          const allowed = typeof getInvAllowedBranches === "function" ? getInvAllowedBranches() : [];
+const prev = sel.value;
+      const list = Array.from(new Set(
+  [
+    ...(Array.isArray(allowed) ? allowed : []),
+    ...(Array.isArray(state.branches) ? state.branches : []),
+    ...(Array.isArray(state.inventoryMovements) ? state.inventoryMovements.map(m => m.branch) : [])
+  ]
+    .map(b => (b && typeof b === "object" ? (b.name ?? b.branch ?? "") : b))
+    .map(b => String(b ?? "").trim())
+    .filter(Boolean)
+));
+const opts = ['<option value="ALL">Бүх салбар</option>'];
+list.forEach(b => opts.push(`<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`));
+sel.innerHTML = opts.join("");
+if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
 let invSelectedBranches = [];
 
 function renderInvBranchChipsAndRows(defaults = {}) {
