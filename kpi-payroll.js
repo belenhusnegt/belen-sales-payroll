@@ -1949,19 +1949,6 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
         }
       });
 
-      showToast(`${name} бараа бүртгэгдлээ.`);
-        state.inventoryProducts.push({
-          id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          sku,
-          name,
-          unit,
-          costPrice,
-          salePrice,
-          minStock,
-          branches,
-          branchConfig
-        });
-        showToast(`${name} бараа бүртгэгдлээ.`);
       }
 
       closeInvProductModal();
