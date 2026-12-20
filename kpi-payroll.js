@@ -3269,9 +3269,8 @@ if ('serviceWorker' in navigator) {
 
     window.__bhRemoveCashTx = unifiedRemoveCashTx;
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", wrapManualCloudPullForPinRpc);
-    } else {
-      wrapManualCloudPullForPinRpc();
-    }
-  })()
+   if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", wrapManualCloudPullForPinRpc);
+} else {
+  wrapManualCloudPullForPinRpc();
+}
