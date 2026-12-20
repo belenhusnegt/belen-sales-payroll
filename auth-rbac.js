@@ -1160,7 +1160,11 @@ function normalizeTxType(tx) {
 }
 
 async function syncCashToDb(tx) {
-  if (!dbConnected || !sbClient || !hasSyncAuth() || !tx) return;
+  const isPinSession =
+  (typeof branchPinSession !== "undefined" && Boolean(branchPinSession)) ||
+  (typeof activePinBranch !== "undefined" && Boolean(activePinBranch)) ||
+  (typeof currentUserRole !== "undefined" && currentUserRole === "branch_pin");
+if (!dbConnected || !sbClient || isPinSession || !hasSyncAuth() || !tx) return;
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(STATE_ROW_ID || ""));
   if (!isUuid) return;
   try {
