@@ -1885,26 +1885,33 @@ function bindInvBranchInput() {
         return;
       }
 const pendingBranchInput = (document.getElementById("invBranchInput")?.value || "").trim();
-  if (pendingBranchInput && typeof addInvBranchTag === "function") {
-    addInvBranchTag(pendingBranchInput);
-  }
+      if (pendingBranchInput && typeof addInvBranchTag === "function") {
+        addInvBranchTag(pendingBranchInput);
+      }
 
-  const branches = [...(invSelectedBranches || [])];
-  if (!branches.length) {
-    showToast("Дор хаяж нэг салбарын нэр оруулж Enter дарна уу.");
-    return;
-  }
+      const fallbackBranch =
+        (Array.isArray(state.branches) &&
+          state.branches
+            .map(b => (b && typeof b === "object" ? (b.name ?? b.branch ?? "") : b))
+            .map(b => String(b ?? "").trim())
+            .find(b => b && b.toLowerCase() !== "төв")) ||
+        "Агуулах";
 
-  const branchConfig = {};
-  branches.forEach((br, idx) => {
-    const stockVal = Number(document.getElementById(`invBranchStock_${idx}`)?.value);
-    const priceVal = Number(document.getElementById(`invBranchPrice_${idx}`)?.value);
-    branchConfig[br] = {
-      stock: Number.isFinite(stockVal) && stockVal >= 0 ? stockVal : 0,
-      price: Number.isFinite(priceVal) && priceVal > 0 ? priceVal : salePrice,
-      active: true
-    };
-  });
+      const isSingleMode = !Array.isArray(invSelectedBranches) || invSelectedBranches.length === 0;
+      const branches = isSingleMode ? [fallbackBranch] : [...invSelectedBranches];
+
+      const branchConfig = {};
+      branches.forEach((br, idx) => {
+        const stockVal = isSingleMode
+          ? unitPriceInput
+          : Number(document.getElementById(`invBranchStock_${idx}`)?.value);
+        const priceVal = Number(document.getElementById(`invBranchPrice_${idx}`)?.value);
+        branchConfig[br] = {
+          stock: Number.isFinite(stockVal) && stockVal >= 0 ? stockVal : 0,
+          price: Number.isFinite(priceVal) && priceVal > 0 ? priceVal : salePrice,
+          active: true
+        };
+      });
       if (id) {
         const p = state.inventoryProducts.find(x => x.id === id);
         if (p) {
