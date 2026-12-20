@@ -1921,7 +1921,7 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
           unit,
           costPrice,
           salePrice,
-          minStock
+          minStock,
           branches,
           branchConfig
         });
