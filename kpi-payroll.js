@@ -1914,6 +1914,38 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
         }
         showToast("Барааны мэдээлэл шинэчлэгдлээ.");
       } else {
+            const newProdId = "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      state.inventoryProducts.push({
+        id: newProdId,
+        sku,
+        name,
+        unit,
+        costPrice,
+        salePrice,
+        minStock,
+        branches,
+        branchConfig
+      });
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      branches.forEach((br) => {
+        const initStock = Number(branchConfig[br]?.stock) || 0;
+        const initPrice = Number(branchConfig[br]?.price) || salePrice;
+        if (initStock > 0) {
+          state.inventoryMovements.unshift({
+            id: "mov_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            date: todayStr,
+            branch: br,
+            productId: newProdId,
+            type: "IN",
+            qty: initStock,
+            unitPrice: costPrice || initPrice,
+            note: "Эхний үлдэгдэл (Бараа бүртгэл)"
+          });
+        }
+      });
+
+      showToast(`${name} бараа бүртгэгдлээ.`);
         state.inventoryProducts.push({
           id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           sku,
@@ -2230,6 +2262,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         <tr>
           <th>SKU</th>
           <th>Бараа</th>
+          <th>Нэгж</th>
           ${visibleBranches.map(b => `<th class="right">${escapeHtmlAttr(b)}</th>`).join("")}
           <th class="right">Нийт</th>
           <th class="right">Босго</th>
@@ -2241,7 +2274,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
 
       const tbody = document.getElementById("invMatrixBody");
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${visibleBranches.length + (showCost ? 8 : 6)}" class="muted">Бараа бүртгэгдээгүй байна. "+ Шинэ бараа" эсвэл "+ Орлого / Эхний үлдэгдэл" товчоор эхлүүлнэ үү.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${visibleBranches.length + (showCost ? 9 : 7)}" class="muted">Бараа бүртгэгдээгүй байна. "+ Шинэ бараа" эсвэл "+ Орлого / Эхний үлдэгдэл" товчоор эхлүүлнэ үү.</td></tr>`;
       } else {
         tbody.innerHTML = filtered.map(r => {
           const badge = r.isNegative
@@ -2254,7 +2287,8 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
           return `
             <tr>
               <td>${escapeHtmlAttr(r.sku || "-")}</td>
-              <td><b>${escapeHtmlAttr(r.name)}</b> <span class="muted">(${escapeHtmlAttr(r.unit || "ш")})</span>${badge}</td>
+              <td><b>${escapeHtmlAttr(r.name)}</b>${badge}</td>
+              <td>${escapeHtmlAttr(r.unit || "ш")}</td>
               ${visibleBranches.map(b => {
                 const q = r.perBranch[b] ?? 0;
                 const st = q < 0 ? 'style="color:var(--danger);font-weight:700;"' : '';
