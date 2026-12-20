@@ -218,8 +218,6 @@ const prods = [...new Set(visibleInventoryProducts.map((p) => p.name))].filter(B
       showToast("Бараа материал дээр бүртгэлтэй идэвхтэй бараанаас сонгоно уу.");
       return;
     }
-      return;
-    }
     const product = matchedProd.name;
 
       const rawEmp = document.getElementById("saleEmp").value.trim();
