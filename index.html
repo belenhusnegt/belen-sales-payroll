@@ -1389,6 +1389,12 @@
           <input type="text" id="editSaleEmp" list="empSuggest" />
         </div>
       </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div>
+          <label>Борлуулсан тоо хэмжээ</label>
+          <input type="number" id="editSaleQty" min="0.01" step="any" required />
+        </div>
+      </div>
       <div class="grid-3" style="margin-bottom:16px;">
         <div>
           <label>Нийт дүн (₮)</label>
@@ -3205,6 +3211,7 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       document.getElementById("editSaleProduct").value = s.product || "";
       document.getElementById("editSaleEmp").value = getEmployeeLabel(s.empId) === "-" ? "" : getEmployeeLabel(s.empId);
       document.getElementById("editSaleAmount").value = s.amount;
+      document.getElementById("editSaleQty").value = Number(s.qty) > 0 ? s.qty : 1;
       document.getElementById("editSalePayType").value = s.payType;
       document.getElementById("editSaleNewCust").value = s.newCust || 0;
       const editVatChk = document.getElementById("editSaleHasVat");
@@ -3238,11 +3245,16 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       const newEmpId = empRec ? empRec.id : "";
 
       const newAmount = Number(document.getElementById("editSaleAmount").value) || 0;
+      const newQty = Number(document.getElementById("editSaleQty").value);
       const newHasVat = Boolean(document.getElementById("editSaleHasVat")?.checked);
       const newVatInfo = calcVatBreakdown(newAmount, newHasVat);
       const newPayType = document.getElementById("editSalePayType").value;
       const newCust = Number(document.getElementById("editSaleNewCust").value) || 0;
 
+      if (!Number.isFinite(newQty) || newQty <= 0) {
+        showToast("Борлуулсан тоо хэмжээ 0-ээс их байх ёстой.");
+        return;
+      }
       if (newAmount <= 0) {
         showToast("Борлуулалтын дүнг зөв оруулна уу.");
         return;
@@ -3257,6 +3269,9 @@ async function markCashDeletedInDb(txOrId, reason = null) {
       s.empId = newEmpId;
       s.empName = empRec ? empRec.name : "";
       s.amount = newAmount;
+      s.qty = newQty;
+      // Update the linked stock movement in place, not by appending another sale deduction.
+      reconcileSaleInventoryMovement(s);
       s.hasVat = newVatInfo.hasVat;
       s.netAmount = newVatInfo.net;
       s.vatAmount = newVatInfo.vat;
@@ -3300,10 +3315,8 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
         s.paid = Math.min(Number(s.paid) || 0, newAmount);
       }
 
-      if (s.reconciled) {
-        s.reconciled = false;
-        s.reconReason = "Засварлагдсан — дахин тулгах";
-      }
+      // Bank totals may change when the amount/payment method is edited.
+      detachSaleStatementMatches(s.id);
 
       closeEditSaleModal();
       populateSelects();
@@ -5381,6 +5394,60 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       });
     }
 
+    // Exactly one active inventory movement per sale; original movement ID is retained.
+    function reconcileSaleInventoryMovement(sale) {
+      ensureInventoryState();
+      if (!sale || isSoftDeletedTx(sale)) return;
+      const name = String(sale.product || "").trim();
+      const quantity = Number(sale.qty);
+      if (!name || !Number.isFinite(quantity) || quantity <= 0) return;
+      const movements = state.inventoryMovements.filter(m => m.refSaleId === sale.id && !isSoftDeletedTx(m));
+      let product = state.inventoryProducts.find(p => String(p.name || "").trim().toLowerCase() === name.toLowerCase());
+      if (!product) {
+        product = { id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+          sku: "", name, unit: "ш", costPrice: 0,
+          salePrice: Math.round((Number(sale.amount) || 0) / quantity),
+          minStock: state.inventorySettings.defaultMinStock ?? 5 };
+        state.inventoryProducts.push(product);
+      }
+      let movement = movements[0];
+      if (!movement) {
+        movement = { id: "mov_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+          refSaleId: sale.id, type: "SALE" };
+        state.inventoryMovements.unshift(movement);
+      }
+      Object.assign(movement, {
+        date: sale.date, branch: sale.branch || "Үндсэн салбар", productId: product.id,
+        type: "SALE", qty: -quantity, unitPrice: Math.round((Number(sale.amount) || 0) / quantity),
+        note: `${sale.doc || ""} • ${sale.customer || ""}`.trim()
+      });
+      // Legacy duplicate deductions for the same sale are inactive, but retained for audit.
+      movements.slice(1).forEach(m => applySoftDeleteMeta(m, "Давхар борлуулалтын хөдөлгөөн", "dedup_" + sale.id,
+        new Date().toISOString(), getCurrentActorLabel()));
+    }
+
+    // Disconnect a deleted or modified sale without removing the original bank statement.
+    function detachSaleStatementMatches(saleId) {
+      let changed = 0;
+      (state.statementLines || []).forEach(st => {
+        if (st.matchedSaleId !== saleId) return;
+        st.previousSaleMatch = { saleId, status: st.status, matchedDoc: st.matchedDoc,
+          computedDiffFee: st.computedDiffFee };
+        st.matchedSaleId = "";
+        st.matchedDoc = "";
+        st.status = "UNMATCHED";
+        st.computedDiffFee = 0;
+        changed++;
+      });
+      const sale = (state.salesTx || []).find(x => x.id === saleId);
+      if (sale) {
+        sale.reconciled = false;
+        sale.matchedFee = 0;
+        sale.reconReason = "Дахин тулгах шаардлагатай";
+      }
+      return changed;
+    }
+
     function setInvStatusFilter(val) {
       const el = document.getElementById("invStatusFilter");
       if (el) el.value = val;
@@ -6148,6 +6215,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       const deletedAt = new Date().toISOString();
       const deletedBy = getCurrentActorLabel();
 
+      detachSaleStatementMatches(saleId);
       applySoftDeleteMeta(sale, reason, batchId, deletedAt, deletedBy);
 
       const linkedCashIds = new Set();
@@ -6260,10 +6328,12 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         return;
       }
       let restoredCount = 0;
+      const restoredSalesIds = new Set();
 
       if (batchId) {
         (state.salesTx || []).forEach(s => {
           if (s.deleted_batch_id === batchId && isSoftDeletedTx(s)) {
+            restoredSalesIds.add(s.id);
             clearSoftDeleteMeta(s);
             if (s.payType !== "Зээл") {
               const hasCash = (state.cashTx || []).some(
@@ -6319,11 +6389,21 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
           : state.inventoryMovements;
         const item = (arr || []).find(x => x.id === fallbackId);
         if (item) {
+          if (fallbackType === "sales" && isSoftDeletedTx(item)) restoredSalesIds.add(item.id);
           clearSoftDeleteMeta(item);
           restoredCount = 1;
         }
       }
 
+      if (restoredCount > 0) {
+        for (const saleId of restoredSalesIds) {
+          const sale = (state.salesTx || []).find(s => s.id === saleId && !isSoftDeletedTx(s));
+          if (sale) {
+            reconcileSaleInventoryMovement(sale);
+            detachSaleStatementMatches(sale.id); // Require a fresh bank reconciliation after restore.
+          }
+        }
+      }
       if (restoredCount === 0) {
         showToast("Сэргээх бичлэг олдсонгүй.");
         return;
@@ -6680,42 +6760,55 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       return true;
     }
 
+    function applyPulledCloudState(result) {
+      const payload = result && (result.payload || result.state || result.data || result);
+      if (!payload || !Array.isArray(payload.salesTx) || !Array.isArray(payload.inventoryMovements)) {
+        throw new Error("Үүлнээс ирсэн төлөвийн бүтэц буруу байна.");
+      }
+      const defaults = createInitialState();
+      state = {
+        ...defaults, ...payload,
+        kpiSettings: { ...defaults.kpiSettings, ...(payload.kpiSettings || {}) },
+        branchTargets: { ...(payload.branchTargets || {}) },
+        bonusSyncedMap: { ...(payload.bonusSyncedMap || {}) },
+        payrollLockedMonths: { ...(payload.payrollLockedMonths || {}) },
+        payrollCashRecordedMonths: { ...(payload.payrollCashRecordedMonths || {}) },
+        org_settings: { ...defaults.org_settings, ...(payload.org_settings || {}) }
+      };
+      localStorage.setItem(getStorageKey(), JSON.stringify(state));
+      populateSelects();
+      renderAll();
+      applyRoleUIRestrictions();
+      showToast("Салбарын үүлэн өгөгдөл шинэчлэгдлээ.");
+      return true;
+    }
+    window.applyPulledCloudState = applyPulledCloudState;
+
     function wrapManualCloudPullForPinRpc() {
       const orig = window.manualCloudPull;
       if (typeof orig !== "function" || orig.__bhPinRpcAligned) return;
-
       const wrapped = async function (...args) {
-        const pinSession =
-          typeof currentBranchPinSession !== "undefined" ? currentBranchPinSession : null;
-        const client = typeof sbClient !== "undefined" ? sbClient : null;
-
-        if (pinSession && client && typeof client.rpc === "function") {
-          try {
-            const { data, error } = await client.rpc("branch_pin_pull_state", {
-              p_org_id: getActiveOrgId(),
-              p_branch: pinSession.branch || pinSession.branch_name || null
-            });
-            if (!error && data) {
-              if (typeof window.applyPulledCloudState === "function") {
-                await window.applyPulledCloudState(data);
-              }
-              if (typeof window.__bhSetSyncStatus === "function") {
-                window.__bhSetSyncStatus("saved");
-              }
-              return data;
-            }
-          } catch (err) {
-            console.warn("[manualCloudPull] PIN RPC fallback:", err);
-          }
+        if (!currentBranchPinSession) return orig.apply(this, args);
+        if (!sbClient || !sbClient.rpc) {
+          showToast("Үүлний холболт алга.");
+          return false;
         }
-
-        const pulled = await orig.apply(this, args);
-if (typeof window.__bhSetSyncStatus === "function") {
-  window.__bhSetSyncStatus("saved");
-}
-return pulled;
+        try {
+          const { data, error } = await sbClient.rpc("branch_pin_pull_state", {
+            p_org_id: currentBranchPinSession.orgId,
+            p_branch: currentBranchPinSession.branchName
+          });
+          if (error) throw error;
+          if (!data || data.ok === false) throw new Error(data?.error || "Хоосон хариу");
+          applyPulledCloudState(data);
+          if (typeof window.__bhSetSyncStatus === "function") window.__bhSetSyncStatus("saved");
+          return true;
+        } catch (err) {
+          console.warn("[PIN cloud pull]", err);
+          showToast("PIN үүлэн мэдээлэл татагдсангүй. Серверийн RPC/эрхийг шалгана уу.");
+          return false; // Never fall back to unauthenticated app_state reads.
+        }
       };
-
       wrapped.__bhPinRpcAligned = true;
       window.manualCloudPull = wrapped;
     }
