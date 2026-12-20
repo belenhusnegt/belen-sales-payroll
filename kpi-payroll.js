@@ -2212,16 +2212,27 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
       }
 
       const allowedBranches = getInvAllowedBranches();
-          const rawBranches = [
-  ...(Array.isArray(allowedBranches) ? allowedBranches : []),
-  ...(Array.isArray(state.branches) ? state.branches : []),
-  ...(Array.isArray(state.inventoryMovements) ? state.inventoryMovements.map(m => m.branch) : [])
-];
-const cleanBranches = Array.from(
-  new Set(rawBranches.map(b => String(b ?? "").trim()).filter(Boolean))
-);
+      const rawBranches = [
+        ...(Array.isArray(allowedBranches) ? allowedBranches : []),
+        ...(Array.isArray(state.branches) ? state.branches : []),
+        ...(Array.isArray(state.inventoryMovements) ? state.inventoryMovements.map(m => m.branch) : []),
+        ...state.inventoryProducts.flatMap(p => [
+          ...(Array.isArray(p.branches) ? p.branches : []),
+          ...Object.keys(p.branchConfig || {})
+        ])
+      ];
+      const allBranches = Array.from(
+        new Set(
+          rawBranches
+            .map(b => (b && typeof b === "object" ? (b.name ?? b.branch ?? "") : b))
+            .map(b => String(b ?? "").trim())
+            .filter(Boolean)
+        )
+      );
       const selBranch = document.getElementById("invBranchFilter")?.value || "ALL";
-      const visibleBranches = selBranch === "ALL" ? allowedBranches : [selBranch];
+      const visibleBranches = selBranch === "ALL"
+        ? (allBranches.length > 0 ? allBranches : allowedBranches)
+        : [selBranch];
       const query = (document.getElementById("invSearch")?.value || "").trim().toLowerCase();
       const statusFilter = document.getElementById("invStatusFilter")?.value || "ALL";
 
