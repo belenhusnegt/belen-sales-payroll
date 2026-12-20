@@ -1132,7 +1132,11 @@
     <div id="invBranchChips" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
     <input type="text" id="invBranchInput" list="branchSuggest" placeholder="Салбар бичээд Enter..." style="border:none; outline:none; flex:1; min-width:140px;" />
   </div>
-  <div id="invBranchRows" style="margin-top:8px;"></div>
+  <div id="invBranchRows" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding:6px 10px; border-radius:6px; background:var(--surface-2,#f4f6f8); font-size:13px;">
+        <span>Нийт эхний тоо (бүх салбар)</span>
+        <strong id="invBranchTotalStock">0</strong>
+      </div>
 </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="btn-light" onclick="closeInvProductModal()">Болих</button>
