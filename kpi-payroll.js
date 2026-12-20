@@ -1773,12 +1773,7 @@ function renderInvBranchChipsAndRows(defaults = {}) {
       ? escapeHtmlAttr(v)
       : String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-  chipsEl.innerHTML = invSelectedBranches.map((br, i) => `
-    <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:#e2e8f0; font-size:12px;">
-      ${esc(br)}
-      <button type="button" onclick="removeInvBranch(${i})" style="border:none; background:none; cursor:pointer; font-weight:bold;">×</button>
-    </span>
-  `).join("");
+ chipsEl.innerHTML = "";
 
   rowsEl.innerHTML = invSelectedBranches.map((br, i) => {
     const prevStock = document.getElementById(`invBranchStock_${i}`)?.value ?? defaults[br]?.stock ?? "";
