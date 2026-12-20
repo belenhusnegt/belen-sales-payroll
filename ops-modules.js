@@ -173,10 +173,100 @@ const prods = [...new Set(visibleInventoryProducts.map((p) => p.name))].filter(B
 
 setSuggestOptions("customersSuggest", custs);
 setSuggestOptions("productSuggest", prods);
+          const saleProductInput = document.getElementById("saleProduct");
+      const saleProductSelect = document.getElementById("saleProductSelect");
+      if (saleProductSelect && saleProductInput) {
+        const prevProdVal = (saleProductSelect.value || saleProductInput.value || "").trim();
+        if (prods.length <= 10) {
+          saleProductSelect.innerHTML =
+            '<option value="">Бараа сонгох...</option>' +
+            prods.map(p => `<option value="${escapeHtmlAttr(p)}">${escapeHtmlAttr(p)}</option>`).join("");
+          saleProductSelect.value = prods.includes(prevProdVal) ? prevProdVal : "";
+          saleProductSelect.style.display = "";
+          saleProductInput.style.display = "none";
+          saleProductInput.value = saleProductSelect.value;
+        } else {
+          saleProductSelect.style.display = "none";
+          saleProductInput.style.display = "";
+          saleProductInput.value = prevProdVal;
+        }
+      }
+      bindSaleAutoAmountListeners();
       refreshNextDocPlaceholder();
       populateMergeOptions();
     }
+function getInventoryUnitPrice(prod) {
+      if (!prod) return 0;
+      const raw = prod.price ?? prod.unitPrice ?? prod.sellPrice ?? prod.salePrice ?? 0;
+      const num = Number(raw);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    }
 
+    function syncSaleAmountFromInventory(forceRecalc = false) {
+      const qtyEl = document.getElementById("saleQty");
+      const amtEl = document.getElementById("saleAmount");
+      if (!qtyEl || !amtEl) return;
+
+      const isAuto = forceRecalc || amtEl.dataset.autoAmount !== "0";
+      if (!isAuto) return;
+
+      const useSelect = Boolean(
+        document.getElementById("saleProductSelect") &&
+        document.getElementById("saleProductSelect").style.display !== "none"
+      );
+      const prodName = (
+        useSelect
+          ? document.getElementById("saleProductSelect")?.value
+          : document.getElementById("saleProduct")?.value || ""
+      ).trim().toLowerCase();
+
+      if (!prodName) return;
+
+      const activeProducts = (state.inventoryProducts || []).filter(
+        p => p && !p.deletedAt && p.archived !== true
+      );
+      const matchedProd = activeProducts.find(
+        p => String(p.name || "").trim().toLowerCase() === prodName
+      );
+      const unitPrice = getInventoryUnitPrice(matchedProd);
+      if (unitPrice <= 0) return;
+
+      const qty = Math.max(0, Number(qtyEl.value) || 0);
+      amtEl.value = String(Math.round(qty * unitPrice));
+      amtEl.dataset.autoAmount = "1";
+
+      if (typeof updateSaleVatPreview === "function") {
+        updateSaleVatPreview();
+      }
+    }
+
+    function bindSaleAutoAmountListeners() {
+      const qtyEl = document.getElementById("saleQty");
+      const amtEl = document.getElementById("saleAmount");
+      const selEl = document.getElementById("saleProductSelect");
+      const inpEl = document.getElementById("saleProduct");
+
+      if (qtyEl && qtyEl.dataset.autoBound !== "1") {
+        qtyEl.dataset.autoBound = "1";
+        qtyEl.addEventListener("input", () => syncSaleAmountFromInventory(false));
+        qtyEl.addEventListener("change", () => syncSaleAmountFromInventory(false));
+      }
+      if (selEl && selEl.dataset.autoBound !== "1") {
+        selEl.dataset.autoBound = "1";
+        selEl.addEventListener("change", () => syncSaleAmountFromInventory(true));
+      }
+      if (inpEl && inpEl.dataset.autoBound !== "1") {
+        inpEl.dataset.autoBound = "1";
+        inpEl.addEventListener("input", () => syncSaleAmountFromInventory(true));
+        inpEl.addEventListener("change", () => syncSaleAmountFromInventory(true));
+      }
+      if (amtEl && amtEl.dataset.autoBound !== "1") {
+        amtEl.dataset.autoBound = "1";
+        amtEl.addEventListener("input", () => {
+          amtEl.dataset.autoAmount = amtEl.value.trim() === "" ? "1" : "0";
+        });
+      }
+    }
     function getFilteredSales(forceOnlyReconciled = false) {
       const m = document.getElementById("fltMonth").value;
       const br = document.getElementById("fltBranch").value;
