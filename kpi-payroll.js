@@ -1852,17 +1852,36 @@ function bindInvBranchInput() {
       document.getElementById("invProdSku").value = p ? (p.sku || "") : "";
       document.getElementById("invProdName").value = p ? (p.name || "") : "";
       document.getElementById("invProdUnit").value = p ? (p.unit || "ш") : "ш";
-      document.getElementById("invProdCost").value = p ? (Number(p.costPrice) || 0) : 0;
-      document.getElementById("invProdPrice").value = p ? (Number(p.salePrice) || 0) : 0;
+     document.getElementById("invProdCost").value = p ? (Number(p.costPrice) || 0) : "";
+      document.getElementById("invProdPrice").value = p ? (Number(p.salePrice) || 0) : "";
       document.getElementById("invProdMinStock").value = p && p.minStock !== undefined && p.minStock !== null ? p.minStock : "";
-          const existingBranches = Array.isArray(p?.branches) && p.branches.length
-    ? [...p.branches]
-    : Object.keys(p?.branchConfig || {});
-  invSelectedBranches = existingBranches;
-  renderInvBranchChipsAndRows(p?.branchConfig || {});
-  bindInvBranchInput();
+      const initQtyEl = document.getElementById("invProdInitQty");
+      if (initQtyEl) initQtyEl.value = "";
+      const totalEl = document.getElementById("invBranchTotalStock");
+      if (totalEl) totalEl.textContent = "0";
+      const existingBranches = Array.isArray(p?.branches) && p.branches.length
+        ? [...p.branches]
+        : Object.keys(p?.branchConfig || {});
+      invSelectedBranches = existingBranches;
+      renderInvBranchChipsAndRows(p?.branchConfig || {});
+      bindInvBranchInput();
+      ["invProdCost", "invProdPrice", "invProdUnitPrice", "invProdMinStock", "invProdInitQty"].forEach((inpId) => {
+        const el = document.getElementById(inpId);
+        if (!el || el.dataset.zeroCleanBound === "1") return;
+        el.dataset.zeroCleanBound = "1";
+        el.addEventListener("focus", () => {
+          if (el.value === "0") el.value = "";
+        });
+        el.addEventListener("input", () => {
+          if (el.value.length > 1 && /^0\d/.test(el.value)) {
+            el.value = el.value.replace(/^0+/, "");
+          }
+          if (inpId === "invProdInitQty" && totalEl && (!invSelectedBranches || invSelectedBranches.length === 0)) {
+            totalEl.textContent = String(Math.max(0, Number(el.value) || 0));
+          }
+        });
+      });
       document.getElementById("invProductModal").style.display = "flex";
-    }
 
     function closeInvProductModal() {
       document.getElementById("invProductModal").style.display = "none";
