@@ -1160,11 +1160,19 @@ function normalizeTxType(tx) {
 }
 
 async function syncCashToDb(tx) {
+ const pinSess =
+    (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession) ||
+    (typeof window !== "undefined" && window.currentBranchPinSession) ||
+    (typeof branchPinSession !== "undefined" && branchPinSession) ||
+    null;
+  const noAuthUser =
+    typeof currentSessionUser !== "undefined" && !currentSessionUser;
   const isPinSession =
-  (typeof currentBranchPinSession !== "undefined" && Boolean(currentBranchPinSession)) ||
-  (typeof branchPinSession !== "undefined" && Boolean(branchPinSession)) ||
-  (typeof activePinBranch !== "undefined" && Boolean(activePinBranch)) ||
-  (typeof currentUserRole !== "undefined" && currentUserRole === "branch_pin");
+    Boolean(pinSess) ||
+    (typeof activePinBranch !== "undefined" && Boolean(activePinBranch)) ||
+    (typeof currentUserRole !== "undefined" && currentUserRole === "branch_pin") ||
+    noAuthUser;
+  if (!dbConnected || !sbClient || isPinSession || !hasSyncAuth() || !tx) return;
 if (!dbConnected || !sbClient || isPinSession || !hasSyncAuth() || !tx) return;
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(STATE_ROW_ID || ""));
   if (!isUuid) return;
