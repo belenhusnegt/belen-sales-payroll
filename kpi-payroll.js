@@ -1895,6 +1895,7 @@ function bindInvBranchInput() {
       const name = document.getElementById("invProdName").value.trim();
       const unit = document.getElementById("invProdUnit").value.trim() || "ш";
       const unitPriceInput = Math.max(0, Number(document.getElementById("invProdUnitPrice")?.value) || 0);
+      const initQtyInput = Math.max(0, Number(document.getElementById("invProdInitQty")?.value) || 0);
       const costPrice = Math.max(0, Number(document.getElementById("invProdCost").value) || 0);
       const salePrice = Math.max(0, Number(document.getElementById("invProdPrice").value) || 0);
       const minRaw = document.getElementById("invProdMinStock").value;
@@ -1923,8 +1924,8 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
       const branchConfig = {};
       branches.forEach((br, idx) => {
         const stockVal = isSingleMode
-          ? unitPriceInput
-          : Number(document.getElementById(`invBranchStock_${idx}`)?.value);
+        ? initQtyInput
+        : Number(document.getElementById(`invBranchStock_${idx}`)?.value);
         const priceVal = Number(document.getElementById(`invBranchPrice_${idx}`)?.value);
         branchConfig[br] = {
           stock: Number.isFinite(stockVal) && stockVal >= 0 ? stockVal : 0,
