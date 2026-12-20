@@ -1761,7 +1761,85 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       sel.innerHTML = opts.join("");
       if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
     }
+let invSelectedBranches = [];
 
+function renderInvBranchChipsAndRows(defaults = {}) {
+  const chipsEl = document.getElementById("invBranchChips");
+  const rowsEl = document.getElementById("invBranchRows");
+  if (!chipsEl || !rowsEl) return;
+
+  const esc = (v) =>
+    typeof escapeHtmlAttr === "function"
+      ? escapeHtmlAttr(v)
+      : String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+  chipsEl.innerHTML = invSelectedBranches.map((br, i) => `
+    <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:#e2e8f0; font-size:12px;">
+      ${esc(br)}
+      <button type="button" onclick="removeInvBranch(${i})" style="border:none; background:none; cursor:pointer; font-weight:bold;">×</button>
+    </span>
+  `).join("");
+
+  rowsEl.innerHTML = invSelectedBranches.map((br, i) => {
+    const prevStock = document.getElementById(`invBranchStock_${i}`)?.value ?? defaults[br]?.stock ?? "";
+    const prevPrice = document.getElementById(`invBranchPrice_${i}`)?.value ?? defaults[br]?.price ?? "";
+    return `
+      <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:6px; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:13px;">${esc(br)}</strong>
+        <input type="number" id="invBranchStock_${i}" min="0" step="any" placeholder="Үлдэгдэл" value="${esc(prevStock)}" />
+        <input type="number" id="invBranchPrice_${i}" min="0" step="any" placeholder="Зарах үнэ (₮)" value="${esc(prevPrice)}" />
+        ${i === 0 && invSelectedBranches.length > 1
+          ? '<button type="button" onclick="copyFirstInvBranchConfig()" style="font-size:12px; padding:4px 8px;">Бүгдэд хуулах</button>'
+          : '<span></span>'}
+      </div>
+    `;
+  }).join("");
+}
+
+function addInvBranchTag(rawName) {
+  const name = String(rawName || "").trim();
+  if (!name) return;
+  if (typeof ensureBranchRecord === "function") ensureBranchRecord(name);
+  const exists = invSelectedBranches.some(b => b.toLowerCase() === name.toLowerCase());
+  if (!exists) {
+    invSelectedBranches.push(name);
+    renderInvBranchChipsAndRows();
+  }
+  const inp = document.getElementById("invBranchInput");
+  if (inp) inp.value = "";
+}
+
+function removeInvBranch(idx) {
+  invSelectedBranches.splice(idx, 1);
+  renderInvBranchChipsAndRows();
+}
+
+function copyFirstInvBranchConfig() {
+  const stock0 = document.getElementById("invBranchStock_0")?.value ?? "";
+  const price0 = document.getElementById("invBranchPrice_0")?.value ?? "";
+  invSelectedBranches.forEach((_, i) => {
+    if (i === 0) return;
+    const sEl = document.getElementById(`invBranchStock_${i}`);
+    const pEl = document.getElementById(`invBranchPrice_${i}`);
+    if (sEl && stock0 !== "") sEl.value = stock0;
+    if (pEl && price0 !== "") pEl.value = price0;
+  });
+}
+
+function bindInvBranchInput() {
+  const inp = document.getElementById("invBranchInput");
+  if (!inp || inp.dataset.tagBound === "1") return;
+  inp.dataset.tagBound = "1";
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addInvBranchTag(inp.value);
+    } else if (e.key === "Backspace" && !inp.value && invSelectedBranches.length > 0) {
+      invSelectedBranches.pop();
+      renderInvBranchChipsAndRows();
+    }
+  });
+}
     function openInvProductModal(prodId = "") {
       ensureInventoryState();
       const p = prodId ? state.inventoryProducts.find(x => x.id === prodId) : null;
@@ -1773,6 +1851,12 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
       document.getElementById("invProdCost").value = p ? (Number(p.costPrice) || 0) : 0;
       document.getElementById("invProdPrice").value = p ? (Number(p.salePrice) || 0) : 0;
       document.getElementById("invProdMinStock").value = p && p.minStock !== undefined && p.minStock !== null ? p.minStock : "";
+          const existingBranches = Array.isArray(p?.branches) && p.branches.length
+    ? [...p.branches]
+    : Object.keys(p?.branchConfig || {});
+  invSelectedBranches = existingBranches;
+  renderInvBranchChipsAndRows(p?.branchConfig || {});
+  bindInvBranchInput();
       document.getElementById("invProductModal").style.display = "flex";
     }
 
@@ -1795,7 +1879,27 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
         showToast("Барааны нэрийг оруулна уу.");
         return;
       }
+const pendingBranchInput = (document.getElementById("invBranchInput")?.value || "").trim();
+  if (pendingBranchInput && typeof addInvBranchTag === "function") {
+    addInvBranchTag(pendingBranchInput);
+  }
 
+  const branches = [...(invSelectedBranches || [])];
+  if (!branches.length) {
+    showToast("Дор хаяж нэг салбарын нэр оруулж Enter дарна уу.");
+    return;
+  }
+
+  const branchConfig = {};
+  branches.forEach((br, idx) => {
+    const stockVal = Number(document.getElementById(`invBranchStock_${idx}`)?.value);
+    const priceVal = Number(document.getElementById(`invBranchPrice_${idx}`)?.value);
+    branchConfig[br] = {
+      stock: Number.isFinite(stockVal) && stockVal >= 0 ? stockVal : 0,
+      price: Number.isFinite(priceVal) && priceVal > 0 ? priceVal : salePrice,
+      active: true
+    };
+  });
       if (id) {
         const p = state.inventoryProducts.find(x => x.id === id);
         if (p) {
@@ -1805,6 +1909,8 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
           if (canViewInvCost()) p.costPrice = costPrice;
           p.salePrice = salePrice;
           p.minStock = minStock;
+          p.branches = branches;
+          p.branchConfig = branchConfig;
         }
         showToast("Барааны мэдээлэл шинэчлэгдлээ.");
       } else {
@@ -1816,6 +1922,8 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
           costPrice,
           salePrice,
           minStock
+          branches,
+          branchConfig
         });
         showToast(`${name} бараа бүртгэгдлээ.`);
       }
