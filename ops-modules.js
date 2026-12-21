@@ -111,8 +111,7 @@ function switchTab(tabId, btn) {
         ? products.find(p => String(p?.name || "").trim().toLowerCase() === String(selectedProductName).trim().toLowerCase())
         : null;
 
-      const sourceList = targetProd ? [targetProd] : products;
-     const collectFromProd = (p) => {
+      const collectFromProd = (p) => {
     if (!p || p.deletedAt) return;
     if (Array.isArray(p.branches)) p.branches.forEach(addBranch);
     [p.branchConfig, p.branchStock, p.branchQty, p.branchPrices, p.branchThresholds].forEach((obj) => {
@@ -122,15 +121,22 @@ function switchTab(tabId, btn) {
     });
   };
 
-  sourceList.forEach(collectFromProd);
-
-  const isMulti = Boolean(targetProd?.multiBranch);
-  if (!isMulti && targetProd && map.size > 0) {
-    return Array.from(map.values());
+  if (targetProd) {
+    collectFromProd(targetProd);
+    const list = Array.from(map.values());
+    if (!targetProd.multiBranch) {
+      return list.length === 1 ? list : ["Агуулах"];
+    }
+    return list.length ? list : ["Агуулах"];
   }
 
-  if (isMulti || map.size <= 1) {
-    products.forEach(collectFromProd);
+  products.forEach(collectFromProd);
+  if (map.size === 0 && typeof getInvAllowedBranches === "function") {
+    (getInvAllowedBranches() || []).forEach(addBranch);
+  }
+  const result = Array.from(map.values());
+  return result.length ? result : ["Агуулах"];
+}
 
     const targetName = String(selectedProductName || "").trim().toLowerCase();
     (Array.isArray(state?.inventoryMovements) ? state.inventoryMovements : []).forEach((m) => {
