@@ -139,7 +139,23 @@ function switchTab(tabId, btn) {
       return result.length ? result : ["Агуулах"];
     }
     function populateSelects() {
-      const branches = getVisibleBranches();
+     const saleProductInput = document.getElementById("saleProduct");
+      const saleProductSelect = document.getElementById("saleProductSelect");
+      const fltSaleSearchEl = document.getElementById("fltSaleSearch");
+      const activeProdName = (
+        (saleProductSelect && saleProductSelect.style.display !== "none" ? saleProductSelect.value : "") ||
+        saleProductInput?.value ||
+        fltSaleSearchEl?.value ||
+        ""
+      ).trim();
+
+      const productBranches = typeof getInventoryBranchOptions === "function"
+        ? getInventoryBranchOptions(activeProdName)
+        : ["Агуулах"];
+      const branches = Array.isArray(productBranches) && productBranches.length
+        ? productBranches
+        : ["Агуулах"];
+
       const fltBranch = document.getElementById("fltBranch");
       const prevFltBranch = fltBranch.value;
 
@@ -148,7 +164,7 @@ function switchTab(tabId, btn) {
       if (prevFltBranch && [...fltBranch.options].some(o => o.value === prevFltBranch)) {
         fltBranch.value = prevFltBranch;
       } else {
-        fltBranch.value = "Бүх салбар";
+        fltBranch.value = branches.length === 1 ? branches[0] : "Бүх салбар";
       }
 
       const saleBranchInp = document.getElementById("saleBranch");
