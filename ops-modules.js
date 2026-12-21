@@ -366,8 +366,20 @@ function getInventoryUnitPrice(prod) {
 
       const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
       const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
-      const rawProduct = document.getElementById("saleProduct").value.trim();
-    const allProducts = Array.isArray(state?.inventoryProducts) ? state.inventoryProducts : [];
+      const saleProductInput = document.getElementById("saleProduct");
+      const saleProductSelect = document.getElementById("saleProductSelect");
+      const useSelect = Boolean(
+        saleProductSelect &&
+        saleProductSelect.style.display !== "none" &&
+        saleProductSelect.value
+      );
+      const rawProduct = (
+        useSelect
+          ? saleProductSelect.value
+          : (saleProductInput?.value || saleProductSelect?.value || "")
+      ).trim();
+
+      const allProducts = Array.isArray(state?.inventoryProducts) ? state.inventoryProducts : [];
       const activeProducts = allProducts.filter(
         p => p && !p.deletedAt && p.archived !== true
       );
@@ -377,7 +389,7 @@ function getInventoryUnitPrice(prod) {
         activeProducts.find(p => String(p.sku || "").trim().toLowerCase() === rawNorm) ||
         activeProducts.find(p => String(p.id || "") === String(rawProduct || "").trim()) ||
         (activeProducts.length === 1 && !rawNorm ? activeProducts[0] : null);
-      if (!rawProduct || !matchedProd) {
+      if (!matchedProd) {
         showToast("Бараа материал дээр бүртгэлтэй идэвхтэй бараанаас сонгоно уу.");
         return;
       }
