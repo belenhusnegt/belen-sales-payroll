@@ -2116,12 +2116,41 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
         showToast("Эхлээд бараа бүртгэнэ үү.");
         return;
       }
-      const allowed = getInvAllowedBranches();
-      document.getElementById("invTrProduct").innerHTML = state.inventoryProducts.map(p =>
-        `<option value="${escapeHtmlAttr(p.id)}">${escapeHtmlAttr(p.sku ? p.sku + " — " : "")}${escapeHtmlAttr(p.name)}</option>`
+     const trProdEl = document.getElementById("invTrProduct");
+      const activeProd = state.inventoryProducts[0];
+      trProdEl.innerHTML = state.inventoryProducts.map(p =>
+        `<option value="${escapeHtmlAttr(p.id)}">${escapeHtmlAttr(p.sku ? p.sku + " - " : "")}${escapeHtmlAttr(p.name)}</option>`
       ).join("");
-      document.getElementById("invTrFrom").value = allowed[0] || "";
-      document.getElementById("invTrTo").value = allowed[1] || "";
+
+      const prodBranches = typeof getInventoryBranchOptions === "function"
+        ? getInventoryBranchOptions(activeProd?.name || "")
+        : [];
+      const fallbackBranches = typeof getInvAllowedBranches === "function"
+        ? getInvAllowedBranches()
+        : [];
+      const branchList = [...new Set((prodBranches.length ? prodBranches : fallbackBranches).filter(Boolean))];
+
+      const fromEl = document.getElementById("invTrFrom");
+      const toEl = document.getElementById("invTrTo");
+      const optsHtml = branchList
+        .map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`)
+        .join("");
+
+      if (fromEl && fromEl.tagName === "SELECT") {
+        fromEl.innerHTML = optsHtml;
+        fromEl.value = branchList[0] || "";
+      } else if (fromEl) {
+        fromEl.value = branchList[0] || "";
+      }
+
+      if (toEl && toEl.tagName === "SELECT") {
+        toEl.innerHTML = optsHtml;
+        toEl.value = branchList[1] || branchList[0] || "";
+      } else if (toEl) {
+        toEl.value = branchList[1] || branchList[0] || "";
+      }
+
+      document.getElementById("invTrQty").value = "";
       document.getElementById("invTrQty").value = "";
       document.getElementById("invTrNote").value = "";
       document.getElementById("invTransferModal").style.display = "flex";
