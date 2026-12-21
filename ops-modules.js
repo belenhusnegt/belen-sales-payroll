@@ -130,39 +130,14 @@ function switchTab(tabId, btn) {
     return list.length ? list : ["Агуулах"];
   }
 
-  products.forEach(collectFromProd);
-  if (map.size === 0 && typeof getInvAllowedBranches === "function") {
-    (getInvAllowedBranches() || []).forEach(addBranch);
-  }
-  const result = Array.from(map.values());
-  return result.length ? result : ["Агуулах"];
-}
-
-    const targetName = String(selectedProductName || "").trim().toLowerCase();
-    (Array.isArray(state?.inventoryMovements) ? state.inventoryMovements : []).forEach((m) => {
-      if (!m || m.deletedAt) return;
-      if (!targetName || String(m.product || "").trim().toLowerCase() === targetName) {
-        addBranch(m.branch);
-        addBranch(m.fromBranch);
-        addBranch(m.toBranch);
+ products.forEach(collectFromProd);
+      if (map.size === 0 && typeof getInvAllowedBranches === "function") {
+        (getInvAllowedBranches() || []).forEach(addBranch);
       }
-    });
 
-    (Array.isArray(state?.salesTx) ? state.salesTx : []).forEach((tx) => {
-      if (!tx || tx.deletedAt) return;
-      if (!targetName || String(tx.product || "").trim().toLowerCase() === targetName) {
-        addBranch(tx.branch);
-      }
-    });
-
-  if (map.size === 0 && typeof getInvAllowedBranches === "function") {
-    (getInvAllowedBranches() || []).forEach(addBranch);
-  }
-
-  const result = Array.from(map.values());
-  return result.length ? result : ["Агуулах"];
+      const result = Array.from(map.values());
+      return result.length ? result : ["Агуулах"];
     }
-
     function populateSelects() {
       const branches = getVisibleBranches();
       const fltBranch = document.getElementById("fltBranch");
