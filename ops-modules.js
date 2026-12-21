@@ -387,17 +387,21 @@ function getInventoryUnitPrice(prod) {
       const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
       const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
       const rawProduct = document.getElementById("saleProduct").value.trim();
-    const activeProducts = (state.inventoryProducts || []).filter(
-      p => p && !p.deletedAt && p.archived !== true
-    );
-    const matchedProd = activeProducts.find(
-      p => String(p.name || "").trim().toLowerCase() === rawProduct.toLowerCase()
-    );
-    if (!rawProduct || !matchedProd) {
-      showToast("Бараа материал дээр бүртгэлтэй идэвхтэй бараанаас сонгоно уу.");
-      return;
-    }
-    const product = matchedProd.name;
+    const allProducts = Array.isArray(state?.inventoryProducts) ? state.inventoryProducts : [];
+      const activeProducts = allProducts.filter(
+        p => p && !p.deletedAt && p.archived !== true
+      );
+      const rawNorm = String(rawProduct || "").trim().toLowerCase();
+      const matchedProd =
+        activeProducts.find(p => String(p.name || "").trim().toLowerCase() === rawNorm) ||
+        activeProducts.find(p => String(p.sku || "").trim().toLowerCase() === rawNorm) ||
+        activeProducts.find(p => String(p.id || "") === String(rawProduct || "").trim()) ||
+        (activeProducts.length === 1 && !rawNorm ? activeProducts[0] : null);
+      if (!rawProduct || !matchedProd) {
+        showToast("Бараа материал дээр бүртгэлтэй идэвхтэй бараанаас сонгоно уу.");
+        return;
+      }
+      const product = matchedProd.name;
 
       const rawEmp = document.getElementById("saleEmp").value.trim();
       const empRec = rawEmp ? ensureEmployeeRecord(rawEmp, branch) : null;
