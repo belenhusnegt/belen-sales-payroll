@@ -181,4 +181,27 @@ window.__bhScheduleQuickSalesRefresh = function (orgId, delayMs = 250) {
     }
   }, delayMs);
 };
+(function attachQuickSalesAfterPull() {
+  if (window.__bhQuickSalesHooked) return;
+  const origApply = window.applyPulledCloudState;
+  if (typeof origApply !== "function") return;
+  window.__bhQuickSalesHooked = true;
 
+  window.applyPulledCloudState = function (...args) {
+    const res = origApply.apply(this, args);
+    const payload = args[0] || {};
+    const quickOrgId =
+      (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.orgId) ||
+      payload?.org_id ||
+      payload?.orgId ||
+      payload?.state?.org_id ||
+      "aa3e159f-ae26-40f3-a535-22ccfe50250e";
+
+    if (typeof window.__bhScheduleQuickSalesRefresh === "function") {
+      window.__bhScheduleQuickSalesRefresh(quickOrgId, 200);
+    } else if (typeof window.__bhRefreshQuickSalesCache === "function") {
+      window.__bhRefreshQuickSalesCache(quickOrgId);
+    }
+    return res;
+  };
+})();
