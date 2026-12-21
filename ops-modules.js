@@ -1415,3 +1415,23 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
     return { ok: true, createdCount, updatedCount, orgId };
   };
 })();
+
+window.handleMatrixCsvFile = async function handleMatrixCsvFile(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  const preview = window.previewInventoryMatrixCsv(text);
+  if (!preview.ok) {
+    alert("Импортын алдаа:\n" + preview.errors.join("\n"));
+    input.value = "";
+    return;
+  }
+  const msg = `Шинэ/давхцах мөр: ${preview.items.length}. Үргэлжлүүлж оруулах уу? (OK = Нэмэх, Cancel = Цуцлах)`;
+  if (confirm(msg)) {
+    const res = await window.commitInventoryMatrixImport("merge");
+    alert(res.ok
+      ? `Амжилттай: шинэ ${res.createdCount}, шинэчилсэн ${res.updatedCount}.`
+      : (res.error || "Алдаа гарлаа."));
+  }
+  input.value = "";
+};
