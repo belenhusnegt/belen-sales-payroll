@@ -251,8 +251,6 @@ function switchTab(tabId, btn) {
       setSuggestOptions("customersSuggest", custs);
       setSuggestOptions("productSuggest", prods);
 
-      const saleProductInput = document.getElementById("saleProduct");
-      const saleProductSelect = document.getElementById("saleProductSelect");
       if (saleProductSelect && saleProductInput) {
         const prevProdVal = (saleProductSelect.value || saleProductInput.value || "").trim();
         if (prods.length <= 10) {
