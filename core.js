@@ -146,6 +146,7 @@ function mergeQuickSalesIntoSalesList(salesList, quickRows) {
       date: r.day || String(r.created_at || "").slice(0, 10),
       time: r.time_str || "",
       docNo: `POS-${String(r.client_tx_id || r.id || "").slice(-6)}`,
+      doc: `POS-${String(r.client_tx_id || r.id || "").slice(-6)}`,
       branch: r.branch || "",
       customer: r.customer_name || "Бэлэн / POS",
       product: productSummary,
@@ -181,27 +182,60 @@ window.__bhScheduleQuickSalesRefresh = function (orgId, delayMs = 250) {
     }
   }, delayMs);
 };
-(function attachQuickSalesAfterPull() {
-  if (window.__bhQuickSalesHooked) return;
-  const origApply = window.applyPulledCloudState;
-  if (typeof origApply !== "function") return;
-  window.__bhQuickSalesHooked = true;
+(function attachQuickSalesAutoSync() {
+  if (window.__bhQuickSalesAutoSyncBound) return;
+  window.__bhQuickSalesAutoSyncBound = true;
 
-  window.applyPulledCloudState = function (...args) {
-    const res = origApply.apply(this, args);
-    const payload = args[0] || {};
-    const quickOrgId =
+  const getActiveOrgId = () =>
+    String(
       (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.orgId) ||
-      payload?.org_id ||
-      payload?.orgId ||
-      payload?.state?.org_id ||
-      "aa3e159f-ae26-40f3-a535-22ccfe50250e";
+      (typeof state !== "undefined" && (state?.org_id || state?.orgId)) ||
+      localStorage.getItem(ORG_KEY_STORE) ||
+      "aa3e159f-ae26-40f3-a535-22ccfe50250e"
+    ).trim();
 
+  const triggerRefresh = (delayMs = 150) => {
+    const orgId = getActiveOrgId();
     if (typeof window.__bhScheduleQuickSalesRefresh === "function") {
-      window.__bhScheduleQuickSalesRefresh(quickOrgId, 200);
+      window.__bhScheduleQuickSalesRefresh(orgId, delayMs);
     } else if (typeof window.__bhRefreshQuickSalesCache === "function") {
-      window.__bhRefreshQuickSalesCache(quickOrgId);
+      window.__bhRefreshQuickSalesCache(orgId);
     }
-    return res;
   };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => triggerRefresh(400), { once: true });
+  } else {
+    triggerRefresh(400);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) triggerRefresh(200);
+  });
+  window.addEventListener("focus", () => triggerRefresh(250));
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("button");
+    if (btn && /үүлнээс татах/i.test(btn.textContent || "")) {
+      triggerRefresh(600);
+    }
+  });
+
+  if (typeof window.applyPulledCloudState === "function") {
+    const origApply = window.applyPulledCloudState;
+    window.applyPulledCloudState = function (...args) {
+      const res = origApply.apply(this, args);
+      const payload = args[0] || {};
+      const orgId =
+        (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.orgId) ||
+        payload?.org_id ||
+        payload?.orgId ||
+        payload?.state?.org_id ||
+        getActiveOrgId();
+      if (typeof window.__bhScheduleQuickSalesRefresh === "function") {
+        window.__bhScheduleQuickSalesRefresh(orgId, 200);
+      }
+      return res;
+    };
+  }
 })();
