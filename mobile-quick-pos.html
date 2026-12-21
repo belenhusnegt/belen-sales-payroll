@@ -756,8 +756,12 @@ return {
         const pin = $('pinInput').value.trim();
         const verified = await verifyBranchPin(orgId, pin);
         const session = { org_id: orgId, branch: verified.branch, logged_at: new Date().toISOString() };
-        if ($('rememberCheck').checked) saveJson(LS_SESSION, { session, products: verified.products });
-        enterPos(session, verified.products);
+       sessionStorage.setItem('pos_pin', pin);
+      if ($('rememberCheck').checked) {
+        localStorage.setItem('pos_pin', pin);
+        saveJson(LS_SESSION, { session, products: verified.products });
+      }
+      enterPos(session, verified.products);
       } catch (e) {
         $('loginErr').textContent = e.message;
       }
