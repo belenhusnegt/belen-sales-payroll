@@ -342,9 +342,15 @@
         });
         if (!res.ok) throw new Error('PIN баталгаажуулалт амжилтгүй.');
         const data = await res.json();
-        const row = Array.isArray(data) ? data[0] : data;
-        if (!row?.branch) throw new Error('PIN код таарах салбар олдсонгүй.');
-        return { branch: row.branch, products: Array.isArray(row.products) ? row.products : [] };
+        const row = Array.isArray(data) ? data[0] : (data?.rpc_pos_login_and_catalog ?? data);
+       const branch = row?.branch_name ?? row?.branch ?? row?.data?.branch_name;
+if (!row?.ok || !branch) {
+  throw new Error(row?.error || 'PIN код таарах салбар олдсонгүй.');
+}
+return {
+  branch,
+  products: Array.isArray(row.products) ? row.products : [],
+};
       }
 
       const hit = CONFIG.BRANCH_PINS[pin];
