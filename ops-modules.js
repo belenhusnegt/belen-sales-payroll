@@ -109,21 +109,59 @@ function switchTab(tabId, btn) {
       } else {
         fltBranch.value = "Бүх салбар";
       }
+function getInventoryBranchOptions(selectedProductName = "") {
+  const products = Array.isArray(state?.inventoryProducts) ? state.inventoryProducts : [];
+  const map = new Map();
+  const addBranch = (raw) => {
+    const clean = String(raw || "").trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!map.has(key)) map.set(key, clean);
+  };
 
-      const saleBranchInp = document.getElementById("saleBranch");
+  const targetProd = selectedProductName
+    ? products.find(p => String(p?.name || "").trim().toLowerCase() === String(selectedProductName).trim().toLowerCase())
+    : null;
+
+  const sourceList = targetProd ? [targetProd] : products;
+  sourceList.forEach(p => {
+    if (Array.isArray(p?.branches)) p.branches.forEach(addBranch);
+    if (p?.branchConfig && typeof p.branchConfig === "object") {
+      Object.keys(p.branchConfig).forEach(addBranch);
+    }
+  });
+
+  return Array.from(map.values());
+}
+     const saleBranchInp = document.getElementById("saleBranch");
+      const branchOptions = getInventoryBranchOptions();
       if (isBranchRestrictedUser()) {
         fltBranch.innerHTML = `<option value="${escapeHtmlAttr(currentAssignedBranch)}">${escapeHtmlAttr(currentAssignedBranch)}</option>`;
         fltBranch.value = currentAssignedBranch;
         fltBranch.disabled = true;
         if (saleBranchInp) {
+          const allowed = branchOptions.includes(currentAssignedBranch)
+            ? branchOptions
+            : [currentAssignedBranch, ...branchOptions].filter(Boolean);
+          saleBranchInp.innerHTML = allowed
+            .map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`)
+            .join("");
           saleBranchInp.value = currentAssignedBranch;
-          saleBranchInp.readOnly = true;
+          saleBranchInp.disabled = true;
         }
       } else {
         fltBranch.disabled = false;
         if (saleBranchInp) {
-          saleBranchInp.readOnly = false;
+          const prevVal = saleBranchInp.value;
+          saleBranchInp.innerHTML =
+            `<option value="">Салбар сонгох...</option>` +
+            branchOptions.map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`).join("");
+          if (prevVal && branchOptions.includes(prevVal)) {
+            saleBranchInp.value = prevVal;
+          }
+          saleBranchInp.disabled = false;
         }
+      }
       }
 
       document.getElementById("branchSuggest").innerHTML = branches
