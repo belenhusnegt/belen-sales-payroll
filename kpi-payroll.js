@@ -2022,9 +2022,33 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
       }
       document.getElementById("invMovDate").value = new Date().toISOString().slice(0, 10);
       document.getElementById("invMovType").value = type;
-      const brInp = document.getElementById("invMovBranch");
-      brInp.value = isBranchRestrictedUser() ? currentAssignedBranch : (getInvAllowedBranches()[0] || "Үндсэн салбар");
-      brInp.readOnly = isBranchRestrictedUser();
+     const brInp = document.getElementById("invMovBranch");
+      const activeProdId = prodId || state.inventoryProducts[0]?.id || "";
+      const selectedProd = state.inventoryProducts.find(p => p.id === activeProdId);
+      const prodBranches = typeof getInventoryBranchOptions === "function"
+        ? getInventoryBranchOptions(selectedProd?.name || "")
+        : [];
+      const fallbackBranches = typeof getInvAllowedBranches === "function"
+        ? getInvAllowedBranches()
+        : [];
+      const branchList = [...new Set((prodBranches.length ? prodBranches : fallbackBranches).filter(Boolean))];
+
+      if (brInp && brInp.tagName === "SELECT") {
+        if (isBranchRestrictedUser()) {
+          brInp.innerHTML = `<option value="${escapeHtmlAttr(currentAssignedBranch)}">${escapeHtmlAttr(currentAssignedBranch)}</option>`;
+          brInp.value = currentAssignedBranch;
+          brInp.disabled = true;
+        } else {
+          brInp.innerHTML = branchList
+            .map(b => `<option value="${escapeHtmlAttr(b)}">${escapeHtmlAttr(b)}</option>`)
+            .join("");
+          brInp.value = branchList[0] || "";
+          brInp.disabled = false;
+        }
+      } else if (brInp) {
+        brInp.value = isBranchRestrictedUser() ? currentAssignedBranch : (branchList[0] || "Үндсэн салбар");
+        brInp.readOnly = isBranchRestrictedUser();
+      }
 
       const sel = document.getElementById("invMovProduct");
       sel.innerHTML = state.inventoryProducts.map(p =>
