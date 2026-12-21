@@ -836,10 +836,14 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
               </tr>
             `;
           }).join("");
+const displaySalesRows =
+  typeof mergeQuickSalesIntoSalesList === "function"
+    ? mergeQuickSalesIntoSalesList(filtered, window.__bhQuickSalesCache)
+    : filtered;
 
-      document.getElementById("salesBody").innerHTML = filtered.length === 0
-        ? '<tr><td colspan="12" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
-        : filtered.map(s => {
+document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
+  ? '<tr><td colspan="12" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
+  : displaySalesRows.map(s => {
             const empName = getEmployeeLabel(s.empId);
             const netAmt = getSaleNetAmount(s);
             const vatAmt = getSaleVatAmount(s);
