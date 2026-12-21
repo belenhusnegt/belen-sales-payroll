@@ -482,7 +482,7 @@ return {
       updateSplitHint(total);
     }
 
-    async function sendSaleToSupabase(record) {
+   async function sendSaleToSupabase(record) {
   if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
   const pin =
     state?.pin ||
@@ -503,29 +503,20 @@ return {
       p_client_tx_id: record.client_tx_id ?? null,
       p_branch: record.branch ?? null,
       p_device_id: record.device_id ?? null,
-      p_customer_nam: record.customer_nam ?? null,
+      p_customer_nam: record.customer_name ?? null,
       p_items: record.items ?? [],
       p_payments: record.payments ?? [],
-      p_amount: Number(record.amount ?? 0),
-      p_status: record.status ?? 'paid',
+      p_amount: Number(record.amount ?? record.total ?? 0),
       p_day: record.day ?? null,
+      p_status: record.status || 'active',
       p_time_str: record.time_str ?? null,
     }),
   });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Supabase хадгалалт амжилтгүй (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json();
-  const row = Array.isArray(data) ? data[0] : data;
-  if (row && row.ok === false) {
-    throw new Error(row.error || 'RPC хадгалалт амжилтгүй');
-  }
-  return true;
+  if (!res.ok) return false;
+  const data = await res.json().catch(() => null);
+  return data?.ok !== false;
 }
-
     async function voidSaleInSupabase(clientTxId) {
       if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
       const res = await fetch(
