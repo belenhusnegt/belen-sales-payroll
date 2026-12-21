@@ -231,7 +231,7 @@ setSuggestOptions("productSuggest", prods);
       bindSaleAutoAmountListeners();
       refreshNextDocPlaceholder();
       populateMergeOptions();
-    }
+          
 function getInventoryUnitPrice(prod) {
       if (!prod) return 0;
       const raw = prod.price ?? prod.unitPrice ?? prod.sellPrice ?? prod.salePrice ?? 0;
