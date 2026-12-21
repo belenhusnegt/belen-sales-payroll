@@ -79,5 +79,99 @@ const SUPABASE_URL = "https://nuqpdgcjxufwvajqfdsm.supabase.co";
     function isOrgAdmin() {
       return !currentBranchPinSession;
     }
+window.__bhQuickSalesCache = window.__bhQuickSalesCache || [];
+
+async function pullMobileQuickSalesForOrg(orgId) {
+  const cleanOrgId = String(orgId || "").trim();
+  if (!cleanOrgId) return [];
+
+  const baseUrl = (typeof SUPABASE_URL !== "undefined" && SUPABASE_URL) || "https://nuqpdgcjxufwvajqfdsm.supabase.co";
+  const anonKey = (typeof SUPABASE_ANON_KEY !== "undefined" && SUPABASE_ANON_KEY) || "";
+  if (!anonKey) return [];
+
+  const url =
+    `${baseUrl}/rest/v1/mobile_quick_sales` +
+    `?org_id=eq.${encodeURIComponent(cleanOrgId)}` +
+    `&status=eq.active&order=created_at.desc&limit=500`;
+
+  try {
+    const res = await fetch(url, {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+      },
+    });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch (err) {
+    console.warn("[quick_sales pull]", err);
+    return [];
+  }
+}
+
+function mergeQuickSalesIntoSalesList(salesList, quickRows) {
+  const list = Array.isArray(salesList) ? salesList : [];
+  const rows = Array.isArray(quickRows) ? quickRows : [];
+  if (!rows.length) return list;
+
+  const existingKeys = new Set();
+  for (const s of list) {
+    if (!s) continue;
+    if (s.client_tx_id) existingKeys.add(String(s.client_tx_id));
+    if (s.quick_sale_id) existingKeys.add(String(s.quick_sale_id));
+    if (s.id) existingKeys.add(String(s.id));
+  }
+
+  const mapped = [];
+  for (const r of rows) {
+    if (!r || r.status === "void" || r.status === "cancelled") continue;
+    const txKey = String(r.client_tx_id || r.id || "");
+    if (txKey && existingKeys.has(txKey)) continue;
+    if (txKey) existingKeys.add(txKey);
+
+    const itemsArr = Array.isArray(r.items) ? r.items : [];
+    const firstItem = itemsArr[0] || {};
+    const productSummary =
+      itemsArr.length > 1
+        ? `${firstItem.name || firstItem.product_name || "Түргэн POS"} (+${itemsArr.length - 1})`
+        : (firstItem.name || firstItem.product_name || "Түргэн POS");
+
+    mapped.push({
+      id: r.client_tx_id || r.id,
+      quick_sale_id: r.id,
+      client_tx_id: r.client_tx_id || "",
+      source: "mobile_quick_pos",
+      is_quick_pos: true,
+      date: r.day || String(r.created_at || "").slice(0, 10),
+      time: r.time_str || "",
+      docNo: `POS-${String(r.client_tx_id || r.id || "").slice(-6)}`,
+      branch: r.branch || "",
+      customer: r.customer_name || "Бэлэн / POS",
+      product: productSummary,
+      qty: itemsArr.reduce((acc, it) => acc + (Number(it.qty) || 0), 0) || 1,
+      amount: Number(r.amount) || 0,
+      payType: r.payment_method || "Бэлэн",
+      status: "active",
+      created_at: r.created_at,
+    });
+  }
+
+  return mapped.length ? [...mapped, ...list] : list;
+}
+
+window.__bhRefreshQuickSalesCache = async function (orgId) {
+  const cleanOrgId = String(
+    orgId ||
+    (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.orgId) ||
+    (typeof state !== "undefined" && state?.org_id) ||
+    "aa3e159f-ae26-40f3-a535-22ccfe50250e"
+  ).trim();
+
+  const rows = await pullMobileQuickSalesForOrg(cleanOrgId);
+  window.__bhQuickSalesCache = rows;
+  if (typeof renderAll === "function") renderAll();
+  return rows;
+};
 
 
