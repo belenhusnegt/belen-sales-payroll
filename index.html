@@ -865,6 +865,11 @@
             <button type="button" class="btn-danger btn-sm" onclick="openInvMovementModal('OUT')">- Зарлага / Хорогдол</button>
             <button type="button" class="btn-warn btn-sm" onclick="openInvTransferModal()">⇄ Салбар шилжүүлэх</button>
             <button type="button" class="btn-light btn-sm" onclick="exportInventoryCSV()">CSV татах</button>
+            <button type="button" class="btn btn-light btn-sm" onclick="downloadInventoryMatrixTemplate()">Загвар татах</button>
+            <label class="btn btn-light btn-sm" style="cursor:pointer; margin:0;">
+               Матриц CSV импорт
+            <input type="file" accept=".csv,text/csv" style="display:none;" onchange="handleMatrixCsvFile(this)">
+            </label>
           </div>
         </div>
 
