@@ -154,7 +154,6 @@ function switchTab(tabId, btn) {
         addBranch(tx.branch);
       }
     });
-  }
 
   if (map.size === 0 && typeof getInvAllowedBranches === "function") {
     (getInvAllowedBranches() || []).forEach(addBranch);
