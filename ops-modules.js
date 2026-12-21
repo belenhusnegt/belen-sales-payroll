@@ -97,6 +97,31 @@ function switchTab(tabId, btn) {
         : list.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
     }
 
+    function getInventoryBranchOptions(selectedProductName = "") {
+      const products = Array.isArray(state?.inventoryProducts) ? state.inventoryProducts : [];
+      const map = new Map();
+      const addBranch = (raw) => {
+        const clean = String(raw || "").trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!map.has(key)) map.set(key, clean);
+      };
+
+      const targetProd = selectedProductName
+        ? products.find(p => String(p?.name || "").trim().toLowerCase() === String(selectedProductName).trim().toLowerCase())
+        : null;
+
+      const sourceList = targetProd ? [targetProd] : products;
+      sourceList.forEach(p => {
+        if (Array.isArray(p?.branches)) p.branches.forEach(addBranch);
+        if (p?.branchConfig && typeof p.branchConfig === "object") {
+          Object.keys(p.branchConfig).forEach(addBranch);
+        }
+      });
+
+      return Array.from(map.values());
+    }
+
     function populateSelects() {
       const branches = getVisibleBranches();
       const fltBranch = document.getElementById("fltBranch");
@@ -109,31 +134,8 @@ function switchTab(tabId, btn) {
       } else {
         fltBranch.value = "Бүх салбар";
       }
-function getInventoryBranchOptions(selectedProductName = "") {
-  const products = Array.isArray(state?.inventoryProducts) ? state.inventoryProducts : [];
-  const map = new Map();
-  const addBranch = (raw) => {
-    const clean = String(raw || "").trim();
-    if (!clean) return;
-    const key = clean.toLowerCase();
-    if (!map.has(key)) map.set(key, clean);
-  };
 
-  const targetProd = selectedProductName
-    ? products.find(p => String(p?.name || "").trim().toLowerCase() === String(selectedProductName).trim().toLowerCase())
-    : null;
-
-  const sourceList = targetProd ? [targetProd] : products;
-  sourceList.forEach(p => {
-    if (Array.isArray(p?.branches)) p.branches.forEach(addBranch);
-    if (p?.branchConfig && typeof p.branchConfig === "object") {
-      Object.keys(p.branchConfig).forEach(addBranch);
-    }
-  });
-
-  return Array.from(map.values());
-}
-     const saleBranchInp = document.getElementById("saleBranch");
+      const saleBranchInp = document.getElementById("saleBranch");
       const branchOptions = getInventoryBranchOptions();
       if (isBranchRestrictedUser()) {
         fltBranch.innerHTML = `<option value="${escapeHtmlAttr(currentAssignedBranch)}">${escapeHtmlAttr(currentAssignedBranch)}</option>`;
@@ -162,11 +164,13 @@ function getInventoryBranchOptions(selectedProductName = "") {
           saleBranchInp.disabled = false;
         }
       }
-    }
 
-      document.getElementById("branchSuggest").innerHTML = branches
-        .map(b => `<option value="${escapeHtmlAttr(b)}"></option>`)
-        .join("");
+      const branchSuggestEl = document.getElementById("branchSuggest");
+      if (branchSuggestEl) {
+        branchSuggestEl.innerHTML = branches
+          .map(b => `<option value="${escapeHtmlAttr(b)}"></option>`)
+          .join("");
+      }
 
       const empNames = [...new Set([
         ...state.employees.map(e => e.name).filter(Boolean),
@@ -176,16 +180,19 @@ function getInventoryBranchOptions(selectedProductName = "") {
       const fltEmp = document.getElementById("fltEmp");
       const prevFltEmp = fltEmp.value;
       fltEmp.innerHTML = '<option value="Бүх ажилтан">Бүх ажилтан</option>' +
-  empNames.map(name => `<option value="${escapeHtmlAttr(name)}">${escapeHtmlAttr(name)}</option>`).join("");
+        empNames.map(name => `<option value="${escapeHtmlAttr(name)}">${escapeHtmlAttr(name)}</option>`).join("");
       if (prevFltEmp && [...fltEmp.options].some(o => o.value === prevFltEmp)) {
         fltEmp.value = prevFltEmp;
       } else {
         fltEmp.value = "Бүх ажилтан";
       }
 
-      document.getElementById("empSuggest").innerHTML = empNames
-  .map(n => `<option value="${escapeHtmlAttr(n)}"></option>`)
-  .join("");
+      const empSuggestEl = document.getElementById("empSuggest");
+      if (empSuggestEl) {
+        empSuggestEl.innerHTML = empNames
+          .map(n => `<option value="${escapeHtmlAttr(n)}"></option>`)
+          .join("");
+      }
 
       const scopeList = [
         "Бүх ажилтан",
@@ -200,18 +207,19 @@ function getInventoryBranchOptions(selectedProductName = "") {
       const activeSalesForSuggest = getActiveSalesTx();
       const custs = [...new Set(activeSalesForSuggest.map(s => s.customer).filter(Boolean))];
       const visibleInventoryProducts = (state.inventoryProducts || []).filter(
-  (p) => p && !p.deletedAt && p.archived !== true
-);
-const prods = [...new Set(visibleInventoryProducts.map((p) => p.name))].filter(Boolean);
-    const setSuggestOptions = (id, items) => {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.innerHTML = items.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
-};
+        (p) => p && !p.deletedAt && p.archived !== true
+      );
+      const prods = [...new Set(visibleInventoryProducts.map((p) => p.name))].filter(Boolean);
+      const setSuggestOptions = (id, items) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = items.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
+      };
 
-setSuggestOptions("customersSuggest", custs);
-setSuggestOptions("productSuggest", prods);
-          const saleProductInput = document.getElementById("saleProduct");
+      setSuggestOptions("customersSuggest", custs);
+      setSuggestOptions("productSuggest", prods);
+
+      const saleProductInput = document.getElementById("saleProduct");
       const saleProductSelect = document.getElementById("saleProductSelect");
       if (saleProductSelect && saleProductInput) {
         const prevProdVal = (saleProductSelect.value || saleProductInput.value || "").trim();
@@ -232,6 +240,7 @@ setSuggestOptions("productSuggest", prods);
       bindSaleAutoAmountListeners();
       refreshNextDocPlaceholder();
       populateMergeOptions();
+    }
           
 function getInventoryUnitPrice(prod) {
       if (!prod) return 0;
