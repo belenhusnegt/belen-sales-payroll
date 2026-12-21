@@ -162,6 +162,7 @@ function getInventoryBranchOptions(selectedProductName = "") {
           saleBranchInp.disabled = false;
         }
       }
+    }
 
       document.getElementById("branchSuggest").innerHTML = branches
         .map(b => `<option value="${escapeHtmlAttr(b)}"></option>`)
