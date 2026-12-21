@@ -483,20 +483,48 @@ return {
     }
 
     async function sendSaleToSupabase(record) {
-      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
-      const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': CONFIG.SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-          'Prefer': 'resolution=merge-duplicates',
-        },
-        body: JSON.stringify(record),
-      });
-      if (!res.ok) throw new Error('Supabase хадгалалт амжилтгүй');
-      return true;
-    }
+  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+  const pin =
+    state?.pin ||
+    sessionStorage.getItem('pos_pin') ||
+    localStorage.getItem('pos_pin') ||
+    '';
+
+  const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/rpc_pos_create_sale`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': CONFIG.SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+    },
+    body: JSON.stringify({
+      p_org_id: record.org_id,
+      p_pin: pin,
+      p_client_tx_id: record.client_tx_id ?? null,
+      p_branch: record.branch ?? null,
+      p_device_id: record.device_id ?? null,
+      p_customer_nam: record.customer_nam ?? null,
+      p_items: record.items ?? [],
+      p_payments: record.payments ?? [],
+      p_amount: Number(record.amount ?? 0),
+      p_status: record.status ?? 'paid',
+      p_day: record.day ?? null,
+      p_time_str: record.time_str ?? null,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Supabase хадгалалт амжилтгүй (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  const row = Array.isArray(data) ? data[0] : data;
+  if (row && row.ok === false) {
+    throw new Error(row.error || 'RPC хадгалалт амжилтгүй');
+  }
+  return true;
+}
 
     async function voidSaleInSupabase(clientTxId) {
       if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
