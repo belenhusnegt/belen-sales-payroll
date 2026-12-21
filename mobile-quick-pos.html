@@ -274,21 +274,12 @@
 
   <script>
     const CONFIG = {
-      SUPABASE_URL: '',
-      SUPABASE_ANON_KEY: '',
+      SUPABASE_URL: 'https://nuqpdgcjxufwvajqfdsm.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_z9DtPYTz4SaNVT_oUa1ZvA_8XMTeErd',
       TABLE_SALES: 'mobile_quick_sales',
-      RPC_VERIFY_PIN: '', // хүсвэл Supabase RPC нэр
+      RPC_VERIFY_PIN: 'rpc_pos_login_and_catalog',
       DEFAULT_PAY_METHOD: 'cash',
-      // Түр офлайн/демо PIN -> салбар ба бараа (админ үүсгэсэн салбараар солино)
-      BRANCH_PINS: {
-        '2222': {
-          branch: 'архангай',
-          products: [
-            { sku: 'SKU-001', name: 'Бараа А', unit: 'ш', price: 15000, stock: 25 },
-            { sku: 'SKU-002', name: 'Бараа Б', unit: 'ш', price: 8000, stock: 40 },
-          ],
-        },
-      },
+      BRANCH_PINS: {},
     };
 
     const LS_SESSION = 'pos_mobile_session_v3';
