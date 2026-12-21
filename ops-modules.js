@@ -1122,3 +1122,296 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
       renderAll();
       showToast("Хуулгын орлого Касс/Банкинд бүртгэгдлээ.");
     }
+(function attachMatrixInventoryImport() {
+  const MATRIX_FIXED_COLS = ["sku", "name", "unit", "reorder_level", "cost_price", "sell_price"];
+
+  function getActiveOrgBranchesForTemplate() {
+    const base = ["Агуулах"];
+    const fromState = Array.isArray(window.state?.branches) ? window.state.branches : [];
+    const fromInv = Array.isArray(window.state?.inventoryProducts)
+      ? window.state.inventoryProducts.flatMap(p => Object.keys(p?.branches || p?.branchQty || {}))
+      : [];
+    const merged = [...base, ...fromState, ...fromInv]
+      .map(b => String(b || "").trim())
+      .filter(Boolean);
+    return Array.from(new Set(merged));
+  }
+
+  function escapeCsvCell(val) {
+    const str = String(val ?? "");
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function parseCsvText(text) {
+    const clean = String(text || "").replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      const next = clean[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cell += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cell);
+          cell = "";
+        } else if (ch === "\r" && next === "\n") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+          i++;
+        } else if (ch === "\n" || ch === "\r") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+    }
+    if (cell.length > 0 || row.length > 0) {
+      row.push(cell);
+      rows.push(row);
+    }
+    return rows.filter(r => r.some(c => String(c || "").trim() !== ""));
+  }
+
+  function parseMatrixInventoryCsv(csvText) {
+    const rows = parseCsvText(csvText);
+    if (rows.length < 2) {
+      return { ok: false, error: "CSV файлд толгой болон дор хаяж 1 барааны мөр байх ёстой.", items: [], errors: [] };
+    }
+
+    const headers = rows[0].map(h => String(h || "").trim());
+    const lowerHeaders = headers.map(h => h.toLowerCase());
+    const nameIdx = lowerHeaders.indexOf("name");
+    if (nameIdx === -1) {
+      return { ok: false, error: "Толгой мөрөнд 'name' багана заавал байна.", items: [], errors: [] };
+    }
+
+    const idxOf = (key) => lowerHeaders.indexOf(key);
+    const skuIdx = idxOf("sku");
+    const unitIdx = idxOf("unit");
+    const reorderIdx = idxOf("reorder_level");
+    const costIdx = idxOf("cost_price");
+    const sellIdx = idxOf("sell_price");
+
+    const branchCols = headers
+      .map((header, index) => ({ header, index }))
+      .filter(({ index }) => !MATRIX_FIXED_COLS.includes(lowerHeaders[index]));
+
+    const existingProds = Array.isArray(window.state?.inventoryProducts) ? window.state.inventoryProducts : [];
+    const errors = [];
+    const items = [];
+    const seenSkus = new Set();
+
+    for (let r = 1; r < rows.length; r++) {
+      const cells = rows[r];
+      const rowNum = r + 1;
+      const name = String(cells[nameIdx] ?? "").trim();
+      const sku = skuIdx >= 0 ? String(cells[skuIdx] ?? "").trim() : "";
+      const unit = unitIdx >= 0 ? (String(cells[unitIdx] ?? "").trim() || "ш") : "ш";
+
+      if (!name) {
+        errors.push(`${rowNum}-р мөр: Барааны нэр (name) хоосон байна.`);
+        continue;
+      }
+
+      if (sku) {
+        const skuKey = sku.toLowerCase();
+        if (seenSkus.has(skuKey)) {
+          errors.push(`${rowNum}-р мөр: Файл дотор '${sku}' SKU давхардсан байна.`);
+          continue;
+        }
+        seenSkus.add(skuKey);
+      }
+
+      const parseNum = (idx, fallback, label, allowZero = true) => {
+        if (idx < 0) return fallback;
+        const raw = String(cells[idx] ?? "").trim().replace(/\s+/g, "").replace(/,/g, "");
+        if (raw === "") return fallback;
+        const num = Number(raw);
+        if (!Number.isFinite(num) || num < 0 || (!allowZero && num === 0)) {
+          errors.push(`${rowNum}-р мөр: '${label}' буруу тоон утгатай байна (${cells[idx]}).`);
+          return null;
+        }
+        return num;
+      };
+
+      const reorderLevel = parseNum(reorderIdx, 5, "reorder_level");
+      const costPrice = parseNum(costIdx, 0, "cost_price");
+      const sellPrice = parseNum(sellIdx, 0, "sell_price");
+      if (reorderLevel === null || costPrice === null || sellPrice === null) continue;
+
+      const branchQty = {};
+      let rowHasBranchError = false;
+      for (const col of branchCols) {
+        const raw = String(cells[col.index] ?? "").trim().replace(/\s+/g, "").replace(/,/g, "");
+        if (raw === "") continue;
+        const qty = Number(raw);
+        if (!Number.isFinite(qty) || qty < 0) {
+          errors.push(`${rowNum}-р мөр: '${col.header}' салбарын үлдэгдэл сөрөг эсвэл буруу байна (${cells[col.index]}).`);
+          rowHasBranchError = true;
+          break;
+        }
+        branchQty[col.header] = qty;
+      }
+      if (rowHasBranchError) continue;
+
+      if (Object.keys(branchQty).length === 0) {
+        branchQty["Агуулах"] = 0;
+      }
+
+      const matchedExisting = existingProds.find(p =>
+        (sku && String(p.sku || "").trim().toLowerCase() === sku.toLowerCase()) ||
+        String(p.name || "").trim().toLowerCase() === name.toLowerCase()
+      );
+
+      items.push({
+        rowNum,
+        sku,
+        name,
+        unit,
+        reorderLevel,
+        costPrice,
+        sellPrice,
+        branchQty,
+        matchedExistingId: matchedExisting?.id || null
+      });
+    }
+
+    return { ok: errors.length === 0, items, errors, branchColumns: branchCols.map(b => b.header) };
+  }
+
+  window.downloadInventoryMatrixTemplate = function downloadInventoryMatrixTemplate() {
+    const branches = getActiveOrgBranchesForTemplate();
+    const header = [...MATRIX_FIXED_COLS, ...branches];
+    const sampleRow = [
+      "SKU-001",
+      "Жишээ бараа",
+      "ш",
+      "5",
+      "10000",
+      "15000",
+      ...branches.map((b, i) => (i === 0 ? "10" : "0"))
+    ];
+    const csv = "\uFEFF" + [header, sampleRow].map(r => r.map(escapeCsvCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "inventory-matrix-template.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  window.previewInventoryMatrixCsv = function previewInventoryMatrixCsv(csvText) {
+    const parsed = parseMatrixInventoryCsv(csvText);
+    window.__pendingMatrixImport = parsed;
+    return parsed;
+  };
+
+  window.commitInventoryMatrixImport = async function commitInventoryMatrixImport(mode = "merge") {
+    const parsed = window.__pendingMatrixImport;
+    if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+      return { ok: false, error: "Импортлох хүчинтэй мөр олдсонгүй." };
+    }
+    if (parsed.errors.length > 0) {
+      return { ok: false, error: "Алдаатай мөрүүд байгаа тул импортыг зогсоолоо.", errors: parsed.errors };
+    }
+
+    const orgId = window.state?.orgId || window.currentOrgId || null;
+    if (!Array.isArray(window.state.inventoryProducts)) {
+      window.state.inventoryProducts = [];
+    }
+    if (!Array.isArray(window.state.inventoryMovements)) {
+      window.state.inventoryMovements = [];
+    }
+
+    const nowIso = new Date().toISOString();
+    let createdCount = 0;
+    let updatedCount = 0;
+
+    for (const item of parsed.items) {
+      let target = item.matchedExistingId
+        ? window.state.inventoryProducts.find(p => p.id === item.matchedExistingId)
+        : null;
+
+      if (!target) {
+        target = {
+          id: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          org_id: orgId,
+          sku: item.sku,
+          name: item.name,
+          unit: item.unit,
+          reorderLevel: item.reorderLevel,
+          costPrice: item.costPrice,
+          sellPrice: item.sellPrice,
+          branches: { ...item.branchQty }
+        };
+        window.state.inventoryProducts.push(target);
+        createdCount++;
+      } else {
+        target.sku = item.sku || target.sku;
+        target.unit = item.unit || target.unit;
+        target.reorderLevel = item.reorderLevel;
+        target.costPrice = item.costPrice;
+        target.sellPrice = item.sellPrice;
+        target.branches = target.branches && typeof target.branches === "object" ? target.branches : {};
+        for (const [branch, qty] of Object.entries(item.branchQty)) {
+          target.branches[branch] = mode === "overwrite"
+            ? qty
+            : (Number(target.branches[branch] || 0) + qty);
+        }
+        updatedCount++;
+      }
+
+      for (const [branch, qty] of Object.entries(item.branchQty)) {
+        if (qty <= 0) continue;
+        window.state.inventoryMovements.push({
+          id: `mov_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          org_id: orgId,
+          type: "initial_import",
+          productId: target.id,
+          productName: target.name,
+          branch,
+          qty,
+          unitCost: item.costPrice,
+          note: "Матриц CSV импорт",
+          createdAt: nowIso
+        });
+      }
+    }
+
+    if (typeof window.populateSelects === "function") window.populateSelects();
+    if (typeof window.renderInventoryMatrix === "function") window.renderInventoryMatrix();
+    if (typeof window.saveState === "function") {
+      await window.saveState();
+    } else if (typeof window.persistState === "function") {
+      await window.persistState();
+    }
+
+    window.__pendingMatrixImport = null;
+    return { ok: true, createdCount, updatedCount, orgId };
+  };
+})();
