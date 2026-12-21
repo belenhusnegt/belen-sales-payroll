@@ -173,5 +173,12 @@ window.__bhRefreshQuickSalesCache = async function (orgId) {
   if (typeof renderAll === "function") renderAll();
   return rows;
 };
-
+window.__bhScheduleQuickSalesRefresh = function (orgId, delayMs = 250) {
+  clearTimeout(window.__bhQuickSalesTimer);
+  window.__bhQuickSalesTimer = setTimeout(() => {
+    if (typeof window.__bhRefreshQuickSalesCache === "function") {
+      window.__bhRefreshQuickSalesCache(orgId);
+    }
+  }, delayMs);
+};
 
