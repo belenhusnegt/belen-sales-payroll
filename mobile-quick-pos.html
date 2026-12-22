@@ -262,6 +262,32 @@
         </div>
         <div id="salesList" class="list"></div>
       </div>
+      <details class="card" id="posReconBox" style="margin-top:12px;">
+  <summary style="cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+    <span>Оройн ПОС тулгалт (Карт)</span>
+    <span id="recStatusBadge" class="meta">Хүлээгдэж буй</span>
+  </summary>
+
+  <div style="margin-top:10px;">
+    <div class="meta">
+      Апп дээрх карт: <strong id="recSysCard">0 ₮</strong> ·
+      Баримтын тоо: <strong id="recSysCount">0</strong>
+    </div>
+
+    <label style="display:block; margin-top:8px; font-size:13px;">ПОС терминалын дүн (₮)</label>
+    <input id="recTermCard" type="number" inputmode="numeric" placeholder="жнь: 120000" style="width:100%; margin-top:4px;" />
+
+    <label style="display:block; margin-top:8px; font-size:13px;">ПОС гүйлгээний тоо</label>
+    <input id="recTermCount" type="number" inputmode="numeric" placeholder="жнь: 3" style="width:100%; margin-top:4px;" />
+
+    <div id="recDiffText" class="meta" style="margin-top:8px;">Зөрүү: ПОС дүн, тоог оруулна уу</div>
+
+    <input id="recNote" type="text" placeholder="Тайлбар (зөрүүтэй бол заавал)" style="width:100%; margin-top:8px;" />
+
+    <button id="recSaveBtn" type="button" style="width:100%; margin-top:8px;">Тулгалт хадгалах</button>
+    <div id="recSaveMsg" class="meta" style="margin-top:6px;"></div>
+  </div>
+</details>
     </section>
   </main>
 
@@ -606,7 +632,122 @@ return {
         chip.classList.add('hidden');
       }
     }
+function getTodayCardStats(activeSales) {
+  return (activeSales || []).reduce(
+    (acc, sale) => {
+      const payments = Array.isArray(sale.payments) ? sale.payments : [];
+      const cardSum = payments
+        .filter((p) => p && p.method === 'card')
+        .reduce((s, p) => s + Number(p.amount || 0), 0);
+      if (cardSum > 0) {
+        acc.total += cardSum;
+        acc.count += 1;
+      }
+      return acc;
+    },
+    { total: 0, count: 0 }
+  );
+}
 
+function updateCardReconUI(activeSales) {
+  const stats = getTodayCardStats(activeSales);
+  const elSys = $('recSysCard');
+  const elCnt = $('recSysCount');
+  if (elSys) elSys.textContent = fmtMnt(stats.total);
+  if (elCnt) elCnt.textContent = String(stats.count);
+
+  const termAmtEl = $('recTermCard');
+  const termCntEl = $('recTermCount');
+  const elDiff = $('recDiffText');
+  const elBadge = $('recStatusBadge');
+  if (!termAmtEl || !termCntEl || !elDiff) return;
+
+  const rawAmt = termAmtEl.value.trim();
+  const rawCnt = termCntEl.value.trim();
+  if (!rawAmt && !rawCnt) {
+    elDiff.textContent = 'Зөрүү: ПОС дүн, тоог оруулна уу';
+    elDiff.style.color = '';
+    if (elBadge) elBadge.textContent = 'Хүлээгдэж буй';
+    return;
+  }
+
+  const amtDiff = Number(rawAmt || 0) - stats.total;
+  const cntDiff = Number(rawCnt || 0) - stats.count;
+
+  if (amtDiff === 0 && cntDiff === 0) {
+    elDiff.textContent = '✓ Таарсан (Дүн 0 ₮, Тоо 0)';
+    elDiff.style.color = '#16a34a';
+    if (elBadge) elBadge.textContent = 'Таарсан';
+  } else {
+    const signAmt = amtDiff > 0 ? '+' : '';
+    const signCnt = cntDiff > 0 ? '+' : '';
+    elDiff.textContent = `⚠ Зөрүүтэй: Дүн ${signAmt}${fmtMnt(amtDiff)}, Тоо ${signCnt}${cntDiff}`;
+    elDiff.style.color = '#dc2626';
+    if (elBadge) elBadge.textContent = 'Зөрүүтэй';
+  }
+}
+
+async function saveDailyCardRecon() {
+  const msg = $('recSaveMsg');
+  if (!state.session || !navigator.onLine) {
+    if (msg) msg.textContent = 'Интернэт холболт эсвэл нэвтрэлт шаардлагатай.';
+    return;
+  }
+
+  const s = state.session;
+  const branchVal = s.branch || s.branch_id;
+  const dayVal = todayKey();
+  const activeSales = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+    (x) => x.status !== 'voided'
+  );
+  const stats = getTodayCardStats(activeSales);
+
+  const termAmt = Number($('recTermCard')?.value || 0);
+  const termCnt = Number($('recTermCount')?.value || 0);
+  const amtDiff = termAmt - stats.total;
+  const cntDiff = termCnt - stats.count;
+  const note = ($('recNote')?.value || '').trim();
+
+  if ((amtDiff !== 0 || cntDiff !== 0) && !note) {
+    if (msg) msg.textContent = 'Зөрүүтэй үед тайлбар заавал бичнэ үү.';
+    return;
+  }
+
+  const payload = {
+    org_id: s.org_id,
+    branch: branchVal,
+    day: dayVal,
+    system_tx_count: stats.count,
+    terminal_tx_count: termCnt,
+    tx_count_diff: cntDiff,
+    system_card_total: stats.total,
+    terminal_card_total: termAmt,
+    diff_amount: amtDiff,
+    note,
+  };
+
+  const res = await fetch(
+    `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations?on_conflict=org_id,branch,day`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: CONFIG.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  if (res.ok) {
+    if (msg) msg.textContent = 'Тулгалт хадгалагдлаа.';
+    const box = $('posReconBox');
+    if (box) box.open = false;
+  } else {
+    if (msg) msg.textContent = `Хадгалах үед алдаа гарлаа (${res.status}).`;
+  }
+}
     function renderSales() {
       if (!state.session) return;
       const all = loadJson(scopedKey('pos_sales'), []).filter(x => x.day === todayKey());
@@ -630,6 +771,7 @@ return {
             : `<button class="btn-danger" data-void="${x.client_tx_id}">Цуцлах</button>`}
         </div>
       `).join('');
+      updateCardReconUI(active);
     }
 
     async function handleSave() {
@@ -901,6 +1043,31 @@ return {
       $('orgIdInput').value = saved.session.org_id;
       enterPos(saved.session, saved.products || []);
     }
+    function bindCardReconEvents() {
+  ['recTermCard', 'recTermCount'].forEach((id) => {
+    const el = $(id);
+    if (!el || el.dataset.reconBound) return;
+    el.dataset.reconBound = '1';
+    el.addEventListener('input', () => {
+      const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+        (x) => x.status !== 'voided'
+      );
+      updateCardReconUI(active);
+    });
+  });
+
+  const saveBtn = $('recSaveBtn');
+  if (saveBtn && !saveBtn.dataset.reconBound) {
+    saveBtn.dataset.reconBound = '1';
+    saveBtn.addEventListener('click', saveDailyCardRecon);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bindCardReconEvents);
+} else {
+  bindCardReconEvents();
+}
   </script>
 </body>
 </html>
