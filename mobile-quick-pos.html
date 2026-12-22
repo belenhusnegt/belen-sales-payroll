@@ -214,12 +214,17 @@
           <input id="customerInput" type="text" placeholder="жнь: Бат (зээл бол заавал бичнэ)" />
         </div>
 
-        <div id="singlePayBox" class="chips">
-          <button class="chip active" type="button" data-pay="cash">Бэлэн</button>
-          <button class="chip" type="button" data-pay="bank">Данс</button>
-          <button class="chip" type="button" data-pay="credit">Зээл</button>
-          <button id="saveBtn" class="btn-primary" type="button" style="width:100%; margin-top:6px; padding:12px 24px; font-size:15px;">Бүртгэх</button>
-        </div>
+    <div id="singlePayBox" class="chips">
+      <button class="chip active" type="button" data-pay="cash">Бэлэн</button>
+      <button class="chip" type="button" data-pay="bank">Данс</button>
+      <button class="chip" type="button" data-pay="credit">Зээл</button>
+      <button class="chip" type="button" data-pay="card">Карт</button>
+    </div>
+    <div id="cardRefBox" class="col hidden" style="margin-top:8px;">
+      <label for="cardRefInput">POS лавлах / сүүлийн 4 орон (заавал биш)</label>
+      <input id="cardRefInput" type="text" maxlength="20" placeholder="жнь: 4821 эсвэл RRN" />
+    </div>
+    <button id="saveBtn" class="btn-primary" type="button" style="width:100%; margin-top:8px; padding:12px 24px; font-size:15px;">Бүртгэх</button>
 
         <div id="splitPayBox" class="col hidden">
           <div class="row">
@@ -817,12 +822,17 @@ return {
     });
 
     $('singlePayBox').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-pay]');
-      if (!btn) return;
-      state.payMethod = btn.dataset.pay;
-      $('singlePayBox').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
-      updateSplitHint(cartTotal());
-    });
+    const btn = e.target.closest('[data-pay]');
+    if (!btn) return;
+    state.payMethod = btn.dataset.pay;
+    $('singlePayBox').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+    const cardRefBox = $('cardRefBox');
+    if (cardRefBox) {
+      cardRefBox.classList.toggle('hidden', state.payMethod !== 'card');
+      if (state.payMethod !== 'card' && $('cardRefInput')) $('cardRefInput').value = '';
+    }
+    updateSplitHint(cartTotal());
+  });
 
     $('toggleSplitBtn').addEventListener('click', () => {
       state.splitMode = !state.splitMode;
