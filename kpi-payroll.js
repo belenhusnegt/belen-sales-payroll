@@ -873,6 +873,45 @@ document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
       renderDailySummary(filtered);
       applyGuardModeUI();
     }
+function mapQuickSalesForRecon(cacheList) {
+      const rows = Array.isArray(cacheList) ? cacheList : [];
+      return rows
+        .filter(q => q && q.status !== "void" && q.status !== "cancelled" && !q.is_deleted)
+        .map(q => {
+          const payments = Array.isArray(q.payments) ? q.payments : [];
+          const firstPay = payments[0] || {};
+          const rawMethod = String(
+            q.payType || firstPay.method || firstPay.type || firstPay.payType || q.payment_method || ""
+          ).trim();
+
+          let payType = "Карт";
+          if (/бэлэн|cash/i.test(rawMethod)) payType = "Бэлэн";
+          else if (/зээл|credit/i.test(rawMethod)) payType = "Зээл";
+          else if (/данс|transfer|qpay|ibank/i.test(rawMethod)) payType = "Данс";
+          else if (/банк|bank/i.test(rawMethod)) payType = "Банк";
+          else if (/карт|card|pos/i.test(rawMethod)) payType = "Карт";
+
+          const amt = payments.length > 0
+            ? payments.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0)
+            : (Number(q.amount) || 0);
+
+          const id = String(q.id || q.client_tx_id || "");
+          return {
+            id,
+            doc: q.client_tx_id || id,
+            date: q.day || String(q.created_at || "").slice(0, 10),
+            customer: q.customer_name || "POS",
+            branch: q.branch || "",
+            amount: amt,
+            paid: amt,
+            payType,
+            reconciled: Boolean(q.reconciled),
+            matchedFee: Number(q.matchedFee) || 0,
+            reconReason: q.reconReason || "Тулгаагүй",
+            isQuickPos: true
+          };
+        });
+    }
 
     function getReconcileFilteredSales() {
   const m = document.getElementById("recMonthFilter")?.value || "";
@@ -936,7 +975,17 @@ document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
       const minAmt = minAmtRaw !== "" ? Number(minAmtRaw) : null;
       const maxAmt = maxAmtRaw !== "" ? Number(maxAmtRaw) : null;
 
-      const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+      const baseSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+      const mappedQuick = typeof mapQuickSalesForRecon === "function"
+        ? mapQuickSalesForRecon(window.__bhQuickSalesCache)
+        : [];
+      const existingKeys = new Set(
+        baseSales.flatMap(s => [String(s.id || ""), String(s.doc || ""), String(s.client_tx_id || "")].filter(Boolean))
+      );
+      const activeSales = [
+        ...baseSales,
+        ...mappedQuick.filter(q => !existingKeys.has(String(q.id)) && !existingKeys.has(String(q.doc)))
+      ];
       const scopedSales = activeSales.filter(s => {
         if (m && s.date && !s.date.startsWith(m)) return false;
         if (fromDate && s.date && s.date < fromDate) return false;
