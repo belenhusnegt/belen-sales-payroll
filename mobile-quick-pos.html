@@ -125,16 +125,18 @@
         <label for="orgIdInput">Байгууллагын код (org_id)</label>
         <input id="orgIdInput" type="text" autocomplete="username" placeholder="жнь: aa3e159f-ae26-40f3-a535-22ccfe50250e" />
       </div>
-      <div class="col">
-        <label for="pinInput">Салбарын PIN код (4–6 орон)</label>
-        <input id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••" />
-      </div>
-      <label class="row" style="cursor:pointer;">
-        <input id="rememberCheck" type="checkbox" checked style="width:auto;" />
-        <span>Энэ төхөөрөмж дээр санах</span>
-      </label>
-      <button id="loginBtn" class="btn-primary" type="button">Салбарт орох</button>
-      <div id="loginErr" class="meta" style="color:#fca5a5;"></div>
+      <form onsubmit="return false;" style="margin:0;">
+  <div class="col">
+    <label for="pinInput">Салбарын PIN код (4-6 орон)</label>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••" />
+  </div>
+  <label class="row" style="cursor:pointer;">
+    <input id="rememberCheck" type="checkbox" checked style="width:auto;" />
+    <span>Энэ төхөөрөмж дээр санах</span>
+  </label>
+  <button id="loginBtn" class="btn-primary" type="button">Салбарт орох</button>
+  <div id="loginErr" class="meta" style="color:#fca5a5;"></div>
+</form>
     </section>
 
     <!-- 2. ҮНДСЭН POS -->
