@@ -939,7 +939,7 @@ document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
         return true;
       });
 
-      const reconcilableRows = scopedSales.filter(s => getReconcilableExpectedAmount(s) > 0);
+      const reconcilableRows = scopedSales.filter(s => isReconAllowedPayType(s) && getReconcilableExpectedAmount(s) > 0);
 
       const unmatchedSalesAmt = reconcilableRows
         .filter(s => !s.reconciled)
