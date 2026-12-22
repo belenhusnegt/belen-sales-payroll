@@ -745,35 +745,10 @@
             <div class="sub" id="cashFilteredSummary">Шүүсэн: 0 ₮ (0 гүйлгээ)</div>
           </div>
         </div>
-
-        <div class="grid-4 no-print" style="margin-bottom:12px;">
-          <div>
-            <label>Сар шүүлтүүр</label>
-            <input type="month" id="cashFltMonth" onchange="renderCash()" />
-          </div>
-          <div>
-            <label>Төрөл</label>
-            <select id="cashFltType" onchange="renderCash()">
-              <option value="Бүгд">Бүгд</option>
-              <option value="Орлого">Орлого</option>
-              <option value="Зарлага">Зарлага</option>
-            </select>
-          </div>
-          <div>
-            <label>Данс</label>
-            <select id="cashFltAccount" onchange="renderCash()">
-              <option value="Бүгд">Бүгд</option>
-              <option value="Банк">Банк</option>
-              <option value="Бэлэн">Бэлэн</option>
-            </select>
-          </div>
-          <div>
-            <label>Хайлт (Тайлбар / Дүн)</label>
-            <input type="text" id="cashFltSearch" oninput="renderCash()" placeholder="Тайлбар, дүн..." />
-          </div>
-        </div>
-
-        <div class="grid-5 no-print" style="margin-bottom:12px;">
+        <details style="margin:0 0 12px; border:1px solid var(--border, #e2e8f0); border-radius:10px; padding:10px 14px; background:#fff;">
+          <summary style="cursor:pointer; font-weight:600;">+ Гүйлгээ нэмэх (Касс / Банк)</summary>
+          <div id="cashAddFormBody" style="margin-top:12px;">
+            <div class="grid-5 no-print" style="margin-bottom:12px;">
           <div>
             <label>Огноо</label>
             <input type="date" id="cashDate" />
@@ -803,6 +778,37 @@
         </div>
         <button class="btn-primary no-print" onclick="addCashTx()">+ Гүйлгээ нэмэх</button>
 
+          </div>
+        </details>
+
+        <div class="grid-4 no-print" style="margin-bottom:12px;">
+          <div>
+            <label>Сар шүүлтүүр</label>
+            <input type="month" id="cashFltMonth" onchange="renderCash()" />
+          </div>
+          <div>
+            <label>Төрөл</label>
+            <select id="cashFltType" onchange="renderCash()">
+              <option value="Бүгд">Бүгд</option>
+              <option value="Орлого">Орлого</option>
+              <option value="Зарлага">Зарлага</option>
+            </select>
+          </div>
+          <div>
+            <label>Данс</label>
+            <select id="cashFltAccount" onchange="renderCash()">
+              <option value="Бүгд">Бүгд</option>
+              <option value="Банк">Банк</option>
+              <option value="Бэлэн">Бэлэн</option>
+            </select>
+          </div>
+          <div>
+            <label>Хайлт (Тайлбар / Дүн)</label>
+            <input type="text" id="cashFltSearch" oninput="renderCash()" placeholder="Тайлбар, дүн..." />
+          </div>
+        </div>
+
+        
         <div style="overflow-x:auto; margin-top:16px;">
           <table>
             <thead>
