@@ -568,7 +568,7 @@ return {
   const params = new URLSearchParams({
     select: '*',
     org_id: `eq.${s.org_id}`,
-    branch_id: `eq.${s.branch_id}`,
+    branch: `eq.${s.branch_id || s.branch}`,
     day: `eq.${todayKey()}`,
     order: 'created_at.asc',
   });
