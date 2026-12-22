@@ -548,6 +548,7 @@ return {
       if (!navigator.onLine || !state.session) return;
       const key = scopedKey('pos_queue');
       const queue = loadJson(key, []);
+      await syncTodaySalesFromServer().catch(() => {});
       if (!queue.length) return;
       const remaining = [];
       for (const item of queue) {
@@ -561,7 +562,29 @@ return {
       saveJson(key, remaining);
       updateQueueBadge();
     }
-
+    async function syncTodaySalesFromServer() {
+  if (!navigator.onLine || !state.session) return;
+  const s = state.session;
+  const params = new URLSearchParams({
+    select: '*',
+    org_id: `eq.${s.org_id}`,
+    branch_id: `eq.${s.branch_id}`,
+    day: `eq.${todayKey()}`,
+    order: 'created_at.asc',
+  });
+  const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?${params}`, {
+    headers: {
+      apikey: CONFIG.SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+    },
+  });
+  if (!res.ok) return;
+  const rows = await res.json();
+  if (Array.isArray(rows)) {
+    saveJson(scopedKey('pos_sales'), rows);
+    renderSales();
+  }
+}
     function updateQueueBadge() {
       if (!state.session) return;
       const q = loadJson(scopedKey('pos_queue'), []);
