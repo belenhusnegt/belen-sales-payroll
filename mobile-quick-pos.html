@@ -405,7 +405,10 @@ return {
         !q || String(p.sku).toLowerCase().includes(q) || String(p.name).toLowerCase().includes(q)
       );
       $('productSelect').innerHTML = filtered.length
-        ? filtered.map(p => `<option value="${p.sku}">${p.name} (${p.sku}) — ${Number(p.price).toLocaleString('mn-MN')}₮</option>`).join('')
+        ? filtered.map(p => {
+            const cleanName = String(p.name || 'Бараа').replace(/\s*\(prod_[^)]+\)/gi, '').trim();
+            return `<option value="${p.sku}">${cleanName} - ${Number(p.price).toLocaleString('mn-MN')}₮</option>`;
+          }).join('')
         : '<option value="">Тохирох бараа олдсонгүй</option>';
       syncSelectedPricePreview();
     }
