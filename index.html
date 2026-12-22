@@ -374,6 +374,11 @@
               <option value="MATCHED">Тулгагдсан</option>
               <option value="UNMATCHED">Тулгаагүй</option>
             </select>
+            <select id="recPayFilter" onchange="renderReconcile()" style="width:155px;">
+             <option value="BANK_CARD">Банк + Карт</option>
+             <option value="BANK">Банк (Данс)</option>
+             <option value="CARD">Карт (POS)</option>
+            </select>
             <input type="text" id="recBranchFilter" list="branchSuggest" oninput="renderReconcile()" placeholder="Салбар..." style="width:140px;" title="Салбараар шүүх" />
             <input type="number" id="recMinAmount" oninput="renderReconcile()" placeholder="Доод дүн (₮)" style="width:125px;" min="0" title="Доод дүнгийн хязгаар" />
             <input type="number" id="recMaxAmount" oninput="renderReconcile()" placeholder="Дээд дүн (₮)" style="width:125px;" min="0" title="Дээд дүнгийн хязгаар" />
