@@ -330,6 +330,7 @@
       lastScanAt: 0,
       lastSavedId: null,
       undoTimer: null,
+      reconLoadedKey: null,
       submitting: false,
     };
 
@@ -748,6 +749,53 @@ async function saveDailyCardRecon() {
     if (msg) msg.textContent = `Хадгалах үед алдаа гарлаа (${res.status}).`;
   }
 }
+    async function loadTodayCardRecon() {
+  const sess = state?.session || {};
+  const orgId = String(sess.org_id || $('orgIdInput')?.value || '').trim();
+  const branch = String(sess.branch || '').trim();
+  const day = todayKey();
+  if (!orgId || !branch || !day) return;
+
+  const url =
+    `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations` +
+    `?select=terminal_card_total,terminal_tx_count,note,status` +
+    `&org_id=eq.${encodeURIComponent(orgId)}` +
+    `&branch=eq.${encodeURIComponent(branch)}` +
+    `&day=eq.${encodeURIComponent(day)}` +
+    `&limit=1`;
+
+  try {
+    const res = await fetch(url, {
+      headers: {
+        apikey: CONFIG.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+      }
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) return;
+
+    const cardEl = $('recTermCard');
+    const countEl = $('recTermCount');
+    const noteEl = $('recNote');
+
+    if (cardEl && document.activeElement !== cardEl && row.terminal_card_total != null) {
+      cardEl.value = String(row.terminal_card_total);
+    }
+    if (countEl && document.activeElement !== countEl && row.terminal_tx_count != null) {
+      countEl.value = String(row.terminal_tx_count);
+    }
+    if (noteEl && document.activeElement !== noteEl && row.note) {
+      noteEl.value = String(row.note);
+    }
+
+    const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+      (x) => x.status !== 'voided' && x.day === day
+    );
+    updateCardReconUI(active);
+  } catch (_) {}
+}
     function renderSales() {
       if (!state.session) return;
       const all = loadJson(scopedKey('pos_sales'), []).filter(x => x.day === todayKey());
@@ -772,6 +820,11 @@ async function saveDailyCardRecon() {
         </div>
       `).join('');
       updateCardReconUI(active);
+      const reconKey = `${state?.session?.org_id || ''}|${state?.session?.branch || ''}|${todayKey()}`;
+  if (state.reconLoadedKey !== reconKey) {
+    state.reconLoadedKey = reconKey;
+    loadTodayCardRecon();
+  }
     }
 
     async function handleSave() {
