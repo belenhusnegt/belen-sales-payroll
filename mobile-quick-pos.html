@@ -758,7 +758,7 @@ async function saveDailyCardRecon() {
 
   const url =
     `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations` +
-    `?select=terminal_card_total,terminal_tx_count,note,status` +
+    `?select=*` +
     `&org_id=eq.${encodeURIComponent(orgId)}` +
     `&branch=eq.${encodeURIComponent(branch)}` +
     `&day=eq.${encodeURIComponent(day)}` +
