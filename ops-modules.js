@@ -1077,24 +1077,80 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
       showToast(`${fmtMoney(feeTotal)} шимтгэлийн зөрүү зарлагад бүртгэгдлээ.`);
     }
 
-    function toggleReconcileSale(saleId) {
-      const s = state.salesTx.find(x => x.id === saleId);
-      if (!s) return;
-      s.reconciled = !s.reconciled;
-      s.reconReason = s.reconciled ? "Гараар тулгагдсан" : "Тулгаагүй";
-      if (!s.reconciled) s.matchedFee = 0;
-      saveState();
-      renderReconcile();
-      renderDashboard();
-    }
+    function findOrPromoteReconSale(saleId) {
+  const sales = Array.isArray(state.salesTx) ? state.salesTx : (state.salesTx = []);
+  let s = sales.find(x => String(x?.id) === String(saleId) || String(x?.doc) === String(saleId));
+  if (s) return s;
 
-    function changeReconReason(saleId, reason) {
-      const s = state.salesTx.find(x => x.id === saleId);
-      if (!s) return;
-      s.reconReason = reason;
-      saveState();
-      renderReconcile();
+  if (typeof mapQuickSalesForRecon === "function") {
+    const mappedQuick = mapQuickSalesForRecon(window.__bhQuickSalesCache) || [];
+    const foundQuick = mappedQuick.find(q => String(q?.id) === String(saleId) || String(q?.doc) === String(saleId));
+    if (foundQuick) {
+      const reconMeta = state.reconciledDocs?.[String(foundQuick.doc || foundQuick.id)] || null;
+      s = {
+        ...foundQuick,
+        reconciled: Boolean(reconMeta?.reconciled),
+        reconReason: reconMeta?.reconReason || "Тулгаагүй",
+        matchedFee: Number(reconMeta?.matchedFee || 0),
+        isQuickPos: true
+      };
+      sales.push(s);
+      return s;
     }
+  }
+  return null;
+}
+
+function toggleReconcileSale(saleId) {
+  const s = findOrPromoteReconSale(saleId);
+  if (!s) return;
+  s.reconciled = !s.reconciled;
+  s.reconReason = s.reconciled ? "Гараар тулгагдсан" : "Тулгаагүй";
+  if (!s.reconciled) s.matchedFee = 0;
+
+  state.reconciledDocs = state.reconciledDocs || {};
+  const docKey = String(s.doc || s.client_tx_id || s.id || "");
+  if (docKey) {
+    if (s.reconciled) {
+      state.reconciledDocs[docKey] = {
+        id: s.id,
+        doc: s.doc,
+        reconciled: true,
+        reconReason: s.reconReason,
+        matchedFee: s.matchedFee || 0
+      };
+    } else {
+      delete state.reconciledDocs[docKey];
+    }
+  }
+
+  saveState();
+  renderReconcile();
+  renderDashboard();
+}
+
+function changeReconReason(saleId, reason) {
+  const s = findOrPromoteReconSale(saleId);
+  if (!s) return;
+  s.reconReason = reason;
+  if (s.reconciled) {
+    state.reconciledDocs = state.reconciledDocs || {};
+    const docKey = String(s.doc || s.client_tx_id || s.id || "");
+    if (docKey) {
+      state.reconciledDocs[docKey] = {
+        ...(state.reconciledDocs[docKey] || {}),
+        id: s.id,
+        doc: s.doc,
+        reconciled: true,
+        reconReason: reason,
+        matchedFee: s.matchedFee || 0
+      };
+    }
+  }
+  saveState();
+  renderReconcile();
+  renderDashboard();
+}
 
     function importStmtToCash(stId) {
       const st = state.statementLines.find(x => x.id === stId);
