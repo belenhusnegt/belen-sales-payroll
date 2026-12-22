@@ -875,26 +875,36 @@ document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
     }
 
     function getReconcileFilteredSales() {
-      const m = document.getElementById("recMonthFilter")?.value || "";
-      const fromDate = document.getElementById("recFromDate")?.value || "";
-      const toDate = document.getElementById("recToDate")?.value || "";
-      const q = (document.getElementById("recSearch")?.value || "").trim().toLowerCase();
-      const flt = document.getElementById("recFilter")?.value || "ALL";
+  const m = document.getElementById("recMonthFilter")?.value || "";
+  const fromDate = document.getElementById("recFromDate")?.value || "";
+  const toDate = document.getElementById("recToDate")?.value || "";
+  const q = (document.getElementById("recSearch")?.value || "").trim().toLowerCase();
+  const flt = document.getElementById("recFilter")?.value || "ALL";
+  const payFilter = document.getElementById("recPayFilter")?.value || "BANK_CARD";
 
-      const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
-      return activeSales.filter(s => {
-        if (m && s.date && !s.date.startsWith(m)) return false;
-        if (fromDate && s.date && s.date < fromDate) return false;
-        if (toDate && s.date && s.date > toDate) return false;
-        if (flt === "MATCHED" && !s.reconciled) return false;
-        if (flt === "UNMATCHED" && s.reconciled) return false;
-        if (q) {
-          const hay = `${s.amount} ${s.paid} ${s.doc} ${s.customer} ${s.product || ""} ${s.reconReason || ""}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+  const bankTypes = new Set(["Банк", "Данс"]);
+  const cardTypes = new Set(["Карт"]);
+
+  const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+  return activeSales.filter(s => {
+    if (m && s.date && !s.date.startsWith(m)) return false;
+    if (fromDate && s.date && s.date < fromDate) return false;
+    if (toDate && s.date && s.date > toDate) return false;
+
+    const payType = String(s.payType || "").trim();
+    if (payFilter === "BANK" && !bankTypes.has(payType)) return false;
+    if (payFilter === "CARD" && !cardTypes.has(payType)) return false;
+    if (payFilter === "BANK_CARD" && !bankTypes.has(payType) && !cardTypes.has(payType)) return false;
+
+    if (flt === "MATCHED" && !s.reconciled) return false;
+    if (flt === "UNMATCHED" && s.reconciled) return false;
+    if (q) {
+      const hay = `${s.amount} ${s.paid} ${s.doc} ${s.customer} ${s.product || ""} ${s.reconReason || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
     }
+    return true;
+  });
+}
 
     function renderReconcile() {
       const m = document.getElementById("recMonthFilter").value;
