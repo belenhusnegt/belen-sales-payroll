@@ -924,7 +924,18 @@ function mapQuickSalesForRecon(cacheList) {
   const bankTypes = new Set(["Банк", "Данс"]);
   const cardTypes = new Set(["Карт"]);
 
-  const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+  const baseSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+  const mappedQuick = typeof mapQuickSalesForRecon === "function"
+    ? mapQuickSalesForRecon(window.__bhQuickSalesCache)
+    : [];
+  const existingKeys = new Set(
+    baseSales.flatMap(s => [String(s.id || ""), String(s.doc || ""), String(s.client_tx_id || "")].filter(Boolean))
+  );
+  const activeSales = [
+    ...baseSales,
+    ...mappedQuick.filter(q => !existingKeys.has(String(q.id)) && !existingKeys.has(String(q.doc)))
+  ];
+
   return activeSales.filter(s => {
     if (m && s.date && !s.date.startsWith(m)) return false;
     if (fromDate && s.date && s.date < fromDate) return false;
@@ -944,7 +955,6 @@ function mapQuickSalesForRecon(cacheList) {
     return true;
   });
 }
-
     function renderReconcile() {
       const m = document.getElementById("recMonthFilter").value;
       const fromDate = document.getElementById("recFromDate").value;
