@@ -900,7 +900,16 @@ document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
       const m = document.getElementById("recMonthFilter").value;
       const fromDate = document.getElementById("recFromDate").value;
       const toDate = document.getElementById("recToDate").value;
-
+      const payFilter = document.getElementById("recPayFilter")?.value || "BANK_CARD";
+      const RECON_BANK_TYPES = new Set(["Банк", "Данс"]);
+      const RECON_CARD_TYPES = new Set(["Карт"]);
+      const isReconAllowedPayType = (tx) => {
+        const t = String(tx?.payType || "").trim();
+        if (payFilter === "BANK") return RECON_BANK_TYPES.has(t);
+        if (payFilter === "CARD") return RECON_CARD_TYPES.has(t);
+        return RECON_BANK_TYPES.has(t) || RECON_CARD_TYPES.has(t);
+      };
+          
       const visibleStmt = state.statementLines.filter(l => {
         if (m && l.date && !l.date.startsWith(m)) return false;
         if (fromDate && l.date && l.date < fromDate) return false;
@@ -923,6 +932,7 @@ document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
         if (fromDate && s.date && s.date < fromDate) return false;
         if (toDate && s.date && s.date > toDate) return false;
         if (branchQ && !(s.branch || "").toLowerCase().includes(branchQ)) return false;
+        if (!isReconAllowedPayType(s)) return false;
         const amt = Number(s.amount) || 0;
         if (minAmt !== null && Number.isFinite(minAmt) && amt < minAmt) return false;
         if (maxAmt !== null && Number.isFinite(maxAmt) && amt > maxAmt) return false;
