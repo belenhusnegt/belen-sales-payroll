@@ -136,7 +136,15 @@ function mergeQuickSalesIntoSalesList(salesList, quickRows) {
       itemsArr.length > 1
         ? `${firstItem.name || firstItem.product_name || "Түргэн POS"} (+${itemsArr.length - 1})`
         : (firstItem.name || firstItem.product_name || "Түргэн POS");
-
+const payList = Array.isArray(r.payments) ? r.payments : [];
+const firstMethod = String(r.payment_method || payList[0]?.method || '').toLowerCase();
+const payTypeLabel =
+  payList.length > 1 ? 'Холимог' :
+  firstMethod === 'bank' ? 'Данс' :
+  firstMethod === 'card' ? 'Карт' :
+  firstMethod === 'credit' ? 'Зээл' :
+  firstMethod === 'cash' ? 'Бэлэн' :
+  (r.payment_method || 'Бэлэн');
     mapped.push({
       id: r.client_tx_id || r.id,
       quick_sale_id: r.id,
@@ -152,7 +160,7 @@ function mergeQuickSalesIntoSalesList(salesList, quickRows) {
       product: productSummary,
       qty: itemsArr.reduce((acc, it) => acc + (Number(it.qty) || 0), 0) || 1,
       amount: Number(r.amount) || 0,
-      payType: r.payment_method || "Бэлэн",
+      payType: payTypeLabel,
       status: "active",
       created_at: r.created_at,
     });
