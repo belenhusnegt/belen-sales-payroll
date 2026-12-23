@@ -554,22 +554,26 @@ return {
   const data = await res.json().catch(() => null);
   return data?.ok !== false;
 }
-    async function voidSaleInSupabase(clientTxId) {
-      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
-      const res = await fetch(
-        `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?client_tx_id=eq.${encodeURIComponent(clientTxId)}&org_id=eq.${encodeURIComponent(state.session.org_id)}`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': CONFIG.SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-          },
-          body: JSON.stringify({ status: 'voided' }),
-        }
-      );
-      return res.ok;
+   async function voidSaleInSupabase(clientTxId) {
+  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+  const authToken = state?.session?.access_token || CONFIG.SUPABASE_ANON_KEY;
+  const res = await fetch(
+    `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?client_tx_id=eq.${encodeURIComponent(clientTxId)}&org_id=eq.${encodeURIComponent(state.session?.org_id || "")}`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': CONFIG.SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ status: 'voided' }),
     }
+  );
+  if (res.status === 401 || res.status === 403) {
+    return false;
+  }
+  return res.ok;
+}
 
     async function flushQueue() {
       if (!navigator.onLine || !state.session) return;
