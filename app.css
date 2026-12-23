@@ -345,3 +345,75 @@
       box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15) !important;
       background: #fffdf5 !important;
     }
+/* 2-tier navigation: Group tabs + Sub-tabs */
+.nav-groups {
+  margin: 10px 0 12px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 10px 10px;
+}
+
+.group-tabs {
+  display: inline-flex;
+  gap: 8px;
+  background: #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.group-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #334155;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.group-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.75);
+  color: #0f172a;
+}
+
+.group-tab.active[data-group="sales"] {
+  background: #1e3a8a;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(30, 58, 138, 0.28);
+}
+
+.group-tab.active[data-group="finance"] {
+  background: #0f766e;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
+}
+
+.nav-groups .tabs-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.nav-groups .tab-btn {
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.nav-groups .tab-btn.active {
+  background: #eff6ff;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
+  font-weight: 700;
+}
