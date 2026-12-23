@@ -866,7 +866,6 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
 const activeOrgId = String(
   state?.session?.org_id ||
   state?.org_id ||
-  window.__bhActiveOrgId ||
   window.CURRENT_ORG_ID ||
   ""
 ).trim();
@@ -884,9 +883,8 @@ const displaySalesRows = (
     : filtered
 )
   .filter(row => {
-    const rowOrg = String(row?.org_id ?? row?.orgId ?? row?.organization_id ?? "").trim();
-    if (!activeOrgId) return false;
-    return !rowOrg || rowOrg === activeOrgId;
+    const rowOrg = String(row?.org_id ?? row?.orgId ?? "").trim();
+    return !rowOrg || !activeOrgId || rowOrg === activeOrgId;
   })
   .slice()
   .sort((a, b) => {
