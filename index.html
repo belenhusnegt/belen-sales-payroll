@@ -77,16 +77,17 @@
     </div>
   </div>
 
-  <div class="tabs-wrap">
-    <button class="tab-btn active" data-tab-label="Хяналтын самбар &amp; Борлуулалт" onclick="switchTab('dashboard', this)">1. Хяналтын самбар &amp; Борлуулалт</button>
-    <button class="tab-btn" data-tab-label="Дансны хуулга тулгалт" onclick="switchTab('reconcile', this)">2. Дансны хуулга тулгалт</button>
-    <button class="tab-btn" data-tab-label="KPI &amp; Урамшуулал" onclick="switchTab('kpi', this)">3. KPI &amp; Урамшуулал</button>
-    <button class="tab-btn" data-tab-label="Бүтээгдэхүүн &amp; Харилцагч" onclick="switchTab('reports', this)">4. Бүтээгдэхүүн &amp; Харилцагч</button>
-    <button class="tab-btn" data-tab-label="Цалин &amp; Баг" onclick="switchTab('payroll', this)">5. Цалин &amp; Баг</button>
-    <button class="tab-btn" data-tab-label="Касс &amp; Банк" onclick="switchTab('cash', this)">6. Касс &amp; Банк</button>
-    <button class="tab-btn" data-tab-label="Бараа материал &amp; Үлдэгдэл" onclick="switchTab('inventory', this)">7. Бараа материал</button>
-    <button class="tab-btn no-print" id="adminTabBtn" data-tab-label="Эрх &amp; Салбар (Админ)" onclick="switchTab('admin', this)" style="display:none;">8. Эрх &amp; Салбар (Админ)</button>
+  <div class="nav-groups no-print">
+  <div class="group-tabs" role="tablist">
+    <button type="button" class="group-tab active" data-group="sales" onclick="switchGroupTab('sales')">
+      Борлуулалт
+    </button>
+    <button type="button" class="group-tab" data-group="finance" id="groupTabFinance" onclick="switchGroupTab('finance')">
+      Санхүү &amp; Хаалт
+    </button>
   </div>
+  <div class="tabs-wrap" id="subTabsBar" role="tablist"></div>
+</div>
 
   <datalist id="branchSuggest"></datalist>
   <datalist id="empSuggest"></datalist>
