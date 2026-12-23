@@ -43,17 +43,20 @@ function getBranchMultiplier(branchName) {
     }
 
     function getAllTrackedPeople() {
-      const map = new Map();
-      state.employees.forEach(e => {
-        map.set(e.name.toLowerCase(), {
-          id: e.id,
-          name: e.name,
-          branch: e.branch || "",
-          baseSalary: Number(e.baseSalary) || 0,
-          monthlyTarget: Number(e.monthlyTarget) || 0,
-          custTarget: Number(e.custTarget) || 0
-        });
-      });
+  const map = new Map();
+  state.employees.forEach(e => {
+    map.set(e.name.toLowerCase(), {
+      id: e.id,
+      name: e.name,
+      branch: e.branch || "",
+      baseSalary: Number(e.baseSalary) || 0,
+      monthlyTarget: Number(e.monthlyTarget) || 0,
+      custTarget: Number(e.custTarget) || 0,
+      register_no: String(e.register_no ?? e.regNo ?? "").trim().toUpperCase(),
+      bank_name: String(e.bank_name ?? e.bankName ?? "").trim(),
+      bank_account: String(e.bank_account ?? e.bankAccount ?? "").replace(/\s+/g, "")
+    });
+  });
       getActiveSalesTx().forEach(s => {
         const nm = getEmployeeLabel(s.empId);
         if (!nm || nm === "-") return;
