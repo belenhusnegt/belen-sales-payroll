@@ -57,9 +57,18 @@ function getBranchMultiplier(branchName) {
       bank_account: String(e.bank_account ?? e.bankAccount ?? "").replace(/\s+/g, "")
     });
   });
+      const isSyntheticEmpId = (v) => /^emp_\d+_[a-z0-9]+$/i.test(String(v || "").trim());
+      const knownEmpIds = new Set((state.employees || []).map(e => String(e.id || "").trim()));
+
       getActiveSalesTx().forEach(s => {
+        const rawEmpId = String(s.empId || "").trim();
         const nm = getEmployeeLabel(s.empId);
         if (!nm || nm === "-") return;
+
+        if (!knownEmpIds.has(rawEmpId) && (isSyntheticEmpId(rawEmpId) || isSyntheticEmpId(nm))) {
+          return;
+        }
+
         const key = nm.toLowerCase();
         if (!map.has(key)) {
           map.set(key, {
@@ -68,7 +77,10 @@ function getBranchMultiplier(branchName) {
             branch: s.branch || "",
             baseSalary: 0,
             monthlyTarget: 0,
-            custTarget: 0
+            custTarget: 0,
+            register_no: "",
+            bank_name: "",
+            bank_account: ""
           });
         } else if (!map.get(key).branch && s.branch) {
           map.get(key).branch = s.branch;
