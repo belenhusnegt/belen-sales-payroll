@@ -863,10 +863,18 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
               </tr>
             `;
           }).join("");
-const displaySalesRows =
+const displaySalesRows = (
   typeof mergeQuickSalesIntoSalesList === "function"
     ? mergeQuickSalesIntoSalesList(filtered, window.__bhQuickSalesCache)
-    : filtered;
+    : filtered
+).slice().sort((a, b) => {
+  const da = String(a?.date || a?.day || String(a?.created_at || "").slice(0, 10));
+  const db = String(b?.date || b?.day || String(b?.created_at || "").slice(0, 10));
+  if (da !== db) return db.localeCompare(da);
+  const ta = String(a?.created_at || a?.id || "");
+  const tb = String(b?.created_at || b?.id || "");
+  return tb.localeCompare(ta);
+});
 
 document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
   ? '<tr><td colspan="12" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
