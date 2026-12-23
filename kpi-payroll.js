@@ -609,6 +609,9 @@ function runAndShowPayrollCloseCheck() {
       const baseSalary = Number(document.getElementById("newEmpBase").value) || 0;
       const monthlyTarget = Number(document.getElementById("newEmpTarget").value) || 0;
       const custTarget = Number(document.getElementById("newEmpCust").value) || 0;
+      const registerNo = (document.getElementById("newEmpRegNo")?.value || "").trim().toUpperCase();
+      const bankName = (document.getElementById("newEmpBankName")?.value || "").trim();
+      const bankAccount = (document.getElementById("newEmpBankAccount")?.value || "").replace(/\s+/g, "");
       if (!name) {
         showToast("Нэрийг оруулна уу.");
         return;
@@ -618,9 +621,15 @@ function runAndShowPayrollCloseCheck() {
       emp.baseSalary = baseSalary;
       emp.monthlyTarget = monthlyTarget;
       emp.custTarget = custTarget;
+      emp.register_no = registerNo;
+      emp.bank_name = bankName;
+      emp.bank_account = bankAccount;
 
       document.getElementById("newEmpName").value = "";
       document.getElementById("newEmpBranch").value = "";
+      if (document.getElementById("newEmpRegNo")) document.getElementById("newEmpRegNo").value = "";
+      if (document.getElementById("newEmpBankName")) document.getElementById("newEmpBankName").value = "";
+      if (document.getElementById("newEmpBankAccount")) document.getElementById("newEmpBankAccount").value = "";
       populateSelects();
       saveState();
       renderAll();
