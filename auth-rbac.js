@@ -756,7 +756,7 @@ function ensureEmployeeRecord(rawName, branchHint = "") {
       String(e?.name || "").trim().toLowerCase() === lower ||
       String(e?.id || "").trim().toLowerCase() === lower
   );
-
+if (!existing) {
   existing = {
   id: "emp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
   name: cleanName,
