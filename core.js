@@ -115,6 +115,14 @@ function mergeQuickSalesIntoSalesList(salesList, quickRows) {
   const rows = Array.isArray(quickRows) ? quickRows : [];
   if (!rows.length) return list;
 
+  const activeOrgId = String(
+    (typeof state !== "undefined" && (state?.session?.org_id || state?.org_id)) ||
+    window.CURRENT_ORG_ID ||
+    ""
+  ).trim();
+
+  if (!activeOrgId) return list;
+
   const existingKeys = new Set();
   for (const s of list) {
     if (!s) continue;
@@ -125,7 +133,11 @@ function mergeQuickSalesIntoSalesList(salesList, quickRows) {
 
   const mapped = [];
   for (const r of rows) {
-    if (!r || r.status === "void" || r.status === "cancelled") continue;
+    if (!r || r.status === "void" || r.status === "voided" || r.status === "cancelled") continue;
+
+    const rowOrg = String(r.org_id ?? r.orgId ?? "").trim();
+    if (!rowOrg || rowOrg !== activeOrgId) continue;
+
     const txKey = String(r.client_tx_id || r.id || "");
     if (txKey && existingKeys.has(txKey)) continue;
     if (txKey) existingKeys.add(txKey);
@@ -136,19 +148,21 @@ function mergeQuickSalesIntoSalesList(salesList, quickRows) {
       itemsArr.length > 1
         ? `${firstItem.name || firstItem.product_name || "Түргэн POS"} (+${itemsArr.length - 1})`
         : (firstItem.name || firstItem.product_name || "Түргэн POS");
-const payList = Array.isArray(r.payments) ? r.payments : [];
-const firstMethod = String(r.payment_method || payList[0]?.method || '').toLowerCase();
-const payTypeLabel =
-  payList.length > 1 ? 'Холимог' :
-  firstMethod === 'bank' ? 'Данс' :
-  firstMethod === 'card' ? 'Карт' :
-  firstMethod === 'credit' ? 'Зээл' :
-  firstMethod === 'cash' ? 'Бэлэн' :
-  (r.payment_method || 'Бэлэн');
+    const payList = Array.isArray(r.payments) ? r.payments : [];
+    const firstMethod = String(r.payment_method || payList[0]?.method || "").toLowerCase();
+    const payTypeLabel =
+      payList.length > 1 ? "Холимог" :
+      firstMethod === "bank" ? "Данс" :
+      firstMethod === "card" ? "Карт" :
+      firstMethod === "credit" ? "Зээл" :
+      firstMethod === "cash" ? "Бэлэн" :
+      (r.payment_method || "Бэлэн");
+
     mapped.push({
       id: r.client_tx_id || r.id,
       quick_sale_id: r.id,
       client_tx_id: r.client_tx_id || "",
+      org_id: rowOrg,
       source: "mobile_quick_pos",
       is_quick_pos: true,
       date: r.day || String(r.created_at || "").slice(0, 10),
@@ -168,19 +182,28 @@ const payTypeLabel =
 
   return mapped.length ? [...mapped, ...list] : list;
 }
-
 window.__bhRefreshQuickSalesCache = async function (orgId) {
   const cleanOrgId = String(
     orgId ||
     (typeof currentBranchPinSession !== "undefined" && currentBranchPinSession?.orgId) ||
-    (typeof state !== "undefined" && state?.org_id) ||
-    "aa3e159f-ae26-40f3-a535-22ccfe50250e"
+    (typeof state !== "undefined" && (state?.session?.org_id || state?.org_id)) ||
+    ""
   ).trim();
 
+  if (!cleanOrgId) {
+    window.__bhQuickSalesCache = [];
+    if (typeof renderAll === "function") renderAll();
+    return [];
+  }
+
   const rows = await pullMobileQuickSalesForOrg(cleanOrgId);
-  window.__bhQuickSalesCache = rows;
+  const safeRows = (Array.isArray(rows) ? rows : []).filter(
+    r => String(r?.org_id ?? r?.orgId ?? "").trim() === cleanOrgId
+  );
+
+  window.__bhQuickSalesCache = safeRows;
   if (typeof renderAll === "function") renderAll();
-  return rows;
+  return safeRows;
 };
 window.__bhScheduleQuickSalesRefresh = function (orgId, delayMs = 250) {
   clearTimeout(window.__bhQuickSalesTimer);
