@@ -863,18 +863,38 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
               </tr>
             `;
           }).join("");
+const activeOrgId = String(
+  state?.session?.org_id ||
+  state?.org_id ||
+  window.CURRENT_ORG_ID ||
+  ""
+).trim();
+
+const safeQuickSalesCache = Array.isArray(window.__bhQuickSalesCache)
+  ? window.__bhQuickSalesCache.filter(row => {
+      const rowOrg = String(row?.org_id ?? row?.orgId ?? "").trim();
+      return Boolean(activeOrgId) && rowOrg === activeOrgId;
+    })
+  : [];
+
 const displaySalesRows = (
   typeof mergeQuickSalesIntoSalesList === "function"
-    ? mergeQuickSalesIntoSalesList(filtered, window.__bhQuickSalesCache)
+    ? mergeQuickSalesIntoSalesList(filtered, safeQuickSalesCache)
     : filtered
-).slice().sort((a, b) => {
-  const da = String(a?.date || a?.day || String(a?.created_at || "").slice(0, 10));
-  const db = String(b?.date || b?.day || String(b?.created_at || "").slice(0, 10));
-  if (da !== db) return db.localeCompare(da);
-  const ta = String(a?.created_at || a?.id || "");
-  const tb = String(b?.created_at || b?.id || "");
-  return tb.localeCompare(ta);
-});
+)
+  .filter(row => {
+    const rowOrg = String(row?.org_id ?? row?.orgId ?? "").trim();
+    return !rowOrg || !activeOrgId || rowOrg === activeOrgId;
+  })
+  .slice()
+  .sort((a, b) => {
+    const da = String(a?.date || a?.day || String(a?.created_at || "")).slice(0, 10);
+    const db = String(b?.date || b?.day || String(b?.created_at || "")).slice(0, 10);
+    if (da !== db) return db.localeCompare(da);
+    const ta = String(a?.created_at || a?.id || "");
+    const tb = String(b?.created_at || b?.id || "");
+    return tb.localeCompare(ta);
+  });
 
 document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
   ? '<tr><td colspan="12" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
