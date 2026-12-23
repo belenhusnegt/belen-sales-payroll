@@ -1611,7 +1611,7 @@ function mapQuickSalesForRecon(cacheList) {
       } else {
         detailBox.style.display = "none";
       }
-
+const people = getAllTrackedPeople();
       document.getElementById("empManageBody").innerHTML = people.length === 0
   ? '<tr><td colspan="8" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
   : people.map(emp => `
