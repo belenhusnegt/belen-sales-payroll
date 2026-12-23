@@ -883,9 +883,10 @@ const displaySalesRows = (
     ? mergeQuickSalesIntoSalesList(filtered, safeQuickSalesCache)
     : filtered
 )
-  .filter(row => {
-      const rowOrg = String(row?.org_id ?? row?.orgId ?? "").trim();
-      return Boolean(activeOrgId) && rowOrg === activeOrgId;
+  ..filter(row => {
+      const rowOrg = String(row?.org_id ?? row?.orgId ?? row?.organization_id ?? "").trim();
+      if (!activeOrgId) return false;
+      return !rowOrg || rowOrg === activeOrgId;
     })
   .slice()
   .sort((a, b) => {
