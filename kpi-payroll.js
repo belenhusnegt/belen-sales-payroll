@@ -152,6 +152,7 @@ function getBranchMultiplier(branchName) {
     }
 
     function getCurrentMonthPayrollRows() {
+      if (window.PayrollEngine) return window.PayrollEngine.buildMonthRows(document.getElementById("fltMonth")?.value || "2026-12");
       const m = document.getElementById("fltMonth").value || "2026-12";
       const lockedObj = state.payrollLockedMonths[m];
       const isLocked = Boolean(lockedObj);
@@ -320,6 +321,7 @@ function runAndShowPayrollCloseCheck() {
   return cells.slice(0, colCount).join(",");
 }
     function exportPayrollExcel() {
+  if (window.PayrollEngine) return window.PayrollEngine.exportExcel(document.getElementById("fltMonth")?.value || "2026-12");
   const m = document.getElementById("fltMonth").value || "2026-12";
   const rows = getCurrentMonthPayrollRows();
   const chk = runMonthEndIntegrityCheck(m);
@@ -407,6 +409,7 @@ function runAndShowPayrollCloseCheck() {
 }
 
     function lockCurrentPayrollMonth() {
+      if (window.PayrollEngine) return window.PayrollEngine.lockMonth(document.getElementById("fltMonth")?.value || "2026-12");
       const m = document.getElementById("fltMonth").value || "2026-12";
       const stats = computeEmployeeBonuses();
       const snapshot = {};
@@ -1494,6 +1497,7 @@ function mapQuickSalesForRecon(cacheList) {
     }
 
     function renderPayroll() {
+      if (window.PayrollEngine) return window.PayrollEngine.renderPayrollTab();
       const m = document.getElementById("fltMonth").value || "2026-12";
       const lockedObj = state.payrollLockedMonths[m];
       const isLocked = Boolean(lockedObj);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'belen-sales-v2';
+const CACHE_NAME = 'belen-sales-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
