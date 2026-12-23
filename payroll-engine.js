@@ -276,11 +276,11 @@
     const esc = typeof csvEscape === "function" ? csvEscape : (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
     const headers = [
-      "Код", "Овог, нэр", "Салбар", "Үндсэн цалин", "KPI Урамшуулал",
-      "Илүү цаг (ц)", "Коэф", "Илүү цаг ₮", "Нийт олгох",
-      "НДШ (11.5%)", "ХХОАТ (10%)", "Бусад суутгал", "Гарт олгох",
-      "Аванс", "Үлдэгдэл цалин"
-    ];
+  "Код", "Овог, нэр", "Салбар", "Регистр", "Банк", "Дансны дугаар",
+  "Үндсэн цалин", "KPI Урамшуулал", "Илүү цаг (ц)", "Коэф", "Илүү цаг ₮",
+  "Нийт олгох", "НДШ (11.5%)", "ХХОАТ (10%)", "Бусад суутгал",
+  "Гарт олгох", "Аванс", "Үлдэгдэл цалин"
+];
     const lines = [headers.map(esc).join(",")];
 
     let totBase = 0, totBonus = 0, totOt = 0, totGross = 0, totNdsh = 0, totHhoat = 0, totDed = 0, totNet = 0, totAdv = 0, totBal = 0;
@@ -288,16 +288,23 @@
       totBase += r.base; totBonus += r.bonus; totOt += r.overtime_amount; totGross += r.gross;
       totNdsh += r.ndsh; totHhoat += r.hhoat; totDed += r.other_deduction; totNet += r.net;
       totAdv += r.advance_amount; totBal += r.balance_salary;
+      const regNo = esc(r.register_no || "");
+      const bankName = esc(r.bank_name || "");
+      const rawAcct = String(r.bank_account || "").replace(/\s+/g, "");
+      const bankAcct = rawAcct ? esc(`="${rawAcct}"`) : esc("");
+
       lines.push([
-        esc(r.code), esc(r.name), esc(r.branch), r.base, r.bonus,
-        r.overtime_hours, r.overtime_coeff, r.overtime_amount, r.gross,
-        r.ndsh, r.hhoat, r.other_deduction, r.net, r.advance_amount, r.balance_salary
-      ].join(","));
+       esc(r.code), esc(r.name), esc(r.branch), regNo, bankName, bankAcct,
+       r.base, r.bonus, r.overtime_hours, r.overtime_coeff, r.overtime_amount,
+       r.gross, r.ndsh, r.hhoat, r.other_deduction, r.net, r.advance_amount,
+       r.balance_salary
+     ].join(","));
     });
 
     lines.push([
-      esc("НИЙТ"), esc(""), esc(""), totBase, totBonus,
-      "", "", totOt, totGross, totNdsh, totHhoat, totDed, totNet, totAdv, totBal
+      esc("НИЙТ"), esc(""), esc(""), esc(""), esc(""), esc(""),
+      totBase, totBonus, "", "", totOt, totGross, totNdsh, totHhoat, totDed,
+      totNet, totAdv, totBal
     ].join(","));
 
     lines.push([
