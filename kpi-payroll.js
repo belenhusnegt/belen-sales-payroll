@@ -1612,23 +1612,49 @@ function mapQuickSalesForRecon(cacheList) {
         detailBox.style.display = "none";
       }
 
-      const people = getAllTrackedPeople();
       document.getElementById("empManageBody").innerHTML = people.length === 0
-        ? '<tr><td colspan="5" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
-        : people.map(emp => `
-            <tr>
-              <td><b>${escapeHtmlAttr(emp.name)}</b></td>
-              <td>${escapeHtmlAttr(emp.branch || "—")}</td>
-              <td class="right">
-                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
-              </td>
-              <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
-            </tr>
-          `).join("");
+  ? '<tr><td colspan="8" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
+  : people.map(emp => `
+    <tr>
+      <td><b>${escapeHtmlAttr(emp.name)}</b></td>
+      <td>${escapeHtmlAttr(emp.branch || "-")}</td>
+      <td>
+        <input type="text" value="${escapeHtmlAttr(emp.register_no || "")}" placeholder="УБ99112233" ${isLocked ? "disabled" : ""}
+          onchange="updateEmpBankFieldByName('${escapeHtmlAttr(emp.name)}', 'register_no', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
+      </td>
+      <td>
+        <input type="text" value="${escapeHtmlAttr(emp.bank_name || "")}" placeholder="Хаан банк" ${isLocked ? "disabled" : ""}
+          onchange="updateEmpBankFieldByName('${escapeHtmlAttr(emp.name)}', 'bank_name', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
+      </td>
+      <td>
+        <input type="text" value="${escapeHtmlAttr(emp.bank_account || "")}" placeholder="5000123456" ${isLocked ? "disabled" : ""}
+          onchange="updateEmpBankFieldByName('${escapeHtmlAttr(emp.name)}', 'bank_account', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
+      </td>
+      <td class="right">
+        <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${escapeHtmlAttr(emp.name)}', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
+      </td>
+      <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
+      <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${escapeHtmlAttr(emp.name)}')">Устгах</button></td>
+    </tr>
+  `).join("");
       renderPayrollCloseCheckBanner();
     }
+function updateEmpBankFieldByName(name, field, rawValue, branchHint = "") {
+  const emp = ensureEmployeeRecord(name, branchHint);
+  if (!emp || !emp.name) return;
 
+  const val = String(rawValue ?? "");
+  if (field === "register_no") {
+    emp.register_no = val.trim().toUpperCase();
+  } else if (field === "bank_name") {
+    emp.bank_name = val.trim();
+  } else if (field === "bank_account") {
+    emp.bank_account = val.replace(/\s+/g, "");
+  }
+
+  saveState();
+  if (typeof renderPayrollTable === "function") renderPayrollTable();
+}
     function getFilteredCashTx() {
       const m = (document.getElementById("cashFltMonth") && document.getElementById("cashFltMonth").value) || "";
       const t = (document.getElementById("cashFltType") && document.getElementById("cashFltType").value) || "Бүгд";
