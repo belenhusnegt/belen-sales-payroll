@@ -534,8 +534,9 @@ function computeMobilePosStock(product, branch, orgId) {
   if (!movements.length && !matchedProd) return Number(product?.stock ?? 0);
 
   const movSum = movements.reduce((sum, m) => sum + Number(m.qty || 0), 0);
-  const linkedTxIds = new Set(
+  const linkedSaleTxIds = new Set(
     movements
+      .filter(m => m.type !== "VOID_RETURN" && Number(m.qty || 0) < 0)
       .map(m => m.refSaleId || m.client_tx_id || m.txId)
       .filter(Boolean)
       .map(String)
@@ -546,7 +547,7 @@ function computeMobilePosStock(product, branch, orgId) {
   for (const sale of posSales) {
     if (sale?.status === "void" || sale?.status === "voided" || sale?.voided) continue;
     const txKey = String(sale?.client_tx_id || sale?.id || "");
-    if (txKey && linkedTxIds.has(txKey)) continue;
+    if (txKey && linkedSaleTxIds.has(txKey)) continue;
 
     for (const item of (sale?.items || [])) {
       const resolvedId = resolvePosItemProductId(item, products);
