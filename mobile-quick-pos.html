@@ -516,11 +516,24 @@ function resolvePosItemProductId(item, products = []) {
 function computeMobilePosStock(product, branch, orgId) {
   const mainRaw = JSON.parse(localStorage.getItem("belen_sales_payroll_v13_" + orgId) || "{}");
   const products = mainRaw.inventoryProducts || [];
-  const movements = (mainRaw.inventoryMovements || []).filter(
-    m => m.branch === branch && m.productId === product.id
-  );
-  const movSum = movements.reduce((sum, m) => sum + Number(m.qty || 0), 0);
+  const movementsAll = mainRaw.inventoryMovements || [];
 
+  const matchedProd =
+    products.find(p => p.id && p.id === product?.id) ||
+    products.find(p => p.sku && String(p.sku) === String(product?.sku)) ||
+    products.find(p => p.name && String(p.name).trim().toLowerCase() === String(product?.name || "").trim().toLowerCase());
+
+  const targetId = matchedProd?.id || product?.id;
+  if (!targetId) return Number(product?.stock ?? 0);
+
+  const brNorm = String(branch || "").trim().toLowerCase();
+  const movements = movementsAll.filter(
+    m => String(m.branch || "").trim().toLowerCase() === brNorm && m.productId === targetId
+  );
+
+  if (!movements.length && !matchedProd) return Number(product?.stock ?? 0);
+
+  const movSum = movements.reduce((sum, m) => sum + Number(m.qty || 0), 0);
   const linkedTxIds = new Set(
     movements
       .map(m => m.refSaleId || m.client_tx_id || m.txId)
@@ -528,10 +541,7 @@ function computeMobilePosStock(product, branch, orgId) {
       .map(String)
   );
 
-  const posSales = JSON.parse(
-    localStorage.getItem(`pos_sales_${orgId}_${branch}`) || "[]"
-  );
-
+  const posSales = JSON.parse(localStorage.getItem(`pos_sales_${orgId}_${branch}`) || "[]");
   let posDelta = 0;
   for (const sale of posSales) {
     if (sale?.status === "void" || sale?.voided) continue;
@@ -539,7 +549,8 @@ function computeMobilePosStock(product, branch, orgId) {
     if (txKey && linkedTxIds.has(txKey)) continue;
 
     for (const item of (sale?.items || [])) {
-      if (resolvePosItemProductId(item, products) === product.id) {
+      const resolvedId = resolvePosItemProductId(item, products);
+      if (resolvedId === targetId) {
         posDelta -= Number(item?.qty ?? item?.quantity ?? 0);
       }
     }
