@@ -754,7 +754,44 @@ $('stockHint').textContent = `Үлдэгдэл: ${stockQty} ${prod.unit || 'ш'}
   const data = await res.json().catch(() => null);
   return data?.ok !== false;
 }
+async function appendVoidReturnMovement(clientTxId) {
+  if (!clientTxId || !state?.session?.org_id) return;
+  const orgId = state.session.org_id;
+  const key = `belen_sales_payroll_v13_${orgId}`;
+  const raw = JSON.parse(localStorage.getItem(key) || "{}");
+  const movs = Array.isArray(raw.inventoryMovements) ? raw.inventoryMovements : [];
 
+  // Давхар нэмэхээс сэргийлнэ
+  if (movs.some(m => m.client_tx_id === clientTxId && m.type === "VOID_RETURN")) return;
+
+  const branch = state.branch || state.session.branch || "";
+  const posSales = JSON.parse(localStorage.getItem(`pos_sales_${orgId}_${branch}`) || "[]");
+  const sale = posSales.find(s => s.client_tx_id === clientTxId || s.id === clientTxId);
+  const items = sale?.items || sale?.lines || [];
+  if (!items.length) return;
+
+  const nowIso = new Date().toISOString();
+  for (const item of items) {
+    const qty = Math.abs(Number(item.qty ?? item.quantity ?? 0));
+    if (!qty) continue;
+    movs.push({
+      id: `mov_void_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      org_id: orgId,
+      type: "VOID_RETURN",
+      productId: resolvePosItemProductId ? resolvePosItemProductId(item) : (item.productId || item.product_id || null),
+      productName: item.name || item.productName || "",
+      branch: sale?.branch || branch,
+      qty,
+      refSaleId: sale?.id || null,
+      client_tx_id: clientTxId,
+      note: `POS цуцлалт (${sale?.receiptNo || clientTxId})`,
+      createdAt: nowIso
+    });
+  }
+
+  raw.inventoryMovements = movs;
+  localStorage.setItem(key, JSON.stringify(raw));
+}
     async function flushQueue() {
       if (!navigator.onLine || !state.session) return;
       const key = scopedKey('pos_queue');
@@ -762,14 +799,18 @@ $('stockHint').textContent = `Үлдэгдэл: ${stockQty} ${prod.unit || 'ш'}
       const remaining = [];
       for (const item of queue) {
         try {
-          const ok = item.action === 'void'
-            ? await voidSaleInSupabase(item.client_tx_id)
-            : await sendSaleToSupabase(item.payload);
-          if (!ok) remaining.push(item);
-        } catch {
+        const ok = item.action === 'void'
+          ? await voidSaleInSupabase(item.client_tx_id)
+          : await sendSaleToSupabase(item.payload);
+        if (!ok) {
           remaining.push(item);
+        } else if (item.action === 'void') {
+          await appendVoidReturnMovement(item.client_tx_id);
         }
+      } catch {
+        remaining.push(item);
       }
+         
       saveJson(key, remaining);
       updateQueueBadge();
       await syncTodaySalesFromServer().catch(() => {});
