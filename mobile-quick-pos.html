@@ -490,7 +490,62 @@
       const sku = $('productSelect').value;
       return state.products.find(p => p.sku === sku) || null;
     }
+    
+function resolvePosItemProductId(item, products = []) {
+  const directId = item?.productId || item?.product_id || item?.product?.id;
+  if (directId) return String(directId);
 
+  const byId = new Map(products.map(p => [String(p.id), p.id]));
+  const byName = new Map(
+    products.map(p => [String(p.name || "").trim().toLowerCase(), p.id])
+  );
+  const bySku = new Map(
+    products
+      .filter(p => p.sku)
+      .map(p => [String(p.sku).trim().toLowerCase(), p.id])
+  );
+
+  if (item?.id && byId.has(String(item.id))) return byId.get(String(item.id));
+  const nameKey = String(item?.name || "").trim().toLowerCase();
+  if (nameKey && byName.has(nameKey)) return byName.get(nameKey);
+  const skuKey = String(item?.sku || "").trim().toLowerCase();
+  if (skuKey && bySku.has(skuKey)) return bySku.get(skuKey);
+  return null;
+}
+
+function computeMobilePosStock(product, branch, orgId) {
+  const mainRaw = JSON.parse(localStorage.getItem("belen_sales_payroll_v13_" + orgId) || "{}");
+  const products = mainRaw.inventoryProducts || [];
+  const movements = (mainRaw.inventoryMovements || []).filter(
+    m => m.branch === branch && m.productId === product.id
+  );
+  const movSum = movements.reduce((sum, m) => sum + Number(m.qty || 0), 0);
+
+  const linkedTxIds = new Set(
+    movements
+      .map(m => m.refSaleId || m.client_tx_id || m.txId)
+      .filter(Boolean)
+      .map(String)
+  );
+
+  const posSales = JSON.parse(
+    localStorage.getItem(`pos_sales_${orgId}_${branch}`) || "[]"
+  );
+
+  let posDelta = 0;
+  for (const sale of posSales) {
+    if (sale?.status === "void" || sale?.voided) continue;
+    const txKey = String(sale?.client_tx_id || sale?.id || "");
+    if (txKey && linkedTxIds.has(txKey)) continue;
+
+    for (const item of (sale?.items || [])) {
+      if (resolvePosItemProductId(item, products) === product.id) {
+        posDelta -= Number(item?.qty ?? item?.quantity ?? 0);
+      }
+    }
+  }
+  return movSum + posDelta;
+}
     function syncSelectedPricePreview() {
       const prod = getSelectedProduct();
       const qty = Math.max(1, parseInt($('qtyInput').value || '1', 10));
