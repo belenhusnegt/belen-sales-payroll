@@ -1491,3 +1491,104 @@ window.handleMatrixCsvFile = async function handleMatrixCsvFile(input) {
   }
   input.value = "";
 };
+window.buildStockAndCloseAssistant = function buildStockAndCloseAssistant({ branch = "Төв аймаг", closeDiff = 0 } = {}) {
+  const st = window.state || {};
+  const products = Array.isArray(st.inventoryProducts) ? st.inventoryProducts : [];
+  const movements = Array.isArray(st.inventoryMovements) ? st.inventoryMovements : [];
+  const orgId = st.orgId || window.currentOrgId || null;
+
+  const stockByKey = new Map();
+  const voidReturnByTx = new Map();
+  const issues = [];
+  const proposedAdjustments = [];
+
+  for (const m of movements) {
+    if (branch && branch !== "Бүх салбар" && (m.branch || "").trim() !== branch) continue;
+    const pid = m.productId || m.productName || "unknown";
+    const mBranch = (m.branch || "Тодорхойгүй").trim();
+    const key = `${mBranch}::${pid}`;
+    const qty = Number(m.qty) || 0;
+    const type = String(m.type || "");
+
+    const prev = stockByKey.get(key) || {
+      branch: mBranch,
+      productId: m.productId || null,
+      productName: m.productName || pid,
+      qty: 0
+    };
+    if (type === "VOID_RETURN") {
+      const txKey = m.client_tx_id || m.refTxId || m.id;
+      voidReturnByTx.set(txKey, (voidReturnByTx.get(txKey) || 0) + 1);
+    }
+    prev.qty += qty;
+    stockByKey.set(key, prev);
+  }
+
+  for (const [txKey, cnt] of voidReturnByTx.entries()) {
+    if (cnt > 1) {
+      issues.push({ type: "DUP_VOID_RETURN", branch, txKey, count: cnt });
+    }
+  }
+
+  for (const item of stockByKey.values()) {
+    if (item.qty < 0) {
+      const delta = Math.abs(item.qty);
+      const prod = products.find(p => p.id === item.productId || p.name === item.productName);
+      issues.push({ type: "NEGATIVE_STOCK", branch: item.branch, productName: item.productName, qty: item.qty });
+      proposedAdjustments.push({
+        id: `adj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        org_id: orgId,
+        type: "AI_ADJUSTMENT",
+        productId: item.productId || prod?.id || null,
+        productName: item.productName,
+        branch: item.branch,
+        qty: delta,
+        unitCost: Number(prod?.costPrice) || 0,
+        reason: `AI_FIX_NEGATIVE_STOCK (${item.branch})`,
+      });
+    }
+  }
+
+  const diff = Number(closeDiff) || 0;
+  const noteDraft =
+    issues.length === 0 && diff === 0
+      ? `${branch}: Үлдэгдэл болон хаалтын зөрүү 0, нэмэлт тохируулга шаардлагагүй.`
+      : `${branch}: ${issues.length} гажиг, хаалтын зөрүү ${diff} ₮; санал болгосон ADJUSTMENT ${proposedAdjustments.length} мөр шалгаж баталгаажуулна.`;
+
+  return { branch, issues, proposedAdjustments, noteDraft };
+};
+
+window.applyProposedAdjustments = function applyProposedAdjustments(adjustments, confirmNote = "") {
+  if (!Array.isArray(adjustments) || adjustments.length === 0) {
+    return { applied: 0, batchId: null };
+  }
+  const st = window.state || {};
+  if (!Array.isArray(st.inventoryMovements)) st.inventoryMovements = [];
+
+  const batchId = `adj_batch_${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const orgId = st.orgId || window.currentOrgId || null;
+
+  for (const adj of adjustments) {
+    st.inventoryMovements.push({
+      id: `mov_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      org_id: adj.org_id || orgId,
+      type: "AI_ADJUSTMENT",
+      batchId,
+      productId: adj.productId,
+      productName: adj.productName,
+      branch: adj.branch,
+      qty: Number(adj.qty) || 0,
+      unitCost: Number(adj.unitCost) || 0,
+      note: confirmNote || adj.reason || "AI баталгаажуулсан тохируулга",
+      createdAt: nowIso,
+    });
+  }
+
+  if (typeof saveState === "function") saveState();
+  if (typeof renderAll === "function") renderAll();
+  if (typeof showToast === "function") {
+    showToast(`${adjustments.length} тохируулгын мөр нэмэгдлээ (${batchId}).`);
+  }
+  return { applied: adjustments.length, batchId };
+};
