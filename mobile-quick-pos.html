@@ -659,21 +659,30 @@
     }
 
     async function voidSaleInSupabase(clientTxId) {
-      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
-      const res = await fetch(
-        `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?client_tx_id=eq.${encodeURIComponent(clientTxId)}&org_id=eq.${encodeURIComponent(state.session.org_id)}`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': CONFIG.SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-          },
-          body: JSON.stringify({ status: 'voided' }),
-        }
-      );
-      return res.ok;
-    }
+  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+  const pin =
+    state?.pin ||
+    sessionStorage.getItem('pos_pin') ||
+    localStorage.getItem('pos_pin') ||
+    '';
+
+  const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/rpc_pos_void_sale`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': CONFIG.SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+    },
+    body: JSON.stringify({
+      p_org_id: state.session.org_id,
+      p_pin: pin,
+      p_client_tx_id: clientTxId,
+    }),
+  });
+  if (!res.ok) return false;
+  const data = await res.json().catch(() => null);
+  return data?.ok !== false;
+}
 
     async function flushQueue() {
       if (!navigator.onLine || !state.session) return;
