@@ -839,6 +839,28 @@
           </div>
         </div>
       </div>
+      <div id="aiStockCloseCard" class="card" style="margin-bottom:16px;padding:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div>
+      <b>AI Үлдэгдэл & Хаалтын Туслах</b>
+      <span id="aiStockCloseSummary" style="margin-left:8px;opacity:0.8;">Төв аймаг • Шалгахад бэлэн</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <select id="aiBranchSelect">
+        <option value="Төв аймаг" selected>Төв аймаг</option>
+        <option value="Бүх салбар">Бүх салбар</option>
+      </select>
+      <input id="aiCloseDiffInput" type="number" value="0" placeholder="Хаалтын зөрүү ₮" style="width:130px;">
+      <button type="button" class="btn-light btn-sm" onclick="runAiStockClosePreview()">Шалгах (Dry-run)</button>
+      <button type="button" class="btn-primary btn-sm" id="aiApplyAdjBtn" onclick="confirmAiStockAdjustments()" disabled>Тохируулга батлах</button>
+    </div>
+  </div>
+  <div id="aiStockCloseList" style="margin-top:10px;font-size:13px;"></div>
+  <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <input id="aiCloseNoteDraft" type="text" readonly style="flex:1;min-width:260px;" placeholder="Хаалтын тайлбарын ноорог энд гарна">
+    <button type="button" class="btn-light btn-sm" onclick="copyAiCloseNoteDraft()">Тайлбар хуулах</button>
+  </div>
+</div>
 
       <div class="grid-5" style="margin-bottom:16px;">
         <div class="kpi">
@@ -1288,5 +1310,62 @@
 <script src="./kpi-payroll.js?v=20261222-2"></script>
 <script src="./finance-tabs.js?v=20261222-2"></script>
 <script src="./ui-guards.js?v=20261222-2"></script>
+  <script>
+    let lastAiPreview = null;
+
+    function runAiStockClosePreview() {
+      if (typeof window.buildStockAndCloseAssistant !== "function") {
+        alert("ops-modules.js дээр buildStockAndCloseAssistant олдсонгүй.");
+        return;
+      }
+      const branch = document.getElementById("aiBranchSelect")?.value || "Төв аймаг";
+      const closeDiff = Number(document.getElementById("aiCloseDiffInput")?.value || 0);
+      const res = window.buildStockAndCloseAssistant({ branch, closeDiff });
+      lastAiPreview = res;
+
+      const sumEl = document.getElementById("aiStockCloseSummary");
+      const listEl = document.getElementById("aiStockCloseList");
+      const noteEl = document.getElementById("aiCloseNoteDraft");
+      const applyBtn = document.getElementById("aiApplyAdjBtn");
+
+      if (sumEl) {
+        sumEl.textContent = `${branch} • Гажиг: ${res.issues.length}, Санал: ${res.proposedAdjustments.length}`;
+      }
+      if (noteEl) noteEl.value = res.noteDraft || "";
+
+      if (listEl) {
+        if (!res.proposedAdjustments.length && !res.issues.length) {
+          listEl.innerHTML = `<span style="color:#15803d;">Зөрүү болон санал болгох ADJUSTMENT алга.</span>`;
+        } else {
+          const rows = res.proposedAdjustments.map(a =>
+            `<li><b>${a.productName}</b> (${a.branch}) → <code>+${a.qty}</code> ширхэг (<code>AI_ADJUSTMENT</code>)</li>`
+          ).join("");
+          const extra = res.issues
+            .filter(i => i.type === "DUP_VOID_RETURN")
+            .map(i => `<li>Давхар VOID_RETURN: <code>${i.txKey}</code> (${i.count} удаа — гараар нягтална)</li>`)
+            .join("");
+          listEl.innerHTML = `<ul style="margin:0;padding-left:18px;">${rows}${extra}</ul>`;
+        }
+      }
+      if (applyBtn) applyBtn.disabled = !(res.proposedAdjustments && res.proposedAdjustments.length > 0);
+    }
+
+    function confirmAiStockAdjustments() {
+      if (!lastAiPreview?.proposedAdjustments?.length) return;
+      const count = lastAiPreview.proposedAdjustments.length;
+      const ok = confirm(`${lastAiPreview.branch} салбарт ${count} ширхэг AI_ADJUSTMENT хөдөлгөөн нэмэх үү? (Хуучин мөр устгахгүй)`);
+      if (!ok) return;
+
+      window.applyProposedAdjustments(lastAiPreview.proposedAdjustments, lastAiPreview.noteDraft);
+      runAiStockClosePreview();
+    }
+
+    function copyAiCloseNoteDraft() {
+      const el = document.getElementById("aiCloseNoteDraft");
+      if (!el || !el.value) return;
+      navigator.clipboard?.writeText(el.value);
+      if (typeof showToast === "function") showToast("Хаалтын тайлбарын ноорог хуулагдлаа.");
+    }
+  </script>
   </body>
 </html>
