@@ -533,7 +533,21 @@ function computeMobilePosStock(product, branch, orgId) {
 
   if (!movements.length && !matchedProd) return Number(product?.stock ?? 0);
 
-  const movSum = movements.reduce((sum, m) => sum + Number(m.qty || 0), 0);
+ const saleTxIds = new Set(
+    movements
+      .filter(m => m.type !== "VOID_RETURN" && Number(m.qty || 0) < 0)
+      .map(m => m.refSaleId || m.client_tx_id || m.txId)
+      .filter(Boolean)
+      .map(String)
+  );
+
+  const movSum = movements.reduce((sum, m) => {
+    if (m.type === "VOID_RETURN") {
+      const txKey = String(m.refSaleId || m.client_tx_id || m.txId || "");
+      if (!txKey || !saleTxIds.has(txKey)) return sum;
+    }
+    return sum + Number(m.qty || 0);
+  }, 0);
   const linkedSaleTxIds = new Set(
     movements
       .filter(m => m.type !== "VOID_RETURN" && Number(m.qty || 0) < 0)
