@@ -2866,8 +2866,12 @@ function mergeQuickSalesIntoInventoryMovements(baseMoves, quickSalesCache) {
   return extra.length ? [...moves, ...extra] : moves;
 }
     function getActiveInventoryMovements() {
-      return (Array.isArray(state.inventoryMovements) ? state.inventoryMovements : []).filter(m => !isSoftDeletedTx(m));
-    }
+  const base = (Array.isArray(state.inventoryMovements) ? state.inventoryMovements : [])
+    .filter(m => !isSoftDeletedTx(m));
+  return typeof mergeQuickSalesIntoInventoryMovements === "function"
+    ? mergeQuickSalesIntoInventoryMovements(base, window.__bhQuickSalesCache)
+    : base;
+}
 
     function getCurrentActorLabel() {
       if (currentSessionUser && currentSessionUser.email) {
