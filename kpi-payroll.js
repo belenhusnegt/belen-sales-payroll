@@ -2784,7 +2784,75 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
     function getActiveCashTx() {
       return (Array.isArray(state.cashTx) ? state.cashTx : []).filter(tx => !isSoftDeletedTx(tx));
     }
+function mergeQuickSalesIntoInventoryMovements(baseMoves, quickSalesCache) {
+  const moves = Array.isArray(baseMoves) ? baseMoves : [];
+  const quick = Array.isArray(quickSalesCache) ? quickSalesCache : [];
+  if (!quick.length) return moves;
 
+  const existingKeys = new Set();
+  for (const m of moves) {
+    if (!m) continue;
+    for (const k of [
+      m.docNo, m.refNo, m.receiptNo,
+      m.clientTxId, m.client_tx_id,
+      m.quickSaleId, m.quick_sale_id, m.id
+    ]) {
+      if (k) existingKeys.add(String(k).trim());
+    }
+  }
+
+  const products = (typeof state !== "undefined" && Array.isArray(state.inventoryProducts))
+    ? state.inventoryProducts
+    : [];
+
+  const findProductId = (it) => {
+    if (it.productId || it.product_id) return String(it.productId || it.product_id);
+    const sku = String(it.sku || "").trim().toLowerCase();
+    const name = String(it.name || it.product_name || it.product || "").trim().toLowerCase();
+    const hit = products.find(p =>
+      (sku && String(p.sku || "").trim().toLowerCase() === sku) ||
+      (name && String(p.name || "").trim().toLowerCase() === name)
+    );
+    return hit ? String(hit.id) : "";
+  };
+
+  const extra = [];
+  for (const s of quick) {
+    if (!s || s.status === "voided" || s.voided === true) continue;
+    const docNo = String(s.docNo || s.receipt_no || s.client_tx_id || s.id || "").trim();
+    const keys = [s.id, s.quick_sale_id, s.client_tx_id, docNo]
+      .filter(Boolean)
+      .map(v => String(v).trim());
+    if (keys.some(k => existingKeys.has(k))) continue;
+
+    const items = Array.isArray(s.items)
+      ? s.items
+      : (Array.isArray(s.itemsArr) ? s.itemsArr : []);
+
+    for (const it of items) {
+      const qty = Math.abs(Number(it.qty ?? it.quantity ?? 0));
+      if (!qty) continue;
+      const productId = findProductId(it);
+      extra.push({
+        id: `pos_${docNo || s.id}_${productId || it.sku || it.name || ""}`,
+        productId,
+        productName: it.name || it.product_name || s.product || "",
+        sku: it.sku || "",
+        branch: String(s.branch || "").trim(),
+        type: "sale",
+        qty: -qty,
+        unitPrice: Number(it.price ?? it.unit_price ?? 0),
+        date: String(s.date || s.day || (s.created_at || "").slice(0, 10)),
+        docNo,
+        note: `${docNo || "POS"} • Mobile POS`,
+        source: "mobile_quick_pos",
+        status: "active"
+      });
+    }
+  }
+
+  return extra.length ? [...moves, ...extra] : moves;
+}
     function getActiveInventoryMovements() {
       return (Array.isArray(state.inventoryMovements) ? state.inventoryMovements : []).filter(m => !isSoftDeletedTx(m));
     }
