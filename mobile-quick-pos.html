@@ -503,7 +503,12 @@
       const price = Number(prod.price || 0);
       $('unitPriceView').value = fmtMnt(price);
       $('lineTotalView').value = fmtMnt(price * qty);
-      $('stockHint').textContent = `Үлдэгдэл: ${prod.stock ?? '—'} ${prod.unit || 'ш'}`;
+     const orgId = state.orgId || state.org_id || state.session?.org_id || "";
+const branch = state.branch || state.session?.branch || "";
+const stockQty = (typeof computeMobilePosStock === "function" && orgId && branch)
+  ? computeMobilePosStock(prod, branch, orgId)
+  : Number(prod.stock ?? 0);
+$('stockHint').textContent = `Үлдэгдэл: ${stockQty} ${prod.unit || 'ш'}`;
     }
 
     function renderProducts() {
