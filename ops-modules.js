@@ -856,15 +856,46 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
     }
 
     function handleStmtFile(ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        document.getElementById("stmtBulkInput").value = e.target.result;
-        runAutoMatchStatement();
-      };
-      reader.readAsText(file, "UTF-8");
-    }
+  const file = ev.target.files[0];
+  if (!file) return;
+
+  const applyLines = (text) => {
+    const area = document.getElementById("stmtBulkInput");
+    if (area) area.value = text;
+    if (typeof runAutoMatchStatement === "function") runAutoMatchStatement();
+  };
+
+  if (/\.xlsx?$/i.test(file.name) && typeof XLSX !== "undefined") {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      const lines = [];
+
+      for (const row of rows) {
+        const dateMatch = String(row[0] || "").trim().match(/^(\d{4}-\d{2}-\d{2})/);
+        if (!dateMatch) continue;
+        const date = dateMatch[1];
+        const credit = Number(String(row[3] || "0").replace(/[^\d.-]/g, "")) || 0;
+        const debit = Number(String(row[4] || "0").replace(/[^\d.-]/g, "")) || 0;
+        const desc = String(row[6] || "").trim();
+        const isFee = /хураамж|fee/i.test(desc);
+        const fee = isFee ? Math.abs(debit || credit) : 0;
+        const amount = credit > 0 ? credit : Math.abs(debit);
+        if (!amount && !fee) continue;
+        lines.push(`${date} | ${amount} | ${fee} | ${desc}`);
+      }
+      applyLines(lines.join("\n"));
+    };
+    reader.readAsArrayBuffer(file);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => applyLines(e.target.result);
+  reader.readAsText(file, "UTF-8");
+}
 
     function clearStatementLines() {
       if (state.guardMode) {
