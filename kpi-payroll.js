@@ -2795,7 +2795,7 @@ function mergeQuickSalesIntoInventoryMovements(baseMoves, quickSalesCache) {
     for (const k of [
       m.docNo, m.refNo, m.receiptNo,
       m.clientTxId, m.client_tx_id,
-      m.quickSaleId, m.quick_sale_id, m.id
+      m.quickSaleId, m.quick_sale_id
     ]) {
       if (k) existingKeys.add(String(k).trim());
     }
@@ -2805,22 +2805,29 @@ function mergeQuickSalesIntoInventoryMovements(baseMoves, quickSalesCache) {
     ? state.inventoryProducts
     : [];
 
-  const findProductId = (it) => {
-    if (it.productId || it.product_id) return String(it.productId || it.product_id);
-    const sku = String(it.sku || "").trim().toLowerCase();
-    const name = String(it.name || it.product_name || it.product || "").trim().toLowerCase();
-    const hit = products.find(p =>
-      (sku && String(p.sku || "").trim().toLowerCase() === sku) ||
-      (name && String(p.name || "").trim().toLowerCase() === name)
-    );
-    return hit ? String(hit.id) : "";
+  const findProduct = (it) => {
+    const rawId = String(it?.productId || it?.product_id || "").trim();
+    const sku = String(it?.sku || "").trim().toLowerCase();
+    const name = String(it?.name || it?.product_name || it?.productName || it?.product || "").trim().toLowerCase();
+
+    return products.find(p => {
+      const pid = String(p.id || "").trim();
+      const psku = String(p.sku || "").trim().toLowerCase();
+      const pname = String(p.name || "").trim().toLowerCase();
+      return (
+        (rawId && pid === rawId) ||
+        (sku && (pid.toLowerCase() === sku || (psku && psku === sku))) ||
+        (name && pname === name)
+      );
+    }) || null;
   };
 
   const extra = [];
   for (const s of quick) {
     if (!s || s.status === "voided" || s.voided === true) continue;
+
     const docNo = String(s.docNo || s.receipt_no || s.client_tx_id || s.id || "").trim();
-    const keys = [s.id, s.quick_sale_id, s.client_tx_id, docNo]
+    const keys = [s.quick_sale_id, s.client_tx_id, docNo]
       .filter(Boolean)
       .map(v => String(v).trim());
     if (keys.some(k => existingKeys.has(k))) continue;
@@ -2830,20 +2837,25 @@ function mergeQuickSalesIntoInventoryMovements(baseMoves, quickSalesCache) {
       : (Array.isArray(s.itemsArr) ? s.itemsArr : []);
 
     for (const it of items) {
-      const qty = Math.abs(Number(it.qty ?? it.quantity ?? 0));
+      const qty = Math.abs(Number(it?.qty ?? it?.quantity ?? 0));
       if (!qty) continue;
-      const productId = findProductId(it);
+
+      const prod = findProduct(it);
+      const productId = prod ? String(prod.id) : String(it?.productId || it?.product_id || "").trim();
+      if (!productId) continue;
+
       extra.push({
-        id: `pos_${docNo || s.id}_${productId || it.sku || it.name || ""}`,
+        id: `pos_${s.client_tx_id || s.id}_${productId}`,
         productId,
-        productName: it.name || it.product_name || s.product || "",
-        sku: it.sku || "",
+        productName: prod?.name || it?.name || it?.product_name || "",
+        sku: prod?.sku || "",
         branch: String(s.branch || "").trim(),
         type: "sale",
         qty: -qty,
-        unitPrice: Number(it.price ?? it.unit_price ?? 0),
-        date: String(s.date || s.day || (s.created_at || "").slice(0, 10)),
+        unitPrice: Number(it?.unit_price ?? it?.price ?? 0),
+        date: String(s.day || s.date || (s.created_at || "").slice(0, 10)),
         docNo,
+        clientTxId: s.client_tx_id || "",
         note: `${docNo || "POS"} • Mobile POS`,
         source: "mobile_quick_pos",
         status: "active"
