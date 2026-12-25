@@ -362,6 +362,24 @@
         </div>
       </div>
 
+      <div id="aiBankReconCard" class="card" style="margin-bottom:16px;padding:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div>
+      <b>AI Банк Тулгалтын Туслах</b>
+      <span id="aiBankReconSummary" style="margin-left:8px;opacity:0.8;">Шалгахад бэлэн</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn-light btn-sm" onclick="runAiBankReconPreview()">Шалгах (Dry-run)</button>
+      <button type="button" class="btn-primary btn-sm" id="aiBankApplyBtn" onclick="confirmAiBankReconHighConfidence()" disabled>95%+ батлах</button>
+      <button type="button" class="btn-light btn-sm" onclick="sendBankDiffToStockClose()">Хаалтад илгээх</button>
+    </div>
+  </div>
+  <div id="aiBankReconList" style="margin-top:10px;font-size:13px;"></div>
+  <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <input id="aiBankReconNote" type="text" readonly style="flex:1;min-width:260px;" placeholder="Банк тулгалтын тайлангийн ноорог энд гарна">
+    <button type="button" class="btn-light btn-sm" onclick="copyAiBankReconNote()">Тайлбар хуулах</button>
+  </div>
+</div>
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <h2 style="margin:0;">Тулгалтын шүүлтүүр ба Борлуулалтын жагсаалт</h2>
@@ -1366,6 +1384,83 @@
       navigator.clipboard?.writeText(el.value);
       if (typeof showToast === "function") showToast("Хаалтын тайлбарын ноорог хуулагдлаа.");
     }
+    let lastBankPreview = null;
+
+  function getCurrentReconBranch() {
+    const sel = document.querySelector('#tab-bank-recon select, [id*="bank"] select, select[id*="Branch"]');
+    const val = (sel?.value || document.getElementById("aiBranchSelect")?.value || "Бүх салбар").trim();
+    if (!val || /^бүх/i.test(val)) return "Бүх салбар";
+    return val.toLowerCase() === "төв аймаг" ? "Төв аймаг" : val;
+  }
+
+  function runAiBankReconPreview() {
+    const branch = getCurrentReconBranch();
+    const st = (typeof state !== "undefined") ? state : (window.state || {});
+    const feeTolEl = document.getElementById("stmtFeeTol");
+    const feeTolerance = Number(feeTolEl?.value || 5000) || 5000;
+
+    const res = (typeof window.buildBankReconAssistant === "function")
+      ? window.buildBankReconAssistant({ branch, feeTolerance })
+      : { autoMatches: [], ambiguous: [], anomalies: [], feeSummary: { totalDiff: 0 }, noteDraft: "" };
+
+    const rawUnreconciledSales = Array.isArray(st.sales)
+      ? st.sales.filter(x => !x.reconciled && /^(bank|банк|cash|бэлэн)/i.test(String(x.paymentType || x.payMethod || x.method || "bank")))
+      : [];
+
+    lastBankPreview = { ...res, branch, rawUnreconciledSales };
+
+    const sumEl = document.getElementById("aiBankReconSummary");
+    const listEl = document.getElementById("aiBankReconList");
+    const noteEl = document.getElementById("aiBankReconNote");
+    const btn = document.getElementById("aiBankApplyBtn");
+
+    if (sumEl) {
+      sumEl.textContent = `${branch} • 95%+: ${res.autoMatches.length}, Нягтлах: ${res.ambiguous.length}, Гажиг: ${res.anomalies.length}, Тулгаагүй гүйлгээ: ${rawUnreconciledSales.length}`;
+    }
+    if (noteEl) {
+      noteEl.value = res.noteDraft || `${branch}: Тулгаагүй бэлэн/банк гүйлгээ ${rawUnreconciledSales.length}, шимтгэлийн зөрүү ${res.feeSummary?.totalDiff || 0} ₮.`;
+    }
+    if (listEl) {
+      if (!res.autoMatches.length && !res.anomalies.length && !rawUnreconciledSales.length) {
+        listEl.innerHTML = `<span style="color:#15803d;">Тулгах зөрүүтэй мөр олдсонгүй.</span>`;
+      } else {
+        const matchHtml = res.autoMatches.map(m =>
+          `<li>95%+ таарсан: <b>${m.match.ref || m.lineId}</b> (${m.amount} ₮, ${m.match.mode})</li>`
+        ).join("");
+        const anomHtml = res.anomalies.map(a =>
+          `<li>Гажиг (${a.type}): <b>${a.lineId}</b> — ${a.amount} ₮</li>`
+        ).join("");
+        const fallbackHtml = (!matchHtml && !anomHtml && rawUnreconciledSales.length)
+          ? `<li>Хуулгын мөр хоосон байна; тулгаагүй гүйлгээ <b>${rawUnreconciledSales.length}</b> ширхэг илэрлээ.</li>`
+          : "";
+        listEl.innerHTML = `<ul style="margin:0;padding-left:18px;">${matchHtml}${anomHtml}${fallbackHtml}</ul>`;
+      }
+    }
+    if (btn) btn.disabled = !(res.autoMatches && res.autoMatches.length > 0);
+  }
+
+  function confirmAiBankReconHighConfidence() {
+    if (!lastBankPreview?.autoMatches?.length || typeof window.applyBankReconMatches !== "function") return;
+    const ok = confirm(`95%+ итгэлтэй ${lastBankPreview.autoMatches.length} банкны холболтыг батлах уу? (Шимтгэлийн зардал автоматаар бичихгүй)`);
+    if (!ok) return;
+    window.applyBankReconMatches(lastBankPreview.autoMatches, { recordFee: false });
+    runAiBankReconPreview();
+  }
+
+  function sendBankDiffToStockClose() {
+    const diffInput = document.getElementById("aiCloseDiffInput");
+    if (!diffInput) return;
+    diffInput.value = Number(lastBankPreview?.feeSummary?.totalDiff || 0);
+    if (typeof runAiStockClosePreview === "function") runAiStockClosePreview();
+    if (typeof showToast === "function") showToast("Банкны зөрүүг Хаалтын Туслах руу дамжууллаа.");
+  }
+
+  function copyAiBankReconNote() {
+    const el = document.getElementById("aiBankReconNote");
+    if (!el || !el.value) return;
+    navigator.clipboard?.writeText(el.value);
+    if (typeof showToast === "function") showToast("Банк тулгалтын тайлбар хуулагдлаа.");
+  }
   </script>
   </body>
 </html>
