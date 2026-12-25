@@ -778,7 +778,9 @@ async function appendVoidReturnMovement(clientTxId) {
       id: `mov_void_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       org_id: orgId,
       type: "VOID_RETURN",
-      productId: resolvePosItemProductId ? resolvePosItemProductId(item) : (item.productId || item.product_id || null),
+     productId: typeof resolvePosItemProductId === 'function'
+        ? resolvePosItemProductId(item, raw.inventoryProducts || [])
+        : (item.productId || item.product_id || null),
       productName: item.name || item.productName || "",
       branch: sale?.branch || branch,
       qty,
@@ -792,25 +794,26 @@ async function appendVoidReturnMovement(clientTxId) {
   raw.inventoryMovements = movs;
   localStorage.setItem(key, JSON.stringify(raw));
 }
-    async function flushQueue() {
+   async function flushQueue() {
       if (!navigator.onLine || !state.session) return;
       const key = scopedKey('pos_queue');
       const queue = loadJson(key, []);
       const remaining = [];
       for (const item of queue) {
         try {
-        const ok = item.action === 'void'
-          ? await voidSaleInSupabase(item.client_tx_id)
-          : await sendSaleToSupabase(item.payload);
-        if (!ok) {
+          const ok = item.action === 'void'
+            ? await voidSaleInSupabase(item.client_tx_id)
+            : await sendSaleToSupabase(item.payload);
+          if (!ok) {
+            remaining.push(item);
+          } else if (item.action === 'void') {
+            await appendVoidReturnMovement(item.client_tx_id);
+          }
+        } catch {
           remaining.push(item);
-        } else if (item.action === 'void') {
-          await appendVoidReturnMovement(item.client_tx_id);
         }
-      } catch {
-        remaining.push(item);
       }
-         
+
       saveJson(key, remaining);
       updateQueueBadge();
       await syncTodaySalesFromServer().catch(() => {});
