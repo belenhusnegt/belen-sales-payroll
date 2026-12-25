@@ -1403,9 +1403,26 @@
       ? window.buildBankReconAssistant({ branch, feeTolerance })
       : { autoMatches: [], ambiguous: [], anomalies: [], feeSummary: { totalDiff: 0 }, noteDraft: "" };
 
-    const rawUnreconciledSales = Array.isArray(st.sales)
-      ? st.sales.filter(x => !x.reconciled && /^(bank|банк|cash|бэлэн)/i.test(String(x.paymentType || x.payMethod || x.method || "bank")))
-      : [];
+    const salesPool = Array.isArray(st.salesTx) ? st.salesTx : [];
+    const cashPool = Array.isArray(st.cashTx) ? st.cashTx : [];
+
+    const unreconciledSales = salesPool.filter(x => {
+      const isDone = Boolean(x.reconciled || x.matchedStatementId || x.reconStatus === "matched" || x.status === "reconciled");
+      if (isDone) return false;
+      const b = String(x.branch || "").trim().toLowerCase();
+      if (branch !== "Бүх салбар" && b && b !== branch.toLowerCase()) return false;
+      const pay = String(x.paymentType || x.payMethod || x.method || x.channel || "bank").toLowerCase();
+      return /bank|банк|card|карт|cash|бэлэн/.test(pay);
+    });
+
+    const unreconciledCash = cashPool.filter(x => {
+      const isDone = Boolean(x.reconciled || x.matchedStatementId);
+      if (isDone) return false;
+      const b = String(x.branch || "").trim().toLowerCase();
+      return branch === "Бүх салбар" || !b || b === branch.toLowerCase();
+    });
+
+    const rawUnreconciledSales = [...unreconciledSales, ...unreconciledCash];
 
     lastBankPreview = { ...res, branch, rawUnreconciledSales };
 
