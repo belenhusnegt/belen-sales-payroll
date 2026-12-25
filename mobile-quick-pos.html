@@ -103,6 +103,45 @@
     }
     .toast.show { display: flex; }
     .hidden { display: none !important; }
+
+    /* AI Сануулга & Тулгалтын картын загвар */
+    .ai-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .ai-banner strong { color: #fcd34d; }
+    .ai-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .ai-card.ok { border-left-color: var(--accent); }
+    .ai-card.warn { border-left-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
+    .ai-card.danger { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.08); }
+    .ai-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .ai-pill {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .ai-pill .k { color: var(--muted); display: block; }
+    .ai-pill .v { font-weight: 700; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -125,18 +164,18 @@
         <label for="orgIdInput">Байгууллагын код (org_id)</label>
         <input id="orgIdInput" type="text" autocomplete="username" placeholder="жнь: aa3e159f-ae26-40f3-a535-22ccfe50250e" />
       </div>
-      <form onsubmit="return false;" style="margin:0;">
-  <div class="col">
-    <label for="pinInput">Салбарын PIN код (4-6 орон)</label>
-    <input id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••" />
-  </div>
-  <label class="row" style="cursor:pointer;">
-    <input id="rememberCheck" type="checkbox" checked style="width:auto;" />
-    <span>Энэ төхөөрөмж дээр санах</span>
-  </label>
-  <button id="loginBtn" class="btn-primary" type="button">Салбарт орох</button>
-  <div id="loginErr" class="meta" style="color:#fca5a5;"></div>
-</form>
+      <form onsubmit="return false;" style="margin:0; display:flex; flex-direction:column; gap:8px;">
+        <div class="col">
+          <label for="pinInput">Салбарын PIN код (4-6 орон)</label>
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••" />
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <input id="rememberCheck" type="checkbox" checked style="width:auto;" />
+          <span>Энэ төхөөрөмж дээр санах</span>
+        </label>
+        <button id="loginBtn" class="btn-primary" type="button">Салбарт орох</button>
+        <div id="loginErr" class="meta" style="color:#fca5a5;"></div>
+      </form>
     </section>
 
     <!-- 2. ҮНДСЭН POS -->
@@ -216,17 +255,21 @@
           <input id="customerInput" type="text" placeholder="жнь: Бат (зээл бол заавал бичнэ)" />
         </div>
 
-    <div id="singlePayBox" class="chips">
-      <button class="chip active" type="button" data-pay="cash">Бэлэн</button>
-      <button class="chip" type="button" data-pay="bank">Данс</button>
-      <button class="chip" type="button" data-pay="credit">Зээл</button>
-      <button class="chip" type="button" data-pay="card">Карт</button>
-    </div>
-    <div id="cardRefBox" class="col hidden" style="margin-top:8px;">
-      <label for="cardRefInput">POS лавлах / сүүлийн 4 орон (заавал биш)</label>
-      <input id="cardRefInput" type="text" maxlength="20" placeholder="жнь: 4821 эсвэл RRN" />
-    </div>
-    <button id="saveBtn" class="btn-primary" type="button" style="width:100%; margin-top:8px; padding:12px 24px; font-size:15px;">Бүртгэх</button>
+        <div id="singlePayBox" class="chips">
+          <button class="chip active" type="button" data-pay="cash">Бэлэн</button>
+          <button class="chip" type="button" data-pay="bank">Данс</button>
+          <button class="chip" type="button" data-pay="credit">Зээл</button>
+          <button class="chip" type="button" data-pay="card">Карт</button>
+        </div>
+        <div id="cardRefBox" class="col hidden" style="margin-top:8px;">
+          <label for="cardRefInput">POS лавлах / сүүлийн 4 орон (заавал биш)</label>
+          <input id="cardRefInput" type="text" maxlength="20" placeholder="жнь: 4821 эсвэл RRN" />
+        </div>
+
+        <!-- AI давхардал / сэжигтэй гүйлгээний шар сануулга баннер -->
+        <div id="dupWarnBanner" class="ai-banner hidden"></div>
+
+        <button id="saveBtn" class="btn-primary" type="button" style="width:100%; margin-top:8px; padding:12px 24px; font-size:15px;">Бүртгэх</button>
 
         <div id="splitPayBox" class="col hidden">
           <div class="row">
@@ -262,32 +305,61 @@
         </div>
         <div id="salesList" class="list"></div>
       </div>
-      <details class="card" id="posReconBox" style="margin-top:12px;">
-  <summary style="cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center;">
-    <span>Оройн ПОС тулгалт (Карт)</span>
-    <span id="recStatusBadge" class="meta">Хүлээгдэж буй</span>
-  </summary>
 
-  <div style="margin-top:10px;">
-    <div class="meta">
-      Апп дээрх карт: <strong id="recSysCard">0 ₮</strong> ·
-      Баримтын тоо: <strong id="recSysCount">0</strong>
-    </div>
+      <!-- ОРОЙН ПОС ХААЛТ & AI ТУЛГАЛТЫН КАРТ -->
+      <details class="card" id="posReconBox" style="margin-top:4px;" open>
+        <summary style="cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+          <span>Оройн ПОС хаалт & тулгалт</span>
+          <span id="recStatusBadge" class="badge">Хүлээгдэж буй</span>
+        </summary>
 
-    <label style="display:block; margin-top:8px; font-size:13px;">ПОС терминалын дүн (₮)</label>
-    <input id="recTermCard" type="number" inputmode="numeric" placeholder="жнь: 120000" style="width:100%; margin-top:4px;" />
+        <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <!-- Бүх төрлийн төлбөрийн нийлбэр -->
+          <div class="ai-summary-grid">
+            <div class="ai-pill">
+              <span class="k">Бэлэн</span>
+              <span id="recSysCash" class="v">0 ₮</span>
+            </div>
+            <div class="ai-pill">
+              <span class="k">Данс / QR</span>
+              <span id="recSysBank" class="v">0 ₮</span>
+            </div>
+            <div class="ai-pill">
+              <span class="k">Карт (<span id="recSysCount">0</span> баримт)</span>
+              <span id="recSysCard" class="v">0 ₮</span>
+            </div>
+            <div class="ai-pill">
+              <span class="k">Зээл</span>
+              <span id="recSysCredit" class="v">0 ₮</span>
+            </div>
+          </div>
 
-    <label style="display:block; margin-top:8px; font-size:13px;">ПОС гүйлгээний тоо</label>
-    <input id="recTermCount" type="number" inputmode="numeric" placeholder="жнь: 3" style="width:100%; margin-top:4px;" />
+          <div class="col">
+            <label for="recTermCard">ПОС терминалын картын дүн (₮)</label>
+            <input id="recTermCard" type="number" inputmode="numeric" placeholder="жнь: 120000" style="width:100%;" />
+          </div>
 
-    <div id="recDiffText" class="meta" style="margin-top:8px;">Зөрүү: ПОС дүн, тоог оруулна уу</div>
+          <div class="col">
+            <label for="recTermCount">ПОС картын гүйлгээний тоо</label>
+            <input id="recTermCount" type="number" inputmode="numeric" placeholder="жнь: 3" style="width:100%;" />
+          </div>
 
-    <input id="recNote" type="text" placeholder="Тайлбар (зөрүүтэй бол заавал)" style="width:100%; margin-top:8px;" />
+          <div id="recDiffText" class="meta">Зөрүү: ПОС дүн, тоог оруулна уу</div>
 
-    <button id="recSaveBtn" type="button" style="width:100%; margin-top:8px;">Тулгалт хадгалах</button>
-    <div id="recSaveMsg" class="meta" style="margin-top:6px;"></div>
-  </div>
-</details>
+          <!-- AI 1 мөр дүгнэлт ба санал -->
+          <div id="aiReconAdvice" class="ai-card">
+            <strong>AI тулгалтын санал:</strong> Өнөөдрийн гүйлгээг шалгаж байна...
+          </div>
+
+          <input id="recNote" type="text" placeholder="Тайлбар (зөрүүтэй бол заавал бичнэ)" style="width:100%;" />
+
+          <div class="row">
+            <button id="recCheckBtn" class="btn-secondary" type="button" style="flex:1;">Зөрүүг шалгах</button>
+            <button id="recSaveBtn" class="btn-primary" type="button" style="flex:1;">Тайлбартай хаах</button>
+          </div>
+          <div id="recSaveMsg" class="meta"></div>
+        </div>
+      </details>
     </section>
   </main>
 
@@ -317,7 +389,7 @@
 
     const LS_SESSION = 'pos_mobile_session_v3';
     const LS_DEVICE = 'pos_device_id';
-    const PAY_LABELS = { cash: 'Бэлэн', bank: 'Данс', credit: 'Зээл', bank_qr: 'Данс' };
+    const PAY_LABELS = { cash: 'Бэлэн', bank: 'Данс', credit: 'Зээл', card: 'Карт', bank_qr: 'Данс' };
 
     let state = {
       session: null,
@@ -377,14 +449,14 @@
         if (!res.ok) throw new Error('PIN баталгаажуулалт амжилтгүй.');
         const data = await res.json();
         const row = Array.isArray(data) ? data[0] : (data?.rpc_pos_login_and_catalog ?? data);
-       const branch = row?.branch_name ?? row?.branch ?? row?.data?.branch_name;
-if (!row?.ok || !branch) {
-  throw new Error(row?.error || 'PIN код таарах салбар олдсонгүй.');
-}
-return {
-  branch,
-  products: Array.isArray(row.products) ? row.products : [],
-};
+        const branch = row?.branch_name ?? row?.branch ?? row?.data?.branch_name;
+        if (!row?.ok || !branch) {
+          throw new Error(row?.error || 'PIN код таарах салбар олдсонгүй.');
+        }
+        return {
+          branch,
+          products: Array.isArray(row.products) ? row.products : [],
+        };
       }
 
       const hit = CONFIG.BRANCH_PINS[pin];
@@ -396,6 +468,7 @@ return {
       state.session = session;
       state.products = (products || []).map(p => ({ ...p }));
       state.cart = [];
+      state.reconLoadedKey = null;
 
       $('orgBadge').textContent = `${session.branch} • PIN`;
       $('orgBadge').className = 'badge ok';
@@ -475,6 +548,7 @@ return {
     function updateSplitHint(total) {
       if (!state.splitMode) {
         $('paySummaryLabel').textContent = PAY_LABELS[state.payMethod] || state.payMethod;
+        checkDuplicateBanner(total);
         return;
       }
       const cash = Number($('cashAmtInput').value || 0);
@@ -482,10 +556,39 @@ return {
       const diff = total - (cash + bank);
       $('splitHint').textContent = diff === 0 ? 'Төлбөр тэнцсэн ✓' : `Зөрүү: ${diff.toLocaleString('mn-MN')} ₮`;
       $('paySummaryLabel').textContent = 'Холимог';
+      checkDuplicateBanner(total);
+    }
+
+    // AI Давхардал шалгах шар баннер (сүүлийн 5 минутад ижил дүн/төлбөр бүртгэгдсэн бол анхааруулна)
+    function checkDuplicateBanner(total) {
+      const banner = $('dupWarnBanner');
+      if (!banner || !state.session || total <= 0) {
+        if (banner) banner.classList.add('hidden');
+        return;
+      }
+      const nowMs = Date.now();
+      const sales = loadJson(scopedKey('pos_sales'), []).filter(x => x.status !== 'voided' && x.day === todayKey());
+      const recentDup = sales.find(x => {
+        const createdMs = new Date(x.created_at || 0).getTime();
+        return Number(x.amount) === Number(total) && (nowMs - createdMs) <= 5 * 60 * 1000;
+      });
+      if (recentDup) {
+        banner.innerHTML = `<strong>⚠ Давхардлын анхааруулга:</strong> ${recentDup.time_str}-д яг ижил <strong>${fmtMnt(total)}</strong> дүнтэй баримт бүртгэгдсэн байна. Дахин бичихээсээ өмнө шалгана уу.`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
     }
 
     function buildPayments(total) {
-      if (!state.splitMode) return [{ method: state.payMethod, amount: total }];
+      if (!state.splitMode) {
+        const p = { method: state.payMethod, amount: total };
+        if (state.payMethod === 'card') {
+          const ref = ($('cardRefInput')?.value || '').trim();
+          if (ref) p.ref = ref;
+        }
+        return [p];
+      }
       const cash = Number($('cashAmtInput').value || 0);
       const bank = Number($('bankAmtInput').value || 0);
       const payments = [];
@@ -519,41 +622,42 @@ return {
       updateSplitHint(total);
     }
 
-   async function sendSaleToSupabase(record) {
-  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
-  const pin =
-    state?.pin ||
-    sessionStorage.getItem('pos_pin') ||
-    localStorage.getItem('pos_pin') ||
-    '';
+    async function sendSaleToSupabase(record) {
+      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+      const pin =
+        state?.pin ||
+        sessionStorage.getItem('pos_pin') ||
+        localStorage.getItem('pos_pin') ||
+        '';
 
-  const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/rpc_pos_create_sale`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': CONFIG.SUPABASE_ANON_KEY,
-      'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-    },
-    body: JSON.stringify({
-      p_org_id: record.org_id,
-      p_pin: pin,
-      p_client_tx_id: record.client_tx_id ?? null,
-      p_branch: record.branch ?? null,
-      p_device_id: record.device_id ?? null,
-      p_customer_nam: record.customer_name ?? null,
-      p_items: record.items ?? [],
-      p_payments: record.payments ?? [],
-      p_amount: Number(record.amount ?? record.total ?? 0),
-      p_day: record.day ?? null,
-      p_status: record.status || 'active',
-      p_time_str: record.time_str ?? null,
-    }),
-  });
+      const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/rpc_pos_create_sale`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': CONFIG.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({
+          p_org_id: record.org_id,
+          p_pin: pin,
+          p_client_tx_id: record.client_tx_id ?? null,
+          p_branch: record.branch ?? null,
+          p_device_id: record.device_id ?? null,
+          p_customer_name: record.customer_name ?? null,
+          p_items: record.items ?? [],
+          p_payments: record.payments ?? [],
+          p_amount: Number(record.amount ?? record.total ?? 0),
+          p_day: record.day ?? null,
+          p_status: record.status || 'active',
+          p_time_str: record.time_str ?? null,
+        }),
+      });
 
-  if (!res.ok) return false;
-  const data = await res.json().catch(() => null);
-  return data?.ok !== false;
-}
+      if (!res.ok) return false;
+      const data = await res.json().catch(() => null);
+      return data?.ok !== false;
+    }
+
     async function voidSaleInSupabase(clientTxId) {
       if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
       const res = await fetch(
@@ -575,43 +679,46 @@ return {
       if (!navigator.onLine || !state.session) return;
       const key = scopedKey('pos_queue');
       const queue = loadJson(key, []);
-      await syncTodaySalesFromServer().catch(() => {});
-      if (!queue.length) return;
       const remaining = [];
       for (const item of queue) {
         try {
-          if (item.action === 'void') await voidSaleInSupabase(item.client_tx_id);
-          else await sendSaleToSupabase(item.payload);
+          const ok = item.action === 'void'
+            ? await voidSaleInSupabase(item.client_tx_id)
+            : await sendSaleToSupabase(item.payload);
+          if (!ok) remaining.push(item);
         } catch {
           remaining.push(item);
         }
       }
       saveJson(key, remaining);
       updateQueueBadge();
+      await syncTodaySalesFromServer().catch(() => {});
     }
+
     async function syncTodaySalesFromServer() {
-  if (!navigator.onLine || !state.session) return;
-  const s = state.session;
-  const params = new URLSearchParams({
-    select: '*',
-    org_id: `eq.${s.org_id}`,
-    branch: `eq.${s.branch_id || s.branch}`,
-    day: `eq.${todayKey()}`,
-    order: 'created_at.asc',
-  });
-  const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?${params}`, {
-    headers: {
-      apikey: CONFIG.SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-    },
-  });
-  if (!res.ok) return;
-  const rows = await res.json();
-  if (Array.isArray(rows)) {
-    saveJson(scopedKey('pos_sales'), rows);
-    renderSales();
-  }
-}
+      if (!navigator.onLine || !state.session) return;
+      const s = state.session;
+      const params = new URLSearchParams({
+        select: '*',
+        org_id: `eq.${s.org_id}`,
+        branch: `eq.${s.branch}`,
+        day: `eq.${todayKey()}`,
+        order: 'created_at.asc',
+      });
+      const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?${params}`, {
+        headers: {
+          apikey: CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        saveJson(scopedKey('pos_sales'), rows);
+        renderSales();
+      }
+    }
+
     function updateQueueBadge() {
       if (!state.session) return;
       const q = loadJson(scopedKey('pos_queue'), []);
@@ -633,169 +740,219 @@ return {
         chip.classList.add('hidden');
       }
     }
-function getTodayCardStats(activeSales) {
-  return (activeSales || []).reduce(
-    (acc, sale) => {
-      const payments = Array.isArray(sale.payments) ? sale.payments : [];
-      const cardSum = payments
-        .filter((p) => p && p.method === 'card')
-        .reduce((s, p) => s + Number(p.amount || 0), 0);
-      if (cardSum > 0) {
-        acc.total += cardSum;
-        acc.count += 1;
-      }
-      return acc;
-    },
-    { total: 0, count: 0 }
-  );
-}
 
-function updateCardReconUI(activeSales) {
-  const stats = getTodayCardStats(activeSales);
-  const elSys = $('recSysCard');
-  const elCnt = $('recSysCount');
-  if (elSys) elSys.textContent = fmtMnt(stats.total);
-  if (elCnt) elCnt.textContent = String(stats.count);
+    function getTodayPaymentStats(activeSales) {
+      const stats = { cash: 0, bank: 0, card: 0, credit: 0, cardCount: 0, dupCount: 0, noRefCardCount: 0 };
+      const seen = new Set();
 
-  const termAmtEl = $('recTermCard');
-  const termCntEl = $('recTermCount');
-  const elDiff = $('recDiffText');
-  const elBadge = $('recStatusBadge');
-  if (!termAmtEl || !termCntEl || !elDiff) return;
+      (activeSales || []).forEach((sale) => {
+        const key = `${sale.amount}|${sale.time_str}`;
+        if (seen.has(key)) stats.dupCount += 1;
+        seen.add(key);
 
-  const rawAmt = termAmtEl.value.trim();
-  const rawCnt = termCntEl.value.trim();
-  if (!rawAmt && !rawCnt) {
-    elDiff.textContent = 'Зөрүү: ПОС дүн, тоог оруулна уу';
-    elDiff.style.color = '';
-    if (elBadge) elBadge.textContent = 'Хүлээгдэж буй';
-    return;
-  }
+        const payments = Array.isArray(sale.payments) ? sale.payments : [];
+        let hasCard = false;
+        let cardMissingRef = false;
 
-  const amtDiff = Number(rawAmt || 0) - stats.total;
-  const cntDiff = Number(rawCnt || 0) - stats.count;
+        payments.forEach((p) => {
+          if (!p) return;
+          const amt = Number(p.amount || 0);
+          if (p.method === 'cash') stats.cash += amt;
+          else if (p.method === 'bank' || p.method === 'bank_qr') stats.bank += amt;
+          else if (p.method === 'credit') stats.credit += amt;
+          else if (p.method === 'card') {
+            stats.card += amt;
+            hasCard = true;
+            if (!p.ref) cardMissingRef = true;
+          }
+        });
 
-  if (amtDiff === 0 && cntDiff === 0) {
-    elDiff.textContent = '✓ Таарсан (Дүн 0 ₮, Тоо 0)';
-    elDiff.style.color = '#16a34a';
-    if (elBadge) elBadge.textContent = 'Таарсан';
-  } else {
-    const signAmt = amtDiff > 0 ? '+' : '';
-    const signCnt = cntDiff > 0 ? '+' : '';
-    elDiff.textContent = `⚠ Зөрүүтэй: Дүн ${signAmt}${fmtMnt(amtDiff)}, Тоо ${signCnt}${cntDiff}`;
-    elDiff.style.color = '#dc2626';
-    if (elBadge) elBadge.textContent = 'Зөрүүтэй';
-  }
-}
+        if (hasCard) {
+          stats.cardCount += 1;
+          if (cardMissingRef) stats.noRefCardCount += 1;
+        }
+      });
 
-async function saveDailyCardRecon() {
-  const msg = $('recSaveMsg');
-  if (!state.session || !navigator.onLine) {
-    if (msg) msg.textContent = 'Интернэт холболт эсвэл нэвтрэлт шаардлагатай.';
-    return;
-  }
-
-  const s = state.session;
-  const branchVal = s.branch || s.branch_id;
-  const dayVal = todayKey();
-  const activeSales = (loadJson(scopedKey('pos_sales'), []) || []).filter(
-    (x) => x.status !== 'voided'
-  );
-  const stats = getTodayCardStats(activeSales);
-
-  const termAmt = Number($('recTermCard')?.value || 0);
-  const termCnt = Number($('recTermCount')?.value || 0);
-  const amtDiff = termAmt - stats.total;
-  const cntDiff = termCnt - stats.count;
-  const note = ($('recNote')?.value || '').trim();
-
-  if ((amtDiff !== 0 || cntDiff !== 0) && !note) {
-    if (msg) msg.textContent = 'Зөрүүтэй үед тайлбар заавал бичнэ үү.';
-    return;
-  }
-
-  const payload = {
-    org_id: s.org_id,
-    branch: branchVal,
-    day: dayVal,
-    system_tx_count: stats.count,
-    terminal_tx_count: termCnt,
-    tx_count_diff: cntDiff,
-    system_card_total: stats.total,
-    terminal_card_total: termAmt,
-    diff_amount: amtDiff,
-    note,
-  };
-
-  const res = await fetch(
-    `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations?on_conflict=org_id,branch,day`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: CONFIG.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      },
-      body: JSON.stringify(payload),
+      return stats;
     }
-  );
 
-  if (res.ok) {
-    if (msg) msg.textContent = 'Тулгалт хадгалагдлаа.';
-    const box = $('posReconBox');
-    if (box) box.open = false;
-  } else {
-    if (msg) msg.textContent = `Хадгалах үед алдаа гарлаа (${res.status}).`;
-  }
-}
+    function updateCardReconUI(activeSales) {
+      const stats = getTodayPaymentStats(activeSales);
+      if ($('recSysCash')) $('recSysCash').textContent = fmtMnt(stats.cash);
+      if ($('recSysBank')) $('recSysBank').textContent = fmtMnt(stats.bank);
+      if ($('recSysCard')) $('recSysCard').textContent = fmtMnt(stats.card);
+      if ($('recSysCredit')) $('recSysCredit').textContent = fmtMnt(stats.credit);
+      if ($('recSysCount')) $('recSysCount').textContent = String(stats.cardCount);
+
+      const termAmtEl = $('recTermCard');
+      const termCntEl = $('recTermCount');
+      const elDiff = $('recDiffText');
+      const elBadge = $('recStatusBadge');
+      const elAdvice = $('aiReconAdvice');
+      if (!termAmtEl || !termCntEl || !elDiff || !elAdvice) return;
+
+      const rawAmt = termAmtEl.value.trim();
+      const rawCnt = termCntEl.value.trim();
+      const hints = [];
+
+      if (stats.dupCount > 0) hints.push(`ижил цаг/дүнтэй ${stats.dupCount} сэжигтэй баримт байна`);
+      if (stats.noRefCardCount > 0) hints.push(`${stats.noRefCardCount} картын гүйлгээнд лавлах дугаар дутуу`);
+
+      if (!rawAmt && !rawCnt) {
+        elDiff.textContent = 'Зөрүү: ПОС дүн, тоог оруулна уу';
+        elDiff.style.color = '';
+        if (elBadge) {
+          elBadge.textContent = 'Хүлээгдэж буй';
+          elBadge.className = 'badge';
+        }
+        elAdvice.className = hints.length ? 'ai-card warn' : 'ai-card';
+        elAdvice.innerHTML = hints.length
+          ? `<strong>AI сануулга:</strong> ${hints.join('; ')}. ПОС терминалын дүн, тоог оруулаад тулгана уу.`
+          : `<strong>AI тулгалтын санал:</strong> ПОС терминал дээрх өнөөдрийн картын нийлбэр дүн, тоог оруулахад зөрүүг автоматаар тайлбарлана.`;
+        return;
+      }
+
+      const amtDiff = Number(rawAmt || 0) - stats.card;
+      const cntDiff = Number(rawCnt || 0) - stats.cardCount;
+
+      if (amtDiff === 0 && cntDiff === 0) {
+        elDiff.textContent = '✓ Таарсан (Дүн 0 ₮, Тоо 0)';
+        elDiff.style.color = '#86efac';
+        if (elBadge) {
+          elBadge.textContent = 'Таарсан';
+          elBadge.className = 'badge ok';
+        }
+        elAdvice.className = 'ai-card ok';
+        elAdvice.innerHTML = `<strong>AI дүгнэлт:</strong> Картын дүн болон баримтын тоо 100% таарсан байна.${hints.length ? ' Гэхдээ: ' + hints.join('; ') + '.' : ' Тайлбаргүйгээр хааж болно.'}`;
+      } else {
+        const signAmt = amtDiff > 0 ? '+' : '';
+        const signCnt = cntDiff > 0 ? '+' : '';
+        elDiff.textContent = `⚠ Зөрүүтэй: Дүн ${signAmt}${fmtMnt(amtDiff)}, Тоо ${signCnt}${cntDiff}`;
+        elDiff.style.color = '#fca5a5';
+        if (elBadge) {
+          elBadge.textContent = 'Зөрүүтэй';
+          elBadge.className = 'badge warn';
+        }
+        elAdvice.className = 'ai-card danger';
+        let reason = 'Холимог/буруу төлбөрийн төрөл сонгосон эсвэл терминалын чек орхигдсон байж болзошгүй.';
+        if (amtDiff > 0) reason = 'ПОС дээр илүү гүйлгээ байна — апп дээр «Данс/Бэлэн» гэж андуурсан эсвэл бүртгээгүй баримт шалгаарай.';
+        else if (amtDiff < 0) reason = 'Апп дээр илүү гүйлгээ байна — цуцлаагүй давхардсан картын баримт байгаа эсэхийг шалгаарай.';
+        if (hints.length) reason += ` (${hints.join('; ')})`;
+        elAdvice.innerHTML = `<strong>AI санал:</strong> ${reason}`;
+      }
+    }
+
+    async function saveDailyCardRecon() {
+      const msg = $('recSaveMsg');
+      if (!state.session || !navigator.onLine) {
+        if (msg) msg.textContent = 'Интернэт холболт эсвэл нэвтрэлт шаардлагатай.';
+        return;
+      }
+
+      const s = state.session;
+      const branchVal = s.branch;
+      const dayVal = todayKey();
+      const activeSales = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+        (x) => x.status !== 'voided'
+      );
+      const stats = getTodayPaymentStats(activeSales);
+
+      const termAmt = Number($('recTermCard')?.value || 0);
+      const termCnt = Number($('recTermCount')?.value || 0);
+      const amtDiff = termAmt - stats.card;
+      const cntDiff = termCnt - stats.cardCount;
+      const note = ($('recNote')?.value || '').trim();
+
+      if ((amtDiff !== 0 || cntDiff !== 0) && !note) {
+        if (msg) msg.textContent = 'Зөрүүтэй үед тайлбар заавал бичнэ үү.';
+        $('recNote')?.focus();
+        return;
+      }
+
+      const payload = {
+        org_id: s.org_id,
+        branch: branchVal,
+        day: dayVal,
+        system_tx_count: stats.cardCount,
+        terminal_tx_count: termCnt,
+        tx_count_diff: cntDiff,
+        system_card_total: stats.card,
+        terminal_card_total: termAmt,
+        diff_amount: amtDiff,
+        note,
+      };
+
+      const res = await fetch(
+        `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations?on_conflict=org_id,branch,day`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+            Prefer: 'resolution=merge-duplicates,return=minimal',
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (res.ok) {
+        if (msg) msg.textContent = '✓ Тулгалт амжилттай хадгалагдлаа.';
+        const box = $('posReconBox');
+        if (box) box.open = false;
+      } else {
+        if (msg) msg.textContent = `Хадгалах үед алдаа гарлаа (${res.status}).`;
+      }
+    }
+
     async function loadTodayCardRecon() {
-  const sess = state?.session || {};
-  const orgId = String(sess.org_id || $('orgIdInput')?.value || '').trim();
-  const branch = String(sess.branch || '').trim();
-  const day = todayKey();
-  if (!orgId || !branch || !day) return;
+      const sess = state?.session || {};
+      const orgId = String(sess.org_id || $('orgIdInput')?.value || '').trim();
+      const branch = String(sess.branch || '').trim();
+      const day = todayKey();
+      if (!orgId || !branch || !day) return;
 
-  const url =
-    `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations` +
-    `?select=*` +
-    `&org_id=eq.${encodeURIComponent(orgId)}` +
-    `&branch=eq.${encodeURIComponent(branch)}` +
-    `&day=eq.${encodeURIComponent(day)}` +
-    `&limit=1`;
+      const url =
+        `${CONFIG.SUPABASE_URL}/rest/v1/pos_daily_reconciliations` +
+        `?select=*` +
+        `&org_id=eq.${encodeURIComponent(orgId)}` +
+        `&branch=eq.${encodeURIComponent(branch)}` +
+        `&day=eq.${encodeURIComponent(day)}` +
+        `&limit=1`;
 
-  try {
-    const res = await fetch(url, {
-      headers: {
-        apikey: CONFIG.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
-      }
-    });
-    if (!res.ok) return;
-    const rows = await res.json();
-    const row = Array.isArray(rows) ? rows[0] : null;
-    if (!row) return;
+      try {
+        const res = await fetch(url, {
+          headers: {
+            apikey: CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+          }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (!row) return;
 
-    const cardEl = $('recTermCard');
-    const countEl = $('recTermCount');
-    const noteEl = $('recNote');
+        const cardEl = $('recTermCard');
+        const countEl = $('recTermCount');
+        const noteEl = $('recNote');
 
-    if (cardEl && document.activeElement !== cardEl && row.terminal_card_total != null) {
-      cardEl.value = String(row.terminal_card_total);
+        if (cardEl && document.activeElement !== cardEl && row.terminal_card_total != null) {
+          cardEl.value = String(row.terminal_card_total);
+        }
+        if (countEl && document.activeElement !== countEl && row.terminal_tx_count != null) {
+          countEl.value = String(row.terminal_tx_count);
+        }
+        if (noteEl && document.activeElement !== noteEl && row.note) {
+          noteEl.value = String(row.note);
+        }
+
+        const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+          (x) => x.status !== 'voided' && x.day === day
+        );
+        updateCardReconUI(active);
+      } catch (_) {}
     }
-    if (countEl && document.activeElement !== countEl && row.terminal_tx_count != null) {
-      countEl.value = String(row.terminal_tx_count);
-    }
-    if (noteEl && document.activeElement !== noteEl && row.note) {
-      noteEl.value = String(row.note);
-    }
 
-    const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
-      (x) => x.status !== 'voided' && x.day === day
-    );
-    updateCardReconUI(active);
-  } catch (_) {}
-}
     function renderSales() {
       if (!state.session) return;
       const all = loadJson(scopedKey('pos_sales'), []).filter(x => x.day === todayKey());
@@ -806,25 +963,25 @@ async function saveDailyCardRecon() {
       const list = $('salesList');
       if (!all.length) {
         list.innerHTML = '<div class="meta">Өнөөдөр бүртгэсэн борлуулалт алга.</div>';
-        return;
-      }
-      list.innerHTML = all.slice().reverse().map(x => `
-        <div class="item ${x.status === 'voided' ? 'voided' : ''}">
-          <div>
-            <div><strong>${fmtMnt(x.amount)}</strong> <span class="meta">${(x.items || []).length} төрөл · ${x.time_str}</span></div>
-            <div class="meta">${x.customer_name ? x.customer_name + ' · ' : ''}${(x.payments || []).map(p => `${PAY_LABELS[p.method] || p.method}:${Number(p.amount).toLocaleString('mn-MN')}`).join(' + ')}</div>
+      } else {
+        list.innerHTML = all.slice().reverse().map(x => `
+          <div class="item ${x.status === 'voided' ? 'voided' : ''}">
+            <div>
+              <div><strong>${fmtMnt(x.amount)}</strong> <span class="meta">${(x.items || []).length} төрөл · ${x.time_str}</span></div>
+              <div class="meta">${x.customer_name ? x.customer_name + ' · ' : ''}${(x.payments || []).map(p => `${PAY_LABELS[p.method] || p.method}:${Number(p.amount).toLocaleString('mn-MN')}${p.ref ? ' (#' + p.ref + ')' : ''}`).join(' + ')}</div>
+            </div>
+            ${x.status === 'voided'
+              ? '<span class="meta">Цуцалсан</span>'
+              : `<button class="btn-danger" data-void="${x.client_tx_id}">Цуцлах</button>`}
           </div>
-          ${x.status === 'voided'
-            ? '<span class="meta">Цуцалсан</span>'
-            : `<button class="btn-danger" data-void="${x.client_tx_id}">Цуцлах</button>`}
-        </div>
-      `).join('');
+        `).join('');
+      }
       updateCardReconUI(active);
       const reconKey = `${state?.session?.org_id || ''}|${state?.session?.branch || ''}|${todayKey()}`;
-  if (state.reconLoadedKey !== reconKey) {
-    state.reconLoadedKey = reconKey;
-    loadTodayCardRecon();
-  }
+      if (state.reconLoadedKey !== reconKey) {
+        state.reconLoadedKey = reconKey;
+        loadTodayCardRecon();
+      }
     }
 
     async function handleSave() {
@@ -885,8 +1042,16 @@ async function saveDailyCardRecon() {
       const queueKey = scopedKey('pos_queue');
       const queue = loadJson(queueKey, []);
       if (navigator.onLine) {
-        try { await sendSaleToSupabase(record); }
-        catch { queue.push({ action: 'insert', client_tx_id: clientTxId, payload: record }); saveJson(queueKey, queue); }
+        try {
+          const ok = await sendSaleToSupabase(record);
+          if (!ok) {
+            queue.push({ action: 'insert', client_tx_id: clientTxId, payload: record });
+            saveJson(queueKey, queue);
+          }
+        } catch {
+          queue.push({ action: 'insert', client_tx_id: clientTxId, payload: record });
+          saveJson(queueKey, queue);
+        }
       } else {
         queue.push({ action: 'insert', client_tx_id: clientTxId, payload: record });
         saveJson(queueKey, queue);
@@ -899,6 +1064,7 @@ async function saveDailyCardRecon() {
       $('customerInput').value = '';
       $('cashAmtInput').value = '0';
       $('bankAmtInput').value = '0';
+      if ($('cardRefInput')) $('cardRefInput').value = '';
       $('qrLabel').textContent = 'Бүртгэгдлээ. Дараагийн борлуулалтад бэлэн.';
 
       renderProducts();
@@ -984,12 +1150,12 @@ async function saveDailyCardRecon() {
         const pin = $('pinInput').value.trim();
         const verified = await verifyBranchPin(orgId, pin);
         const session = { org_id: orgId, branch: verified.branch, logged_at: new Date().toISOString() };
-       sessionStorage.setItem('pos_pin', pin);
-      if ($('rememberCheck').checked) {
-        localStorage.setItem('pos_pin', pin);
-        saveJson(LS_SESSION, { session, products: verified.products });
-      }
-      enterPos(session, verified.products);
+        sessionStorage.setItem('pos_pin', pin);
+        if ($('rememberCheck').checked) {
+          localStorage.setItem('pos_pin', pin);
+          saveJson(LS_SESSION, { session, products: verified.products });
+        }
+        enterPos(session, verified.products);
       } catch (e) {
         $('loginErr').textContent = e.message;
       }
@@ -997,7 +1163,10 @@ async function saveDailyCardRecon() {
 
     $('logoutBtn').addEventListener('click', () => {
       localStorage.removeItem(LS_SESSION);
+      localStorage.removeItem('pos_pin');
+      sessionStorage.removeItem('pos_pin');
       state.session = null;
+      state.reconLoadedKey = null;
       if (state.stream) state.stream.getTracks().forEach(t => t.stop());
       state.scanning = false;
       $('posSection').classList.add('hidden');
@@ -1042,17 +1211,17 @@ async function saveDailyCardRecon() {
     });
 
     $('singlePayBox').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-pay]');
-    if (!btn) return;
-    state.payMethod = btn.dataset.pay;
-    $('singlePayBox').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
-    const cardRefBox = $('cardRefBox');
-    if (cardRefBox) {
-      cardRefBox.classList.toggle('hidden', state.payMethod !== 'card');
-      if (state.payMethod !== 'card' && $('cardRefInput')) $('cardRefInput').value = '';
-    }
-    updateSplitHint(cartTotal());
-  });
+      const btn = e.target.closest('[data-pay]');
+      if (!btn) return;
+      state.payMethod = btn.dataset.pay;
+      $('singlePayBox').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+      const cardRefBox = $('cardRefBox');
+      if (cardRefBox) {
+        cardRefBox.classList.toggle('hidden', state.payMethod !== 'card');
+        if (state.payMethod !== 'card' && $('cardRefInput')) $('cardRefInput').value = '';
+      }
+      updateSplitHint(cartTotal());
+    });
 
     $('toggleSplitBtn').addEventListener('click', () => {
       state.splitMode = !state.splitMode;
@@ -1096,31 +1265,44 @@ async function saveDailyCardRecon() {
       $('orgIdInput').value = saved.session.org_id;
       enterPos(saved.session, saved.products || []);
     }
+
     function bindCardReconEvents() {
-  ['recTermCard', 'recTermCount'].forEach((id) => {
-    const el = $(id);
-    if (!el || el.dataset.reconBound) return;
-    el.dataset.reconBound = '1';
-    el.addEventListener('input', () => {
-      const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
-        (x) => x.status !== 'voided'
-      );
-      updateCardReconUI(active);
-    });
-  });
+      ['recTermCard', 'recTermCount'].forEach((id) => {
+        const el = $(id);
+        if (!el || el.dataset.reconBound) return;
+        el.dataset.reconBound = '1';
+        el.addEventListener('input', () => {
+          const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+            (x) => x.status !== 'voided'
+          );
+          updateCardReconUI(active);
+        });
+      });
 
-  const saveBtn = $('recSaveBtn');
-  if (saveBtn && !saveBtn.dataset.reconBound) {
-    saveBtn.dataset.reconBound = '1';
-    saveBtn.addEventListener('click', saveDailyCardRecon);
-  }
-}
+      const checkBtn = $('recCheckBtn');
+      if (checkBtn && !checkBtn.dataset.reconBound) {
+        checkBtn.dataset.reconBound = '1';
+        checkBtn.addEventListener('click', () => {
+          const active = (loadJson(scopedKey('pos_sales'), []) || []).filter(
+            (x) => x.status !== 'voided'
+          );
+          updateCardReconUI(active);
+          $('recTermCard')?.focus();
+        });
+      }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bindCardReconEvents);
-} else {
-  bindCardReconEvents();
-}
+      const saveBtn = $('recSaveBtn');
+      if (saveBtn && !saveBtn.dataset.reconBound) {
+        saveBtn.dataset.reconBound = '1';
+        saveBtn.addEventListener('click', saveDailyCardRecon);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindCardReconEvents);
+    } else {
+      bindCardReconEvents();
+    }
   </script>
 </body>
 </html>
