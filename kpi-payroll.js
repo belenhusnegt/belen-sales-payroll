@@ -2544,9 +2544,16 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         OUT: '<span class="badge b-bad">Зарлага</span>',
         TRANSFER_IN: '<span class="badge b-info">Шилжүүлэг (+)</span>',
         TRANSFER_OUT: '<span class="badge b-warn">Шилжүүлэг (-)</span>',
-        ADJUST: '<span class="badge b-warn">Тохируулга</span>'
-      };
-      const visibleMovs = getActiveInventoryMovements().filter(m => visibleBranches.includes(m.branch));
+        ADJUST: '<span class="badge b-warn">Тохируулга</span>',
+      sale: '<span class="badge b-bad">Борлуулалт</span>'
+    };
+    const visibleMovs = getActiveInventoryMovements()
+      .filter(m => visibleBranches.includes(String(m.branch || "").trim()))
+      .sort((a, b) => {
+        const ta = Date.parse(a.createdAt || a.created_at || a.date || 0) || 0;
+        const tb = Date.parse(b.createdAt || b.created_at || b.date || 0) || 0;
+        return tb - ta;
+      });
       const lBody = document.getElementById("invLedgerBody");
       if (visibleMovs.length === 0) {
         lBody.innerHTML = `<tr><td colspan="${showCost ? 8 : 7}" class="muted">Барааны гүйлгээний түүх алга.</td></tr>`;
@@ -2563,7 +2570,9 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
               <td class="right" style="color:${q < 0 ? 'var(--danger)' : 'var(--success)'}; font-weight:700;">${q > 0 ? '+' + q : q}</td>
               ${showCost ? `<td class="right">${fmtMoney(m.unitPrice || 0)}</td>` : ''}
               <td>${escapeHtmlAttr(m.note || m.refSaleId || "-")}</td>
-              <td class="no-print"><button type="button" class="btn-danger btn-sm guard-lockable" onclick="deleteInvMovement('${escapeHtmlAttr(m.id)}')">Устгах</button></td>
+              <td class="no-print">${m.source === "mobile_quick_pos"
+              ? '<span class="muted">POS</span>'
+              : `<button type="button" class="btn-danger btn-sm guard-lockable" onclick="deleteInvMovement('${escapeHtmlAttr(m.id)}')">Устгах</button>`}</td>
             </tr>
           `;
         }).join("");
