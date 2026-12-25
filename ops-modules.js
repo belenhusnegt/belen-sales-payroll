@@ -1592,3 +1592,150 @@ window.applyProposedAdjustments = function applyProposedAdjustments(adjustments,
   }
   return { applied: adjustments.length, batchId };
 };
+window.buildBankReconAssistant = function buildBankReconAssistant({
+  branch = "Бүх салбар",
+  feeTolerance = 5000,
+  dateWindowDays = 2
+} = {}) {
+  const st = (typeof state !== "undefined") ? state : (window.state || {});
+  const lines = Array.isArray(st.statementLines) ? st.statementLines : [];
+  const sales = Array.isArray(st.salesTx) ? st.salesTx : [];
+  const cash = Array.isArray(st.cashTx) ? st.cashTx : [];
+
+  const msPerDay = 86400000;
+  const seenSig = new Map();
+  const anomalies = [];
+  const autoMatches = [];
+  const ambiguous = [];
+
+  const candidates = [
+    ...sales.map(s => ({
+      source: "salesTx",
+      id: s.id || s.doc,
+      ref: s.doc || s.id || "",
+      branch: (s.branch || "").trim(),
+      amount: Number(s.total ?? s.amount ?? 0) || 0,
+      date: Date.parse(s.date || s.createdAt || "") || 0,
+      used: Boolean(s.reconciled || s.matchedStatementId)
+    })),
+    ...cash.map(c => ({
+      source: "cashTx",
+      id: c.id,
+      ref: c.ref || c.note || c.id || "",
+      branch: (c.branch || "").trim(),
+      amount: Number(c.amount ?? 0) || 0,
+      date: Date.parse(c.date || c.createdAt || "") || 0,
+      used: Boolean(c.reconciled || c.matchedStatementId)
+    }))
+  ];
+
+  for (const line of lines) {
+    if (line.reconciled || line.matchedTxId) continue;
+    const lBranch = (line.branch || "").trim();
+    if (branch && branch !== "Бүх салбар" && lBranch && lBranch !== branch) continue;
+
+    const amt = Number(line.amount ?? line.credit ?? line.debit ?? 0) || 0;
+    const lDate = Date.parse(line.date || line.postedAt || "") || 0;
+    const sig = `${lDate || "nodate"}::${amt}::${String(line.desc || line.text || "").trim().slice(0, 32)}`;
+    const prevCount = seenSig.get(sig) || 0;
+    seenSig.set(sig, prevCount + 1);
+    if (prevCount >= 1) {
+      anomalies.push({
+        type: "DUP_STATEMENT_LINE",
+        lineId: line.id,
+        amount: amt,
+        desc: line.desc || line.text || ""
+      });
+    }
+
+    let best = null;
+    for (const cand of candidates) {
+      if (cand.used) continue;
+      if (branch && branch !== "Бүх салбар" && cand.branch && cand.branch !== branch) continue;
+      const diffAmt = Math.abs(amt - cand.amount);
+      const diffDays = (lDate && cand.date) ? Math.abs(lDate - cand.date) / msPerDay : 0;
+      if (diffDays > dateWindowDays) continue;
+
+      if (diffAmt === 0 && diffDays <= 1) {
+        best = { cand, confidence: 98, mode: "EXACT", feeDiff: 0 };
+        break;
+      }
+      if (diffAmt > 0 && diffAmt <= feeTolerance && diffDays <= dateWindowDays) {
+        const score = Math.max(70, 92 - Math.round(diffDays * 5));
+        if (!best || score > best.confidence) {
+          best = { cand, confidence: score, mode: "FEE_MATCHED", feeDiff: amt - cand.amount };
+        }
+      }
+    }
+
+    const item = {
+      lineId: line.id,
+      amount: amt,
+      desc: line.desc || line.text || "",
+      match: best ? {
+        source: best.cand.source,
+        txId: best.cand.id,
+        ref: best.cand.ref,
+        confidence: best.confidence,
+        mode: best.mode,
+        feeDiff: best.feeDiff
+      } : null
+    };
+
+    if (best && best.confidence >= 95) autoMatches.push(item);
+    else ambiguous.push(item);
+  }
+
+  const feeTotal = [...autoMatches, ...ambiguous]
+    .filter(x => x.match?.mode === "FEE_MATCHED")
+    .reduce((sum, x) => sum + Number(x.match.feeDiff || 0), 0);
+
+  const noteDraft =
+    `Банк тулгалт (${branch}): 95%+ таарсан ${autoMatches.length}, нягтлах ${ambiguous.length}, гажиг ${anomalies.length}, шимтгэлийн зөрүү ${feeTotal} ₮.`;
+
+  return {
+    branch,
+    autoMatches,
+    ambiguous,
+    anomalies,
+    feeSummary: { count: [...autoMatches, ...ambiguous].filter(x => x.match?.mode === "FEE_MATCHED").length, totalDiff: feeTotal },
+    noteDraft
+  };
+};
+
+window.applyBankReconMatches = function applyBankReconMatches(matches, { recordFee = false } = {}) {
+  const st = (typeof state !== "undefined") ? state : (window.state || {});
+  const lines = Array.isArray(st.statementLines) ? st.statementLines : [];
+  const sales = Array.isArray(st.salesTx) ? st.salesTx : [];
+  const cash = Array.isArray(st.cashTx) ? st.cashTx : [];
+
+  const batchId = `bank_batch_${Date.now()}`;
+  let applied = 0;
+
+  for (const item of (Array.isArray(matches) ? matches : [])) {
+    if (!item?.match) continue;
+    const line = lines.find(l => l.id === item.lineId);
+    if (!line || line.reconciled) continue;
+
+    line.reconciled = true;
+    line.matchedTxId = item.match.txId;
+    line.reconBatchId = batchId;
+
+    const pool = item.match.source === "salesTx" ? sales : cash;
+    const tx = pool.find(t => (t.id || t.doc) === item.match.txId);
+    if (tx) {
+      tx.reconciled = true;
+      tx.matchedStatementId = line.id;
+    }
+
+    if (recordFee && item.match.mode === "FEE_MATCHED" && !line.feeRecorded && typeof window.recordFeeVarianceAsExpense === "function") {
+      window.recordFeeVarianceAsExpense(line, item.match.feeDiff, batchId);
+      line.feeRecorded = true;
+    }
+    applied++;
+  }
+
+  if (typeof saveState === "function") saveState();
+  if (typeof renderAll === "function") renderAll();
+  return { applied, batchId };
+};
