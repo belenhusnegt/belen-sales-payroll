@@ -8,6 +8,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
@@ -349,8 +350,8 @@
             <input type="number" id="stmtFeeTol" value="5000" />
           </div>
           <div>
-            <label>CSV / TXT файл уншуулах</label>
-            <input type="file" accept=".csv,.txt" onchange="handleStmtFile(event)" />
+            <label>CSV / TXT / XLSX файл уншуулах</label>
+            <input type="file" accept=".csv,.txt,.xlsx,.xls" onchange="handleStmtFile(event)" />
           </div>
           <div class="row-actions">
             <button class="btn-primary" onclick="runAutoMatchStatement()">Автоматаар тулгах</button>
