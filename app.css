@@ -331,8 +331,7 @@
 
     @media print {
       body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
-      .topbar, .nav-groups, .tabs-wrap, .toast, .modal-backdrop, .no-print, #authScreen { display: none !important; }
-      table { table-layout: auto; }
+      .topbar, .tabs-wrap, .toast, .modal-backdrop, .no-print, #authScreen { display: none !important; }
       .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
       .tab-panel { display: block !important; }
       .card, .kpi { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }

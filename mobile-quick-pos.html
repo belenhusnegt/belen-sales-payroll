@@ -554,46 +554,22 @@ return {
   const data = await res.json().catch(() => null);
   return data?.ok !== false;
 }
-   async function voidSaleInSupabase(clientTxId) {
-  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
-
-  const session = state?.session || {};
-  const isPinMode = Boolean(session.pin_mode || session.mode === 'pin' || !session.access_token);
-
-  if (isPinMode) {
-    const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/void_mobile_quick_sale`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': CONFIG.SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({
-        p_org_id: session.org_id || null,
-        p_branch: session.branch || null,
-        p_client_tx_id: clientTxId,
-        p_pin: session.pin || null,
-      }),
-    });
-    if (!res.ok) return false;
-    const ok = await res.json().catch(() => false);
-    return Boolean(ok);
-  }
-
-  const res = await fetch(
-    `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?client_tx_id=eq.${encodeURIComponent(clientTxId)}&org_id=eq.${encodeURIComponent(session.org_id || '')}`,
-    {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': CONFIG.SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ status: 'voided' }),
+    async function voidSaleInSupabase(clientTxId) {
+      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return true;
+      const res = await fetch(
+        `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.TABLE_SALES}?client_tx_id=eq.${encodeURIComponent(clientTxId)}&org_id=eq.${encodeURIComponent(state.session.org_id)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': CONFIG.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({ status: 'voided' }),
+        }
+      );
+      return res.ok;
     }
-  );
-  return res.ok;
-}
 
     async function flushQueue() {
       if (!navigator.onLine || !state.session) return;

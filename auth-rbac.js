@@ -756,19 +756,18 @@ function ensureEmployeeRecord(rawName, branchHint = "") {
       String(e?.name || "").trim().toLowerCase() === lower ||
       String(e?.id || "").trim().toLowerCase() === lower
   );
-if (!existing) {
-  existing = {
-  id: "emp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
-  name: cleanName,
-  branch: String(branchHint || "").trim(),
-  baseSalary: 0,
-  monthlyTarget: 0,
-  custTarget: 0,
-  register_no: "",
-  bank_name: "",
-  bank_account: ""
-};
-state.employees.push(existing);
+
+  if (!existing) {
+    if (deletedIds.has(cleanName)) return { id: "", name: "" };
+    existing = {
+      id: "emp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      name: cleanName,
+      branch: String(branchHint || "").trim(),
+      baseSalary: 0,
+      monthlyTarget: 0,
+      custTarget: 0,
+    };
+    state.employees.push(existing);
   } else if (branchHint && !existing.branch) {
     existing.branch = String(branchHint || "").trim();
   }

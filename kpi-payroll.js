@@ -43,32 +43,20 @@ function getBranchMultiplier(branchName) {
     }
 
     function getAllTrackedPeople() {
-  const map = new Map();
-  state.employees.forEach(e => {
-    map.set(e.name.toLowerCase(), {
-      id: e.id,
-      name: e.name,
-      branch: e.branch || "",
-      baseSalary: Number(e.baseSalary) || 0,
-      monthlyTarget: Number(e.monthlyTarget) || 0,
-      custTarget: Number(e.custTarget) || 0,
-      register_no: String(e.register_no ?? e.regNo ?? "").trim().toUpperCase(),
-      bank_name: String(e.bank_name ?? e.bankName ?? "").trim(),
-      bank_account: String(e.bank_account ?? e.bankAccount ?? "").replace(/\s+/g, "")
-    });
-  });
-      const isSyntheticEmpId = (v) => /^emp_\d+_[a-z0-9]+$/i.test(String(v || "").trim());
-      const knownEmpIds = new Set((state.employees || []).map(e => String(e.id || "").trim()));
-
+      const map = new Map();
+      state.employees.forEach(e => {
+        map.set(e.name.toLowerCase(), {
+          id: e.id,
+          name: e.name,
+          branch: e.branch || "",
+          baseSalary: Number(e.baseSalary) || 0,
+          monthlyTarget: Number(e.monthlyTarget) || 0,
+          custTarget: Number(e.custTarget) || 0
+        });
+      });
       getActiveSalesTx().forEach(s => {
-        const rawEmpId = String(s.empId || "").trim();
         const nm = getEmployeeLabel(s.empId);
         if (!nm || nm === "-") return;
-
-        if (!knownEmpIds.has(rawEmpId) && (isSyntheticEmpId(rawEmpId) || isSyntheticEmpId(nm))) {
-          return;
-        }
-
         const key = nm.toLowerCase();
         if (!map.has(key)) {
           map.set(key, {
@@ -77,10 +65,7 @@ function getBranchMultiplier(branchName) {
             branch: s.branch || "",
             baseSalary: 0,
             monthlyTarget: 0,
-            custTarget: 0,
-            register_no: "",
-            bank_name: "",
-            bank_account: ""
+            custTarget: 0
           });
         } else if (!map.get(key).branch && s.branch) {
           map.get(key).branch = s.branch;
@@ -167,7 +152,6 @@ function getBranchMultiplier(branchName) {
     }
 
     function getCurrentMonthPayrollRows() {
-      if (window.PayrollEngine) return window.PayrollEngine.buildMonthRows(document.getElementById("fltMonth")?.value || "2026-12");
       const m = document.getElementById("fltMonth").value || "2026-12";
       const lockedObj = state.payrollLockedMonths[m];
       const isLocked = Boolean(lockedObj);
@@ -336,7 +320,6 @@ function runAndShowPayrollCloseCheck() {
   return cells.slice(0, colCount).join(",");
 }
     function exportPayrollExcel() {
-  if (window.PayrollEngine) return window.PayrollEngine.exportExcel(document.getElementById("fltMonth")?.value || "2026-12");
   const m = document.getElementById("fltMonth").value || "2026-12";
   const rows = getCurrentMonthPayrollRows();
   const chk = runMonthEndIntegrityCheck(m);
@@ -424,7 +407,6 @@ function runAndShowPayrollCloseCheck() {
 }
 
     function lockCurrentPayrollMonth() {
-      if (window.PayrollEngine) return window.PayrollEngine.lockMonth(document.getElementById("fltMonth")?.value || "2026-12");
       const m = document.getElementById("fltMonth").value || "2026-12";
       const stats = computeEmployeeBonuses();
       const snapshot = {};
@@ -621,9 +603,6 @@ function runAndShowPayrollCloseCheck() {
       const baseSalary = Number(document.getElementById("newEmpBase").value) || 0;
       const monthlyTarget = Number(document.getElementById("newEmpTarget").value) || 0;
       const custTarget = Number(document.getElementById("newEmpCust").value) || 0;
-      const registerNo = (document.getElementById("newEmpRegNo")?.value || "").trim().toUpperCase();
-      const bankName = (document.getElementById("newEmpBankName")?.value || "").trim();
-      const bankAccount = (document.getElementById("newEmpBankAccount")?.value || "").replace(/\s+/g, "");
       if (!name) {
         showToast("Нэрийг оруулна уу.");
         return;
@@ -633,15 +612,9 @@ function runAndShowPayrollCloseCheck() {
       emp.baseSalary = baseSalary;
       emp.monthlyTarget = monthlyTarget;
       emp.custTarget = custTarget;
-      emp.register_no = registerNo;
-      emp.bank_name = bankName;
-      emp.bank_account = bankAccount;
 
       document.getElementById("newEmpName").value = "";
       document.getElementById("newEmpBranch").value = "";
-      if (document.getElementById("newEmpRegNo")) document.getElementById("newEmpRegNo").value = "";
-      if (document.getElementById("newEmpBankName")) document.getElementById("newEmpBankName").value = "";
-      if (document.getElementById("newEmpBankAccount")) document.getElementById("newEmpBankAccount").value = "";
       populateSelects();
       saveState();
       renderAll();
@@ -863,38 +836,10 @@ document.getElementById("kpiMultInfo").textContent = multTxt + recTxt;
               </tr>
             `;
           }).join("");
-const activeOrgId = String(
-  state?.session?.org_id ||
-  state?.org_id ||
-  window.CURRENT_ORG_ID ||
-  ""
-).trim();
-
-const safeQuickSalesCache = Array.isArray(window.__bhQuickSalesCache)
-  ? window.__bhQuickSalesCache.filter(row => {
-      const rowOrg = String(row?.org_id ?? row?.orgId ?? "").trim();
-      return Boolean(activeOrgId) && rowOrg === activeOrgId;
-    })
-  : [];
-
-const displaySalesRows = (
+const displaySalesRows =
   typeof mergeQuickSalesIntoSalesList === "function"
-    ? mergeQuickSalesIntoSalesList(filtered, safeQuickSalesCache)
-    : filtered
-)
-  .filter(row => {
-    const rowOrg = String(row?.org_id ?? row?.orgId ?? "").trim();
-    return !rowOrg || !activeOrgId || rowOrg === activeOrgId;
-  })
-  .slice()
-  .sort((a, b) => {
-    const da = String(a?.date || a?.day || String(a?.created_at || "")).slice(0, 10);
-    const db = String(b?.date || b?.day || String(b?.created_at || "")).slice(0, 10);
-    if (da !== db) return db.localeCompare(da);
-    const ta = String(a?.created_at || a?.id || "");
-    const tb = String(b?.created_at || b?.id || "");
-    return tb.localeCompare(ta);
-  });
+    ? mergeQuickSalesIntoSalesList(filtered, window.__bhQuickSalesCache)
+    : filtered;
 
 document.getElementById("salesBody").innerHTML = displaySalesRows.length === 0
   ? '<tr><td colspan="12" class="muted">Шүүлтүүрт тохирох борлуулалт олдсонгүй.</td></tr>'
@@ -1549,7 +1494,6 @@ function mapQuickSalesForRecon(cacheList) {
     }
 
     function renderPayroll() {
-      if (window.PayrollEngine) return window.PayrollEngine.renderPayrollTab();
       const m = document.getElementById("fltMonth").value || "2026-12";
       const lockedObj = state.payrollLockedMonths[m];
       const isLocked = Boolean(lockedObj);
@@ -1660,50 +1604,24 @@ function mapQuickSalesForRecon(cacheList) {
       } else {
         detailBox.style.display = "none";
       }
-const people = getAllTrackedPeople();
+
+      const people = getAllTrackedPeople();
       document.getElementById("empManageBody").innerHTML = people.length === 0
-  ? '<tr><td colspan="8" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
-  : people.map(emp => `
-    <tr>
-      <td><b>${escapeHtmlAttr(emp.name)}</b></td>
-      <td>${escapeHtmlAttr(emp.branch || "-")}</td>
-      <td>
-        <input type="text" value="${escapeHtmlAttr(emp.register_no || "")}" placeholder="УБ99112233" ${isLocked ? "disabled" : ""}
-          onchange="updateEmpBankFieldByName('${escapeHtmlAttr(emp.name)}', 'register_no', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
-      </td>
-      <td>
-        <input type="text" value="${escapeHtmlAttr(emp.bank_name || "")}" placeholder="Хаан банк" ${isLocked ? "disabled" : ""}
-          onchange="updateEmpBankFieldByName('${escapeHtmlAttr(emp.name)}', 'bank_name', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
-      </td>
-      <td>
-        <input type="text" value="${escapeHtmlAttr(emp.bank_account || "")}" placeholder="5000123456" ${isLocked ? "disabled" : ""}
-          onchange="updateEmpBankFieldByName('${escapeHtmlAttr(emp.name)}', 'bank_account', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
-      </td>
-      <td class="right">
-        <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${escapeHtmlAttr(emp.name)}', this.value, '${escapeHtmlAttr(emp.branch || "")}')">
-      </td>
-      <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
-      <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${escapeHtmlAttr(emp.name)}')">Устгах</button></td>
-    </tr>
-  `).join("");
+        ? '<tr><td colspan="5" class="muted">Хараахан хүн бүртгэгдээгүй байна. Дээрх талбарт нэр бичиж нэмнэ үү.</td></tr>'
+        : people.map(emp => `
+            <tr>
+              <td><b>${escapeHtmlAttr(emp.name)}</b></td>
+              <td>${escapeHtmlAttr(emp.branch || "—")}</td>
+              <td class="right">
+                <input type="number" value="${emp.baseSalary}" ${isLocked ? "disabled" : ""} onchange="updateEmpBaseSalaryByName('${emp.name.replace(/'/g, "\\'")}', this.value)" style="width:140px; text-align:right;" />
+              </td>
+              <td class="right">${fmtMoney(emp.monthlyTarget)}</td>
+              <td><button class="btn-danger btn-sm guard-lockable" ${isLocked ? "disabled" : ""} onclick="deleteEmployeeByName('${emp.name.replace(/'/g, "\\'")}')">Устгах</button></td>
+            </tr>
+          `).join("");
       renderPayrollCloseCheckBanner();
     }
-function updateEmpBankFieldByName(name, field, rawValue, branchHint = "") {
-  const emp = ensureEmployeeRecord(name, branchHint);
-  if (!emp || !emp.name) return;
 
-  const val = String(rawValue ?? "");
-  if (field === "register_no") {
-    emp.register_no = val.trim().toUpperCase();
-  } else if (field === "bank_name") {
-    emp.bank_name = val.trim();
-  } else if (field === "bank_account") {
-    emp.bank_account = val.replace(/\s+/g, "");
-  }
-
-  saveState();
-  if (typeof renderPayrollTable === "function") renderPayrollTable();
-}
     function getFilteredCashTx() {
       const m = (document.getElementById("cashFltMonth") && document.getElementById("cashFltMonth").value) || "";
       const t = (document.getElementById("cashFltType") && document.getElementById("cashFltType").value) || "Бүгд";

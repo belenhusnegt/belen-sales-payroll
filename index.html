@@ -621,20 +621,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <h2 style="margin:0;">Цалингийн тооцоо (Үндсэн цалин + Урамшуулал - НДШ 11.5% - ХХОАТ 10%)</h2>
           <div class="row-actions no-print">
-                        <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
-            <select id="payrollOvertimeBasis" onchange="window.PayrollEngine.setBasis(this.value)" style="width:auto;">
-              <option value="fixed_168">Норм: 168 цаг (Тогтмол)</option>
-              <option value="calendar_workdays">Норм: Хуанлийн ажлын өдөр × 8</option>
-            </select>
-            <span id="payrollNormInfo" class="muted"></span>
-            <select id="payrollPrintMode" onchange="window.PayrollEngine.setPrintMode(this.value)" style="width:auto;">
-              <option value="FULL">Горим: Бүрэн</option>
-              <option value="ADVANCE">Горим: Аванс (Хэвлэх)</option>
-              <option value="BALANCE">Горим: Үлдэгдэл цалин (Хэвлэх)</option>
-            </select>
-            <button class="btn-light btn-sm" onclick="window.PayrollEngine.applyAdvancePreset(0.4)">Аванс 40%</button>
-            <button class="btn-light btn-sm" onclick="window.PayrollEngine.applyAdvancePreset(0.5)">Аванс 50%</button>
-            <button class="btn-light btn-sm" onclick="window.PayrollEngine.applyAdvancePreset(0)">Аванс цэвэрлэх</button>
+            <span id="payrollLockBadge" class="badge b-warn">Ноорог төлөв</span>
             <button class="btn-primary btn-sm" onclick="exportPayrollExcel()">Excel рүү татах</button>
             <button class="btn-light btn-sm" id="btnMonthEndCheck" onclick="runAndShowPayrollCloseCheck()">Хаалтын чек</button>
             <button class="btn-success btn-sm" id="btnLockPayroll" onclick="lockCurrentPayrollMonth()">Сарын цалин батлах &amp; Түгжих</button>
@@ -645,7 +632,7 @@
         <div id="payrollCloseCheckBanner" class="health-banner ok no-print" style="margin-bottom:12px;"></div>
         <div style="overflow-x:auto;">
           <table>
-            <thead id="payrollHead">
+            <thead>
               <tr>
                 <th>Хариуцсан хүн / Ажилтан</th>
                 <th>Салбар</th>
@@ -706,18 +693,6 @@
             <label>Шинэ хэрэглэгч төлөвлөгөө</label>
             <input type="number" id="newEmpCust" value="0" />
           </div>
-          <div>
-  <label>Регистр</label>
-  <input type="text" id="newEmpRegNo" placeholder="УБ99112233" />
-</div>
-<div>
-  <label>Банк</label>
-  <input type="text" id="newEmpBankName" placeholder="Хаан банк" />
-</div>
-<div>
-  <label>Дансны дугаар</label>
-  <input type="text" id="newEmpBankAccount" placeholder="5000123456" />
-</div>
           <div style="display:flex; align-items:flex-end;">
             <button class="btn-primary" style="width:100%;" onclick="addEmployee()">+ Нэмэх</button>
           </div>
@@ -725,17 +700,14 @@
         <div style="overflow-x:auto;">
           <table>
             <thead>
-             <tr>
-              <th>Нэр</th>
-              <th>Салбар</th>
-              <th>Регистр</th>
-              <th>Банк</th>
-              <th>Дансны дугаар</th>
-              <th class="right">Үндсэн цалин (₮)</th>
-              <th class="right">Сарын төлөвлөгөө (₮)</th>
-              <th>Устгах</th>
-            </tr>
-           </thead>
+              <tr>
+                <th>Нэр</th>
+                <th>Салбар</th>
+                <th class="right">Үндсэн цалин (₮)</th>
+                <th class="right">Сарын төлөвлөгөө (₮)</th>
+                <th>Устгах</th>
+              </tr>
+            </thead>
             <tbody id="empManageBody"></tbody>
           </table>
         </div>
@@ -1310,12 +1282,11 @@
 
   <div class="toast" id="toastBox"></div>
 
-  <script src="./core.js?v=20261223-1"></script>
-<script src="./auth-rbac.js?v=20261223-1"></script>
-<script src="./ops-modules.js?v=20261223-1"></script>
-<script src="./kpi-payroll.js?v=20261223-1"></script>
-<script src="./payroll-engine.js?v=20261223-1"></script>
-<script src="./finance-tabs.js?v=20261223-1"></script>
-<script src="./ui-guards.js?v=20261223-1"></script>
+  <script src="./core.js?v=20261222-2"></script>
+<script src="./auth-rbac.js?v=20261222-2"></script>
+<script src="./ops-modules.js?v=20261222-2"></script>
+<script src="./kpi-payroll.js?v=20261222-2"></script>
+<script src="./finance-tabs.js?v=20261222-2"></script>
+<script src="./ui-guards.js?v=20261222-2"></script>
   </body>
 </html>
