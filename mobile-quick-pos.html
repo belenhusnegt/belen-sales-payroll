@@ -544,7 +544,7 @@ function computeMobilePosStock(product, branch, orgId) {
   const posSales = JSON.parse(localStorage.getItem(`pos_sales_${orgId}_${branch}`) || "[]");
   let posDelta = 0;
   for (const sale of posSales) {
-    if (sale?.status === "void" || sale?.voided) continue;
+    if (sale?.status === "void" || sale?.status === "voided" || sale?.voided) continue;
     const txKey = String(sale?.client_tx_id || sale?.id || "");
     if (txKey && linkedTxIds.has(txKey)) continue;
 
@@ -768,9 +768,15 @@ async function appendVoidReturnMovement(clientTxId) {
   const posSales = JSON.parse(localStorage.getItem(`pos_sales_${orgId}_${branch}`) || "[]");
   const sale = posSales.find(s => s.client_tx_id === clientTxId || s.id === clientTxId);
   const items = sale?.items || sale?.lines || [];
-  if (!items.length) return;
+  if (!items.length) {
+    console.warn('[VOID_RETURN] items олдсонгүй:', clientTxId);
+    return;
+  }
 
   const nowIso = new Date().toISOString();
+  const dateStr = nowIso.slice(0, 10);
+  let added = 0;
+
   for (const item of items) {
     const qty = Math.abs(Number(item.qty ?? item.quantity ?? 0));
     if (!qty) continue;
@@ -778,7 +784,7 @@ async function appendVoidReturnMovement(clientTxId) {
       id: `mov_void_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       org_id: orgId,
       type: "VOID_RETURN",
-     productId: typeof resolvePosItemProductId === 'function'
+      productId: typeof resolvePosItemProductId === 'function'
         ? resolvePosItemProductId(item, raw.inventoryProducts || [])
         : (item.productId || item.product_id || null),
       productName: item.name || item.productName || "",
@@ -787,8 +793,15 @@ async function appendVoidReturnMovement(clientTxId) {
       refSaleId: sale?.id || null,
       client_tx_id: clientTxId,
       note: `POS цуцлалт (${sale?.receiptNo || clientTxId})`,
+      date: dateStr,
       createdAt: nowIso
     });
+    added++;
+  }
+
+  if (!added) {
+    console.warn('[VOID_RETURN] qty=0 тул нэмэгдсэнгүй:', clientTxId);
+    return;
   }
 
   raw.inventoryMovements = movs;
@@ -1201,7 +1214,7 @@ async function appendVoidReturnMovement(clientTxId) {
       $('saveBtn').disabled = false;
     }
 
-    function voidSale(clientTxId) {
+    async function voidSale(clientTxId) {
       if (!state.session) return;
       const salesKey = scopedKey('pos_sales');
       const sales = loadJson(salesKey, []);
@@ -1214,11 +1227,15 @@ async function appendVoidReturnMovement(clientTxId) {
       }
       saveJson(salesKey, sales);
 
+      await appendVoidReturnMovement(clientTxId);
+
       const queueKey = scopedKey('pos_queue');
       const queue = loadJson(queueKey, []);
-      queue.push({ action: 'void', client_tx_id: clientTxId });
-      saveJson(queueKey, queue);
-      flushQueue();
+      if (!queue.some(q => q.action === 'void' && q.client_tx_id === clientTxId)) {
+        queue.push({ action: 'void', client_tx_id: clientTxId });
+        saveJson(queueKey, queue);
+      }
+      await flushQueue();
 
       renderProducts();
       renderSales();
