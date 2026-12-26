@@ -1841,12 +1841,16 @@ window.applyBankReconMatches = function applyBankReconMatches(matches, { recordF
 };
 
 async function copyAiCloseNoteDraft() {
-  const draftEl = document.getElementById("aiCloseNoteDraft");
-  const mirrorEl = document.getElementById("aiCloseNotePreviewMirror");
-  const text = (draftEl?.value || mirrorEl?.textContent || "").trim();
+  const draftEl =
+    document.getElementById("aiCloseNoteDraft") ||
+    document.getElementById("aiBankReconNote") ||
+    document.getElementById("closeSummaryNoteMirror");
+
+  const mirrorText = (document.getElementById("closeSummaryNoteMirror")?.value || "").trim();
+  const text = ((draftEl?.value ?? draftEl?.textContent) || "").trim() || mirrorText;
 
   if (!text) {
-    if (typeof showToast === "function") showToast("Хуулах тайлбар алга байна.");
+    if (typeof showToast === "function") showToast("Хуулах тайлбар хоосон байна.");
     return false;
   }
 
@@ -1859,6 +1863,7 @@ async function copyAiCloseNoteDraft() {
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
       document.execCommand("copy");
       ta.remove();
@@ -1866,11 +1871,20 @@ async function copyAiCloseNoteDraft() {
     if (typeof showToast === "function") showToast("Хаалтын тайлбар хуулагдлаа.");
     return true;
   } catch (_) {
-    if (draftEl) {
-      draftEl.focus();
-      draftEl.select();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (ok) {
+      if (typeof showToast === "function") showToast("Хаалтын тайлбар хуулагдлаа.");
+      return true;
     }
-    if (typeof showToast === "function") showToast("Текстийг сонголоо, Ctrl+C дарж хуулна уу.");
+    if (typeof showToast === "function") showToast("Хуулахад алдаа гарлаа, Ctrl+C дарна уу.");
     return false;
   }
 }
