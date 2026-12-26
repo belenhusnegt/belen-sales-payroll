@@ -1559,8 +1559,12 @@ const workDays = workMode === "calendar" ? calDays : fixedDays;
 const enriched = rows.map(r => {
   const emp = (state.employees || []).find(e => e.name === r.name) || {};
   const otHours = Number(r.otHours ?? emp.otHours ?? 0);
-  const hourlyBase = Number(r.base || 0) / (workDays * 8);
-  const otPay = Math.round(otHours * hourlyBase * otMult);
+const rawRate = emp.otRate ?? r.otRate;
+const otMultEmp = rawRate !== undefined && rawRate !== "" && Number(rawRate) > 0
+  ? (Number(rawRate) > 10 ? Number(rawRate) / 100 : Number(rawRate))
+  : otMult;
+const hourlyBase = Number(r.base || 0) / (workDays * 8);
+const otPay = Math.round(otHours * hourlyBase * otMultEmp);
   const deduction = Number(r.deduction ?? emp.deduction ?? 0);
   const grossWithOt = Number(r.gross || 0) + otPay;
   const otTaxEst = Math.round(otPay * 0.215); // эсвэл доорх netWithOt-ийн яг татвартай уялдуулна
@@ -1573,6 +1577,7 @@ const enriched = rows.map(r => {
     bankName: emp.bankName || r.bankName || "—",
     bankAccount: emp.bankAccount || r.bankAccount || "—",
     otHours,
+    otRate: rawRate ?? "",
     otPay,
     deduction,
     grossWithOt,
@@ -1583,7 +1588,7 @@ const enriched = rows.map(r => {
 });
 
 document.getElementById("payrollBody").innerHTML = enriched.length === 0
-  ? '<tr><td colspan="16" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>'
+  ? '<tr><td colspan="17" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>'
   : enriched.map(r => `
       <tr class="${mode === "advance" ? "print-mode-advance" : mode === "final" ? "print-mode-final" : ""}">
         <td><b>${escapeHtmlAttr(r.name)}</b></td>
@@ -1594,6 +1599,7 @@ document.getElementById("payrollBody").innerHTML = enriched.length === 0
         <td class="right">${fmtMoney(r.base)}</td>
         <td class="right">${fmtMoney(r.bonus)}</td>
         <td class="right"><input type="number" min="0" step="0.5" value="${escapeHtmlAttr(r.otHours)}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'otHours', this.value)" style="width:72px; text-align:right;" /></td>
+        <td class="right"><input type="number" min="0" step="10" placeholder="${escapeHtmlAttr(Math.round(otMult * 100))}" value="${escapeHtmlAttr(r.otRate ?? "")}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'otRate', this.value)" style="width:74px; text-align:right;" /></td>
         <td class="right">${fmtMoney(r.otPay)}</td>
         <td class="right"><b>${fmtMoney(r.grossWithOt)}</b></td>
         <td class="right">${fmtMoney(r.ndsh)}</td>
