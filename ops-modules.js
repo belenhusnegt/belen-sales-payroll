@@ -1554,11 +1554,27 @@ window.handleMatrixCsvFile = async function handleMatrixCsvFile(input) {
   }
   input.value = "";
 };
+window.getStatementFeeBreakdown = function getStatementFeeBreakdown() {
+  const s = window.__lastStmtFeeSummary || {};
+  const bankFeeTotal = Number(s.smallFeeTotal ?? s.feeTotal ?? 0) || 0;
+  const qpayFeeTotal = Number(s.qpayFeeTotal ?? 0) || 0;
+  return {
+    fileName: s.fileName || "",
+    bankFeeTotal,
+    qpayFeeTotal,
+    totalStmtFees: Number((bankFeeTotal + qpayFeeTotal).toFixed(2)),
+    feeCount: Number(s.feeCount || 0),
+    qpayCount: Array.isArray(s.qpayFeeItems) ? s.qpayFeeItems.length : 0
+  };
+};
 window.buildStockAndCloseAssistant = function buildStockAndCloseAssistant({ branch = "Төв аймаг", closeDiff = 0 } = {}) {
   const st = window.state || {};
   const products = Array.isArray(st.inventoryProducts) ? st.inventoryProducts : [];
   const movements = Array.isArray(st.inventoryMovements) ? st.inventoryMovements : [];
   const orgId = st.orgId || window.currentOrgId || null;
+      const stmtFees = typeof window.getStatementFeeBreakdown === "function"
+    ? window.getStatementFeeBreakdown()
+    : { bankFeeTotal: 0, qpayFeeTotal: 0, totalStmtFees: 0 };
 
   const stockByKey = new Map();
   const voidReturnByTx = new Map();
@@ -1615,10 +1631,10 @@ window.buildStockAndCloseAssistant = function buildStockAndCloseAssistant({ bran
   const diff = Number(closeDiff) || 0;
   const noteDraft =
     issues.length === 0 && diff === 0
-      ? `${branch}: Үлдэгдэл болон хаалтын зөрүү 0, нэмэлт тохируулга шаардлагагүй.`
-      : `${branch}: ${issues.length} гажиг, хаалтын зөрүү ${diff} ₮; санал болгосон ADJUSTMENT ${proposedAdjustments.length} мөр шалгаж баталгаажуулна.`;
+      ? `${branch}: Үлдэгдэл болон хаалтын зөрүү 0, хуулгын шимтгэл ${stmtFees.totalStmtFees} ₮ (банк ${stmtFees.bankFeeTotal}, QPay ${stmtFees.qpayFeeTotal}).`
+      : `${branch}: ${issues.length} гажиг, хаалтын зөрүү ${diff} ₮; санал болгосон ADJUSTMENT ${proposedAdjustments.length} мөр шалгаж баталгаажуулна. Хуулгын шимтгэл ${stmtFees.totalStmtFees} ₮ (банк ${stmtFees.bankFeeTotal}, QPay ${stmtFees.qpayFeeTotal}).`;
 
-  return { branch, issues, proposedAdjustments, noteDraft };
+  return { branch, issues, proposedAdjustments, statementFees: stmtFees, noteDraft };
 };
 
 window.applyProposedAdjustments = function applyProposedAdjustments(adjustments, confirmNote = "") {
