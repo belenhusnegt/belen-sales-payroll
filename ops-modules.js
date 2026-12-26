@@ -1875,3 +1875,36 @@ async function copyAiCloseNoteDraft() {
   }
 }
 window.copyAiCloseNoteDraft = copyAiCloseNoteDraft;
+function getUnifiedCloseSnapshot() {
+  const hasStmt = Array.isArray(window.state?.statementLines) && window.state.statementLines.length > 0;
+  const fee = hasStmt ? (window.__lastStmtFeeSummary || {}) : {};
+  const bankFee = Number(fee.bankFee || 0);
+  const qpayFee = Number(fee.qpayFee || 0);
+  const totalFee = hasStmt ? Number(fee.totalFee ?? (bankFee + qpayFee)) : 0;
+
+  const branch = document.getElementById("fltBranch")?.value || "Төв аймаг";
+  const month = document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
+  const diff = hasStmt ? Number(window.__lastCloseDiff || 0) : 0;
+  const unmatchedCount = hasStmt ? Number(window.__lastUnmatchedCount || 0) : 0;
+
+  const note = `${branch}: Үлдэгдэл болон хаалтын зөрүү ${diff.toLocaleString("mn-MN")}, хуулгын шимтгэл ${totalFee.toLocaleString("mn-MN")} ₮ (банк ${bankFee.toLocaleString("mn-MN")}, QPay ${qpayFee.toLocaleString("mn-MN")}).`;
+
+  return { branch, month, diff, bankFee, qpayFee, totalFee, unmatchedCount, note };
+}
+
+function refreshUnifiedCloseSummary() {
+  const s = getUnifiedCloseSnapshot();
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+  setText("closeSummaryMeta", `Салбар: ${s.branch} • Сар: ${s.month} • Төлөв: ${s.unmatchedCount === 0 && s.diff === 0 ? "Тулгагдсан" : "Хянагдаж буй"}`);
+  setText("closeKpiDiff", `${s.diff.toLocaleString("mn-MN")} ₮`);
+  setText("closeKpiFeeTotal", `${s.totalFee.toLocaleString("mn-MN")} ₮`);
+  setText("closeKpiFeeBreakdown", `Банк ${s.bankFee.toLocaleString("mn-MN")} • QPay ${s.qpayFee.toLocaleString("mn-MN")}`);
+  setText("closeKpiUnmatched", String(s.unmatchedCount));
+
+  const mirror = document.getElementById("closeSummaryNoteMirror");
+  if (mirror) mirror.value = s.note;
+}
+
+window.getUnifiedCloseSnapshot = getUnifiedCloseSnapshot;
+window.refreshUnifiedCloseSummary = refreshUnifiedCloseSummary;
