@@ -603,6 +603,9 @@ function runAndShowPayrollCloseCheck() {
       const baseSalary = Number(document.getElementById("newEmpBase").value) || 0;
       const monthlyTarget = Number(document.getElementById("newEmpTarget").value) || 0;
       const custTarget = Number(document.getElementById("newEmpCust").value) || 0;
+      const regNo = (document.getElementById("newEmpRegNo")?.value || "").trim();
+      const bankName = (document.getElementById("newEmpBankName")?.value || "").trim();
+      const bankAccount = (document.getElementById("newEmpBankAccount")?.value || "").trim();
       if (!name) {
         showToast("Нэрийг оруулна уу.");
         return;
@@ -612,6 +615,11 @@ function runAndShowPayrollCloseCheck() {
       emp.baseSalary = baseSalary;
       emp.monthlyTarget = monthlyTarget;
       emp.custTarget = custTarget;
+      emp.regNo = regNo || emp.regNo || "";
+      emp.bankName = bankName || emp.bankName || "";
+      emp.bankAccount = bankAccount || emp.bankAccount || "";
+      emp.otHours = Number(emp.otHours ?? 0);
+      emp.deduction = Number(emp.deduction ?? 0);
 
       document.getElementById("newEmpName").value = "";
       document.getElementById("newEmpBranch").value = "";
