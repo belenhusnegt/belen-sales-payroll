@@ -457,6 +457,7 @@ function runAndShowPayrollCloseCheck() {
         net,
         netWithOt: net
       };
+   });
       const lockPayload = {
         lockedAt: new Date().toISOString().slice(0, 10),
         rows: snapshot
