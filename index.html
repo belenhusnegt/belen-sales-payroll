@@ -1504,6 +1504,19 @@
       if (!noteEl.value.trim() || noteEl.value.trim() === prevAuto.trim()) {
         noteEl.value = assistant.noteDraft;
         noteEl.dataset.autoNoteDraft = assistant.noteDraft;
+        const bankNoteEl = document.getElementById("aiBankReconNote");
+const bankWrap = bankNoteEl ? bankNoteEl.parentElement : null;
+if (bankWrap) {
+  let mirror = document.getElementById("aiCloseNotePreviewMirror");
+  if (!mirror) {
+    mirror = document.createElement("div");
+    mirror.id = "aiCloseNotePreviewMirror";
+    mirror.style.cssText =
+      "margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;color:#0f172a;white-space:pre-wrap;";
+    bankWrap.insertBefore(mirror, bankNoteEl.nextSibling);
+  }
+  mirror.textContent = "Хаалтын тайлбар (" + branch + "): " + noteEl.value;
+}
       }
     }
   }
