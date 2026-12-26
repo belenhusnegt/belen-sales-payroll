@@ -1599,7 +1599,7 @@ document.getElementById("payrollBody").innerHTML = enriched.length === 0
         <td class="right">${fmtMoney(r.base)}</td>
         <td class="right">${fmtMoney(r.bonus)}</td>
         <td class="right"><input type="number" min="0" step="0.5" value="${escapeHtmlAttr(r.otHours)}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'otHours', this.value)" style="width:72px; text-align:right;" /></td>
-        <td class="right"><input type="number" min="0" step="10" placeholder="${escapeHtmlAttr(Math.round(otMult * 100))}" value="${escapeHtmlAttr(r.otRate ?? "")}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'otRate', this.value)" style="width:74px; text-align:right;" /></td>
+        <td class="right"><input type="number" min="0" max="10" step="0.1" placeholder="${escapeHtmlAttr(otMult.toFixed(1))}" value="${escapeHtmlAttr(r.otRate ?? "")}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'otRate', this.value)" style="width:74px; text-align:right;" /></td>
         <td class="right">${fmtMoney(r.otPay)}</td>
         <td class="right"><b>${fmtMoney(r.grossWithOt)}</b></td>
         <td class="right">${fmtMoney(r.ndsh)}</td>
