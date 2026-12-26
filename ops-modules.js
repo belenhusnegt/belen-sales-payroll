@@ -945,6 +945,8 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
     || document.querySelector('input[type="file"][onchange*="handleStmtFile"]');
   if (fileInput) fileInput.value = "";
   window.lastBankPreview = null;
+  window.__lastStmtFeeSummary = null;
+  window.__bhQuickSalesCache = null;
   const bankNoteEl = document.getElementById("aiBankReconNote");
   if (bankNoteEl) bankNoteEl.value = "Хуулга оруулаагүй байна.";
   const mirror = document.getElementById("aiCloseNotePreviewMirror");
