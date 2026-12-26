@@ -1833,3 +1833,39 @@ window.applyBankReconMatches = function applyBankReconMatches(matches, { recordF
   if (typeof renderAll === "function") renderAll();
   return { applied, batchId };
 };
+
+async function copyAiCloseNoteDraft() {
+  const draftEl = document.getElementById("aiCloseNoteDraft");
+  const mirrorEl = document.getElementById("aiCloseNotePreviewMirror");
+  const text = (draftEl?.value || mirrorEl?.textContent || "").trim();
+
+  if (!text) {
+    if (typeof showToast === "function") showToast("Хуулах тайлбар алга байна.");
+    return false;
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    if (typeof showToast === "function") showToast("Хаалтын тайлбар хуулагдлаа.");
+    return true;
+  } catch (_) {
+    if (draftEl) {
+      draftEl.focus();
+      draftEl.select();
+    }
+    if (typeof showToast === "function") showToast("Текстийг сонголоо, Ctrl+C дарж хуулна уу.");
+    return false;
+  }
+}
+window.copyAiCloseNoteDraft = copyAiCloseNoteDraft;
