@@ -415,24 +415,48 @@ function runAndShowPayrollCloseCheck() {
         const base = Number(st.emp.baseSalary) || 0;
         const synced = state.bonusSyncedMap[`${m}_${key}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
         const bonus = synced !== undefined ? synced : st.finalBonus;
-        const gross = base + bonus;
-        const ndsh = Math.round(gross * 0.115);
-        const hhoat = Math.round((gross - ndsh) * 0.10);
-        const net = gross - ndsh - hhoat;
-        snapshot[key] = {
-          name: st.emp.name,
-          branch: st.emp.branch || "—",
-          targetSales: Number(st.emp.monthlyTarget) || 0,
-          actualSales: st.actualSales,
-          salesPct: st.salesPctRaw,
-          base,
-          bonus,
-          gross,
-          ndsh,
-          hhoat,
-          net
-        };
-      });
+       const empRec = (state.payrollEmployees || []).find(e =>
+        String(e.name || "").trim().toLowerCase() === key ||
+        (st.emp.id && String(e.id || "") === String(st.emp.id))
+      ) || {};
+      const monthOtMap = (state.payrollOtHours && state.payrollOtHours[m]) || {};
+      const rawOtHours = monthOtMap[key] ?? monthOtMap[st.emp.id] ?? empRec.otHours ?? 0;
+      const otHours = Math.max(0, Number(rawOtHours) || 0);
+
+      const rawRate = empRec.otRate;
+      const defaultRate = 1.5;
+      const parsedRate = rawRate === "" || rawRate === undefined || rawRate === null ? defaultRate : Number(rawRate);
+      const otRate = Number.isFinite(parsedRate) && parsedRate > 0
+        ? (parsedRate > 10 ? parsedRate / 100 : parsedRate)
+        : defaultRate;
+
+      const workDays = Math.max(1, Number(document.getElementById("payrollFixedDays")?.value || 22));
+      const hourlyRate = base / (workDays * 8);
+      const otPay = Math.round(otHours * hourlyRate * otRate);
+
+      const gross = base + bonus + otPay;
+      const ndsh = Math.round(gross * 0.115);
+      const hhoat = Math.round((gross - ndsh) * 0.10);
+      const net = gross - ndsh - hhoat;
+
+      snapshot[key] = {
+        name: st.emp.name,
+        branch: st.emp.branch || "-",
+        targetSales: Number(st.emp.monthlyTarget) || 0,
+        actualSales: st.actualSales,
+        salesPct: st.salesPctRaw,
+        base,
+        bonus,
+        otHours,
+        otRate,
+        otPay,
+        gross,
+        grossWithOt: gross,
+        ndsh,
+        hhoat,
+        net,
+        netWithOt: net
+      };
       const lockPayload = {
         lockedAt: new Date().toISOString().slice(0, 10),
         rows: snapshot
