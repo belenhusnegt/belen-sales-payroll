@@ -949,6 +949,11 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
   if (bankNoteEl) bankNoteEl.value = "Хуулга оруулаагүй байна.";
   const mirror = document.getElementById("aiCloseNotePreviewMirror");
   if (mirror) mirror.remove();
+          const closeDraftEl = document.getElementById("aiCloseNoteDraft");
+  if (closeDraftEl) {
+    closeDraftEl.value = "";
+    delete closeDraftEl.dataset.autoNoteDraft;
+  }
       saveState();
       renderAll();
       showToast("Хуулгын мөрүүд цэвэрлэгдлээ.");
