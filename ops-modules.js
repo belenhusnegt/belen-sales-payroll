@@ -1892,9 +1892,9 @@ window.copyAiCloseNoteDraft = copyAiCloseNoteDraft;
 
 function getUnifiedCloseSnapshot() {
   const fee = window.__lastStmtFeeSummary || {};
-  const bankFee = Number(fee.bankFee || 0);
-  const qpayFee = Number(fee.qpayFee || 0);
-  const totalFee = Number(fee.totalFee ?? (bankFee + qpayFee));
+  const bankFee = Number(fee.bankFee ?? fee.feeTotal ?? 0);
+  const qpayFee = Number(fee.qpayFee ?? fee.qpayFeeTotal ?? 0);
+  const totalFee = Number.isFinite(Number(fee.totalFee)) ? Number(fee.totalFee) : (bankFee + qpayFee);
 
   const branch = document.getElementById("fltBranch")?.value || "дорнод";
   const month = document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
