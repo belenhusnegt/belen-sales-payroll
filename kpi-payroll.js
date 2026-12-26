@@ -1610,6 +1610,31 @@ document.getElementById("payrollBody").innerHTML = enriched.length === 0
         <td class="right">${fmtMoney(r.net)}</td>
       </tr>
     `).join("");
+          const payrollTable = document.getElementById("payrollBody")?.closest("table");
+if (payrollTable) {
+  payrollTable.classList.remove("payroll-mode-all", "payroll-mode-advance", "payroll-mode-final");
+  payrollTable.classList.add(
+    mode === "advance" ? "payroll-mode-advance" : mode === "final" ? "payroll-mode-final" : "payroll-mode-all"
+  );
+
+  const hideCols = (indices) => {
+    payrollTable.querySelectorAll("tr").forEach(tr => {
+      const cells = tr.children;
+      for (let i = 0; i < cells.length; i++) {
+        if (tr.parentElement?.tagName === "TBODY" && cells[i].hasAttribute("colspan")) continue;
+        cells[i].style.display = indices.includes(i) ? "none" : "";
+      }
+    });
+  };
+
+  if (mode === "advance") {
+    hideCols([11, 12, 13, 15, 16]);
+  } else if (mode === "final") {
+    hideCols([14, 16]);
+  } else {
+    hideCols([]);
+  }
+}
 
       const histEntries = Object.entries(state.payrollLockedMonths || {}).sort((a, b) => b[0].localeCompare(a[0]));
       document.getElementById("payrollHistoryBody").innerHTML = histEntries.length === 0
