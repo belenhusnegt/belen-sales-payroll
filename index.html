@@ -1337,7 +1337,15 @@
         alert("ops-modules.js дээр buildStockAndCloseAssistant олдсонгүй.");
         return;
       }
-      const branch = document.getElementById("aiBranchSelect")?.value || "Төв аймаг";
+      const fltBranchEl = document.getElementById("fltBranch");
+  const aiBranchEl = document.getElementById("aiBranchSelect");
+  const activeBranch =
+    (fltBranchEl && fltBranchEl.value && fltBranchEl.value !== "Бүх салбар"
+      ? fltBranchEl.value
+      : (window.state && window.state.branch)) ||
+    (aiBranchEl && aiBranchEl.value) ||
+    "дорнод";
+  const branch = activeBranch;
       const closeDiff = Number(document.getElementById("aiCloseDiffInput")?.value || 0);
       const res = window.buildStockAndCloseAssistant({ branch, closeDiff });
       lastAiPreview = res;
@@ -1350,7 +1358,14 @@
       if (sumEl) {
         sumEl.textContent = `${branch} • Гажиг: ${res.issues.length}, Санал: ${res.proposedAdjustments.length}`;
       }
-      if (noteEl) noteEl.value = res.noteDraft || "";
+      if (noteEl) {
+    const nextDraft = res.noteDraft || "";
+    const prevAuto = noteEl.dataset.autoNoteDraft || "";
+    if (!noteEl.value.trim() || noteEl.value.trim() === prevAuto.trim()) {
+      noteEl.value = nextDraft;
+      noteEl.dataset.autoNoteDraft = nextDraft;
+    }
+  }
 
       if (listEl) {
         if (!res.proposedAdjustments.length && !res.issues.length) {
