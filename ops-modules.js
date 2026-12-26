@@ -856,68 +856,78 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
     }
 
     function handleStmtFile(ev) {
-  const file = ev.target.files[0];
-  if (!file) return;
+      const file = ev.target.files[0];
+      if (!file) return;
 
-  const applyLines = (text) => {
-    const area = document.getElementById("stmtBulkInput");
-    if (area) area.value = text;
-    if (typeof runAutoMatchStatement === "function") runAutoMatchStatement();
-  };
+      const applyLines = (text) => {
+        const area = document.getElementById("stmtBulkInput");
+        if (area) area.value = text;
+        if (typeof runAutoMatchStatement === "function") runAutoMatchStatement();
+      };
 
-  if (/\.xlsx?$/i.test(file.name) && typeof XLSX !== "undefined") {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-      const lines = [];
-      let feeTotal = 0;
-      let feeCount = 0;
-      const feeItems = [];
-          
-      for (const row of rows) {
-      const dateMatch = String(row[0] || "").trim().match(/^(\d{4}-\d{2}-\d{2})/);
-      if (!dateMatch) continue;
-      const date = dateMatch[1];
-      const credit = Number(String(row[3] || "0").replace(/[^\d.-]/g, "")) || 0;
-      const debit = Number(String(row[4] || "0").replace(/[^\d.-]/g, "")) || 0;
-      const desc = String(row[6] || "").trim();
+      if (/\.xlsx?$/i.test(file.name) && typeof XLSX !== "undefined") {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+          const lines = [];
+          let feeTotal = 0;
+          let feeCount = 0;
+          const feeItems = [];
+          let qpayFeeTotal = 0;
+          const qpayFeeItems = [];
 
-      const isFee = /хураамж|fee/i.test(desc);
-      if (isFee) {
+          for (const row of rows) {
+            const dateMatch = String(row[0] || "").trim().match(/^(\d{4}-\d{2}-\d{2})/);
+            if (!dateMatch) continue;
+            const date = dateMatch[1];
+            const credit = Number(String(row[3] || "0").replace(/[^\d.-]/g, "")) || 0;
+            const debit = Number(String(row[4] || "0").replace(/[^\d.-]/g, "")) || 0;
+            const desc = String(row[6] || "").trim();
+
             const isFee = /хураамж|fee/i.test(desc);
-      if (isFee) {
-        const feeAmt = Math.abs(debit || credit || 0);
-        feeTotal += feeAmt;
-        feeCount += 1;
-        feeItems.push({ date, amount: feeAmt, desc });
-        continue;
+            if (isFee) {
+              const feeAmt = Math.abs(debit || credit || 0);
+              feeTotal += feeAmt;
+              feeCount += 1;
+              feeItems.push({ date, amount: feeAmt, desc });
+              continue;
+            }
+
+            const isQpayFee = /qpay.*\btrx\b|\btrx\s*:/i.test(desc);
+            if (isQpayFee) {
+              const qpayAmt = Math.abs(debit || credit || 0);
+              qpayFeeTotal += qpayAmt;
+              qpayFeeItems.push({ date, amount: qpayAmt, desc });
+              continue;
+            }
+
+            const amount = credit > 0 ? credit : Math.abs(debit);
+            if (!amount) continue;
+            lines.push(`${date} | ${amount} | 0 | ${desc}`);
+          }
+
+          window.__lastStmtFeeSummary = {
+            fileName: file.name,
+            feeTotal,
+            feeCount,
+            smallFeeTotal: feeItems.filter(x => x.amount <= 500).reduce((s, x) => s + x.amount, 0),
+            largeFeeItems: feeItems.filter(x => x.amount > 500),
+            feeItems,
+            qpayFeeTotal,
+            qpayFeeItems
+          };
+          applyLines(lines.join("\n"));
+        };
+        reader.readAsArrayBuffer(file);
+        return;
       }
 
-      const isQpayFee = /qpay.*\btrx\b|\btrx\s*:/i.test(desc);
-      if (isQpayFee) {
-        const qpayAmt = Math.abs(debit || credit || 0);
-        qpayFeeTotal += qpayAmt;
-        qpayFeeItems.push({ date, amount: qpayAmt, desc });
-        continue;
-      }
- 
-    window.__lastStmtFeeSummary = {
-      fileName: file.name,
-      feeTotal,
-      feeCount,
-      smallFeeTotal: feeItems.filter(x => x.amount <= 500).reduce((s, x) => s + x.amount, 0),
-      largeFeeItems: feeItems.filter(x => x.amount > 500),
-      feeItems,
-      qpayFeeTotal,
-      qpayFeeItems
-    };
-    applyLines(lines.join("\n"));
-    };
-    reader.readAsArrayBuffer(file);
-  }
-}
+      const reader = new FileReader();
+      reader.onload = (e) => applyLines(String(e.target.result || ""));
+      reader.readAsText(file);
+    }
 
     function clearStatementLines() {
       if (state.guardMode) {
