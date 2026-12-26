@@ -1,11 +1,17 @@
 // 3. ops-modules.js — Sales, Receivables, Reconciliation, Cash/Bank & Inventory
 function switchTab(tabId, btn) {
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById("tab-" + tabId).classList.add("active");
-      if (btn) btn.classList.add("active");
-      renderAll();
-    }
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+
+  const panel = document.getElementById("tab-" + tabId);
+  if (!panel) {
+    if (typeof showToast === "function") showToast("Энэ табын хэсэг олдсонгүй.");
+    return;
+  }
+  panel.classList.add("active");
+  if (btn) btn.classList.add("active");
+  if (typeof renderAll === "function") renderAll();
+}
 
     function resetDashboardFilters() {
       const curMonth = new Date().toISOString().slice(0, 7);
