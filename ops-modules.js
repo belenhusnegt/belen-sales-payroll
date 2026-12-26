@@ -906,6 +906,10 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
       feeItems
     };
     applyLines(lines.join("\n"));
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
 
     function clearStatementLines() {
       if (state.guardMode) {
