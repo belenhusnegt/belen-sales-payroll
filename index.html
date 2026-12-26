@@ -1465,11 +1465,34 @@
     runAiBankReconPreview();
   }
 
-  function sendBankDiffToStockClose() {
-    const diffInput = document.getElementById("aiCloseDiffInput");
-    if (!diffInput) return;
-    diffInput.value = Number(lastBankPreview?.feeSummary?.totalDiff || 0);
-    if (typeof runAiStockClosePreview === "function") runAiStockClosePreview();
+    function sendBankDiffToStockClose() {
+  const diffInput = document.getElementById("aiCloseDiffInput");
+  if (!diffInput) return;
+  const closeDiff = Number(lastBankPreview?.feeSummary?.totalDiff || 0);
+  diffInput.value = closeDiff;
+  if (typeof runAiStockClosePreview === "function") runAiStockClosePreview();
+
+  const noteEl = document.getElementById("aiCloseNoteDraft");
+  if (noteEl && typeof window.buildStockAndCloseAssistant === "function") {
+    const branchEl =
+      document.getElementById("fltBranch") ||
+      document.querySelector("select[id*='branch' i], select");
+    const branch =
+      (branchEl && branchEl.value && branchEl.value !== "Бүх салбар"
+        ? branchEl.value
+        : (window.state && window.state.branch)) || "дорнод";
+    const assistant = window.buildStockAndCloseAssistant({ branch, closeDiff });
+    if (assistant && assistant.noteDraft) {
+      const prevAuto = noteEl.dataset.autoNoteDraft || "";
+      if (!noteEl.value.trim() || noteEl.value.trim() === prevAuto.trim()) {
+        noteEl.value = assistant.noteDraft;
+        noteEl.dataset.autoNoteDraft = assistant.noteDraft;
+      }
+    }
+  }
+
+  if (typeof showToast === "function") showToast("Банкны зөрүүг Хаалтын Туслах руу дамжууллаа.");
+}
     if (typeof showToast === "function") showToast("Банкны зөрүүг Хаалтын Туслах руу дамжууллаа.");
   }
 
