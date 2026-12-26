@@ -1889,17 +1889,28 @@ async function copyAiCloseNoteDraft() {
   }
 }
 window.copyAiCloseNoteDraft = copyAiCloseNoteDraft;
+
 function getUnifiedCloseSnapshot() {
-  const hasStmt = Array.isArray(window.state?.statementLines) && window.state.statementLines.length > 0;
-  const fee = hasStmt ? (window.__lastStmtFeeSummary || {}) : {};
+  const fee = window.__lastStmtFeeSummary || {};
   const bankFee = Number(fee.bankFee || 0);
   const qpayFee = Number(fee.qpayFee || 0);
-  const totalFee = hasStmt ? Number(fee.totalFee ?? (bankFee + qpayFee)) : 0;
+  const totalFee = Number(fee.totalFee ?? (bankFee + qpayFee));
 
-  const branch = document.getElementById("fltBranch")?.value || "Төв аймаг";
+  const branch = document.getElementById("fltBranch")?.value || "дорнод";
   const month = document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
-  const diff = hasStmt ? Number(window.__lastCloseDiff || 0) : 0;
-  const unmatchedCount = hasStmt ? Number(window.__lastUnmatchedCount || 0) : 0;
+
+  const summaryText = document.getElementById("aiBankReconSummary")?.textContent || "";
+  const parsedUnmatched = Number((summaryText.match(/Тулгаагүй гүйлгээ:\s*(\d+)/) || [])[1] ?? NaN);
+  const draftText = document.getElementById("aiBankReconNote")?.value || "";
+  const parsedDiff = Number((draftText.match(/зөрүү\s*(-?\d[\d,\s]*)/) || [])[1]?.replace(/[\s,]/g, "") ?? NaN);
+
+  const diff = Number.isFinite(Number(window.__lastCloseDiff))
+    ? Number(window.__lastCloseDiff)
+    : (Number.isFinite(parsedDiff) ? parsedDiff : 0);
+
+  const unmatchedCount = Number.isFinite(Number(window.__lastUnmatchedCount))
+    ? Number(window.__lastUnmatchedCount)
+    : (Number.isFinite(parsedUnmatched) ? parsedUnmatched : 0);
 
   const note = `${branch}: Үлдэгдэл болон хаалтын зөрүү ${diff.toLocaleString("mn-MN")}, хуулгын шимтгэл ${totalFee.toLocaleString("mn-MN")} ₮ (банк ${bankFee.toLocaleString("mn-MN")}, QPay ${qpayFee.toLocaleString("mn-MN")}).`;
 
