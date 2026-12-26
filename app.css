@@ -417,3 +417,26 @@
   border: 1px solid #93c5fd;
   font-weight: 700;
 }
+.payroll-mode-advance .col-final,
+.payroll-mode-advance .col-net-final,
+.payroll-mode-advance .col-tax-ded {
+  display: none;
+}
+
+.payroll-mode-final .col-advance,
+.payroll-mode-final .col-net-final {
+  display: none;
+}
+
+@media print {
+  .payroll-mode-advance .col-final,
+  .payroll-mode-advance .col-net-final,
+  .payroll-mode-advance .col-tax-ded {
+    display: none;
+  }
+
+  .payroll-mode-final .col-advance,
+  .payroll-mode-final .col-net-final {
+    display: none;
+  }
+}
