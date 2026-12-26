@@ -1470,17 +1470,19 @@
   if (!diffInput) return;
   const closeDiff = Number(lastBankPreview?.feeSummary?.totalDiff || 0);
   diffInput.value = closeDiff;
+      const branchEl =
+    document.getElementById("fltBranch") ||
+    document.querySelector("select[id*='branch' i], select");
+  const branch =
+    (branchEl && branchEl.value && branchEl.value !== "Бүх салбар"
+      ? branchEl.value
+      : (window.state && window.state.branch)) || "дорнод";
+  const aiBranchSelect = document.getElementById("aiBranchSelect");
+  if (aiBranchSelect && branch) aiBranchSelect.value = branch;
   if (typeof runAiStockClosePreview === "function") runAiStockClosePreview();
 
   const noteEl = document.getElementById("aiCloseNoteDraft");
   if (noteEl && typeof window.buildStockAndCloseAssistant === "function") {
-    const branchEl =
-      document.getElementById("fltBranch") ||
-      document.querySelector("select[id*='branch' i], select");
-    const branch =
-      (branchEl && branchEl.value && branchEl.value !== "Бүх салбар"
-        ? branchEl.value
-        : (window.state && window.state.branch)) || "дорнод";
     const assistant = window.buildStockAndCloseAssistant({ branch, closeDiff });
     if (assistant && assistant.noteDraft) {
       const prevAuto = noteEl.dataset.autoNoteDraft || "";
