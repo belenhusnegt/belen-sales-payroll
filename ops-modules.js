@@ -1904,6 +1904,7 @@ function refreshUnifiedCloseSummary() {
 
   const mirror = document.getElementById("closeSummaryNoteMirror");
   if (mirror) mirror.value = s.note;
+  if (typeof showToast === "function") showToast("Хаалтын дүгнэлт шинэчлэгдлээ.");
 }
 
 window.getUnifiedCloseSnapshot = getUnifiedCloseSnapshot;
