@@ -941,6 +941,14 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
         s.matchedFee = 0;
         s.reconReason = s.payType === "Зээл" ? "Зээлийн гүйлгээ" : "Тулгаагүй";
       });
+          const fileInput = document.getElementById("stmtFileInput")
+    || document.querySelector('input[type="file"][onchange*="handleStmtFile"]');
+  if (fileInput) fileInput.value = "";
+  window.lastBankPreview = null;
+  const bankNoteEl = document.getElementById("aiBankReconNote");
+  if (bankNoteEl) bankNoteEl.value = "Хуулга оруулаагүй байна.";
+  const mirror = document.getElementById("aiCloseNotePreviewMirror");
+  if (mirror) mirror.remove();
       saveState();
       renderAll();
       showToast("Хуулгын мөрүүд цэвэрлэгдлээ.");
