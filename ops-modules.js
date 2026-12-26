@@ -886,24 +886,32 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
 
       const isFee = /хураамж|fee/i.test(desc);
       if (isFee) {
+            const isFee = /хураамж|fee/i.test(desc);
+      if (isFee) {
         const feeAmt = Math.abs(debit || credit || 0);
         feeTotal += feeAmt;
         feeCount += 1;
         feeItems.push({ date, amount: feeAmt, desc });
         continue;
       }
-        const amount = credit > 0 ? credit : Math.abs(debit);
-      if (!amount) continue;
-      lines.push(`${date} | ${amount} | 0 | ${desc}`);
-    }
 
+      const isQpayFee = /qpay.*\btrx\b|\btrx\s*:/i.test(desc);
+      if (isQpayFee) {
+        const qpayAmt = Math.abs(debit || credit || 0);
+        qpayFeeTotal += qpayAmt;
+        qpayFeeItems.push({ date, amount: qpayAmt, desc });
+        continue;
+      }
+ 
     window.__lastStmtFeeSummary = {
       fileName: file.name,
       feeTotal,
       feeCount,
       smallFeeTotal: feeItems.filter(x => x.amount <= 500).reduce((s, x) => s + x.amount, 0),
       largeFeeItems: feeItems.filter(x => x.amount > 500),
-      feeItems
+      feeItems,
+      qpayFeeTotal,
+      qpayFeeItems
     };
     applyLines(lines.join("\n"));
     };
