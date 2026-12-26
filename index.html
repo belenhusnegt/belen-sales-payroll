@@ -362,7 +362,54 @@
           </div>
         </div>
       </div>
+<div id="unifiedCloseSummaryCard" class="card" style="margin-bottom:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+    <div>
+      <h3 style="margin:0;">Нэгдсэн хаалтын дүгнэлт</h3>
+      <div id="closeSummaryMeta" class="muted" style="font-size:12px;">
+        Салбар: Төв аймаг • Сар: 2026-12 • Төлөв: Шалгахад бэлэн
+      </div>
+    </div>
+    <div class="row-actions no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn-light btn-sm" onclick="refreshUnifiedCloseSummary()">Шинэчлэх</button>
+      <button type="button" class="btn-primary btn-sm" onclick="window.print()">Хэвлэх / PDF</button>
+    </div>
+  </div>
 
+  <div class="grid-4" style="margin-bottom:12px;">
+    <div class="kpi">
+      <div class="title">Хаалтын зөрүү</div>
+      <div class="val" id="closeKpiDiff">0 ₮</div>
+      <div class="sub" id="closeKpiDiffSub">Үлдэгдэл ба хаалт зөрүүгүй</div>
+    </div>
+    <div class="kpi">
+      <div class="title">Хуулгын шимтгэл</div>
+      <div class="val" id="closeKpiFeeTotal">0 ₮</div>
+      <div class="sub" id="closeKpiFeeBreakdown">Банк 0 • QPay 0</div>
+    </div>
+    <div class="kpi">
+      <div class="title">Тулаагүй гүйлгээ</div>
+      <div class="val" id="closeKpiUnmatched">0</div>
+      <div class="sub" id="closeKpiUnmatchedSub">Тулгах шаардлагатай мөр</div>
+    </div>
+    <div class="kpi">
+      <div class="title">Нөөц / Хаалтын төлөв</div>
+      <div class="val" id="closeKpiStockStatus">Бэлэн</div>
+      <div class="sub" id="closeKpiApprover">Баталгаажуулалт хүлээгдэж буй</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;">
+    <input
+      id="closeSummaryNoteMirror"
+      type="text"
+      readonly
+      value="Төв аймаг: Үлдэгдэл болон хаалтын зөрүү 0, хуулгын шимтгэл 0 ₮ (банк 0, QPay 0)."
+      style="width:100%;"
+    />
+    <span id="closeSummaryLockBadge" class="badge b-warn">Нээлттэй</span>
+  </div>
+</div>
       <div id="aiBankReconCard" class="card" style="margin-bottom:16px;padding:12px;">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
     <div>
