@@ -1579,12 +1579,12 @@ document.getElementById("payrollBody").innerHTML = enriched.length === 0
         <td>${escapeHtmlAttr(r.branch)}</td>
         <td class="right">${fmtMoney(r.base)}</td>
         <td class="right">${fmtMoney(r.bonus)}</td>
-        <td class="right">${r.otHours}</td>
+        <td class="right"><input type="number" min="0" step="0.5" value="${escapeHtmlAttr(r.otHours)}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'otHours', this.value)" style="width:72px; text-align:right;" /></td>
         <td class="right">${fmtMoney(r.otPay)}</td>
         <td class="right"><b>${fmtMoney(r.grossWithOt)}</b></td>
         <td class="right">${fmtMoney(r.ndsh)}</td>
         <td class="right">${fmtMoney(r.hhoat)}</td>
-        <td class="right">${fmtMoney(r.deduction)}</td>
+        <td class="right"><input type="number" min="0" step="1000" value="${escapeHtmlAttr(r.deduction)}" onchange="updatePayrollEmployeeField('${escapeHtmlAttr(r.name)}', 'deduction', this.value)" style="width:96px; text-align:right;" /></td>
         <td class="right">${fmtMoney(r.advancePay)}</td>
         <td class="right"><b style="color:var(--success);">${fmtMoney(r.finalPay)}</b></td>
         <td class="right">${fmtMoney(r.net)}</td>
