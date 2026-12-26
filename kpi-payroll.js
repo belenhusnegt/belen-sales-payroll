@@ -596,7 +596,21 @@ function runAndShowPayrollCloseCheck() {
       saveState();
       renderAll();
     }
+function updatePayrollEmployeeField(name, field, rawValue) {
+  const emp = (state.employees || []).find(e => e.name === name);
+  if (!emp) return;
 
+  if (field === "otRate") {
+    const trimmed = String(rawValue ?? "").trim();
+    emp.otRate = trimmed === "" ? "" : Math.max(0, Number(trimmed) || 0);
+  } else {
+    emp[field] = Math.max(0, Number(rawValue || 0));
+  }
+
+  if (typeof saveState === "function") saveState();
+  if (typeof renderAll === "function") renderAll();
+}
+window.updatePayrollEmployeeField = updatePayrollEmployeeField;
     function addEmployee() {
       const name = document.getElementById("newEmpName").value.trim();
       const branch = ensureBranchRecord(document.getElementById("newEmpBranch").value.trim());
