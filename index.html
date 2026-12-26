@@ -1431,13 +1431,13 @@
       }
       const fltBranchEl = document.getElementById("fltBranch");
   const aiBranchEl = document.getElementById("aiBranchSelect");
-  const activeBranch =
-    (fltBranchEl && fltBranchEl.value && fltBranchEl.value !== "Бүх салбар"
-      ? fltBranchEl.value
-      : (window.state && window.state.branch)) ||
-    (aiBranchEl && aiBranchEl.value) ||
-    "дорнод";
-  const branch = activeBranch;
+  const branch = (
+      (fltBranchEl && fltBranchEl.value && fltBranchEl.value !== "Бүх салбар"
+        ? fltBranchEl.value
+        : (window.state && window.state.branch)) ||
+      (aiBranchEl && aiBranchEl.value) ||
+      ""
+    ).trim();
       const closeDiff = Number(document.getElementById("aiCloseDiffInput")?.value || 0);
       const res = window.buildStockAndCloseAssistant({ branch, closeDiff });
       lastAiPreview = res;
