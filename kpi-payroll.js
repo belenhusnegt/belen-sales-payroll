@@ -1523,20 +1523,62 @@ function mapQuickSalesForRecon(cacheList) {
       }
 
       const rows = getCurrentMonthPayrollRows();
-      document.getElementById("payrollBody").innerHTML = rows.length === 0
-        ? '<tr><td colspan="8" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>'
-        : rows.map(r => `
-            <tr>
-              <td><b>${escapeHtmlAttr(r.name)}</b></td>
-              <td>${escapeHtmlAttr(r.branch)}</td>
-              <td class="right">${fmtMoney(r.base)}</td>
-              <td class="right">${fmtMoney(r.bonus)}</td>
-              <td class="right"><b>${fmtMoney(r.gross)}</b></td>
-              <td class="right">${fmtMoney(r.ndsh)}</td>
-              <td class="right">${fmtMoney(r.hhoat)}</td>
-              <td class="right"><b style="color:var(--success);">${fmtMoney(r.net)}</b></td>
-            </tr>
-          `).join("");
+const mode = document.getElementById("payrollViewMode")?.value || "all";
+const workMode = document.getElementById("payrollWorkDayMode")?.value || "fixed";
+const fixedDays = Math.max(1, Number(document.getElementById("payrollFixedDays")?.value || 22));
+const otMult = Math.max(1, Number(document.getElementById("payrollOtMult")?.value || 1.5));
+const advRate = Math.min(100, Math.max(0, Number(document.getElementById("payrollAdvanceRate")?.value || 0))) / 100;
+
+const monthVal = document.getElementById("fltMonth")?.value || "2026-12";
+const [yStr, mStr] = monthVal.split("-");
+const calDays = new Date(Number(yStr) || 2026, Number(mStr) || 12, 0).getDate();
+const workDays = workMode === "calendar" ? calDays : fixedDays;
+
+const enriched = rows.map(r => {
+  const emp = (state.employees || []).find(e => e.name === r.name) || {};
+  const otHours = Number(r.otHours ?? emp.otHours ?? 0);
+  const hourlyBase = Number(r.base || 0) / (workDays * 8);
+  const otPay = Math.round(otHours * hourlyBase * otMult);
+  const deduction = Number(r.deduction ?? emp.deduction ?? 0);
+  const grossWithOt = Number(r.gross || 0) + otPay;
+  const advancePay = Math.min(Number(r.net || 0), Math.round(Number(r.base || 0) * advRate));
+  const finalPay = Math.max(0, Number(r.net || 0) - advancePay - deduction);
+  return {
+    ...r,
+    regNo: emp.regNo || r.regNo || "—",
+    bankName: emp.bankName || r.bankName || "—",
+    bankAccount: emp.bankAccount || r.bankAccount || "—",
+    otHours,
+    otPay,
+    deduction,
+    grossWithOt,
+    advancePay,
+    finalPay
+  };
+});
+
+document.getElementById("payrollBody").innerHTML = enriched.length === 0
+  ? '<tr><td colspan="16" class="muted">Цалингийн бүртгэлд орсон хүн хараахан алга.</td></tr>'
+  : enriched.map(r => `
+      <tr class="${mode === "advance" ? "print-mode-advance" : mode === "final" ? "print-mode-final" : ""}">
+        <td><b>${escapeHtmlAttr(r.name)}</b></td>
+        <td>${escapeHtmlAttr(r.regNo)}</td>
+        <td>${escapeHtmlAttr(r.bankName)}</td>
+        <td>${escapeHtmlAttr(r.bankAccount)}</td>
+        <td>${escapeHtmlAttr(r.branch)}</td>
+        <td class="right">${fmtMoney(r.base)}</td>
+        <td class="right">${fmtMoney(r.bonus)}</td>
+        <td class="right">${r.otHours}</td>
+        <td class="right">${fmtMoney(r.otPay)}</td>
+        <td class="right"><b>${fmtMoney(r.grossWithOt)}</b></td>
+        <td class="right">${fmtMoney(r.ndsh)}</td>
+        <td class="right">${fmtMoney(r.hhoat)}</td>
+        <td class="right">${fmtMoney(r.deduction)}</td>
+        <td class="right">${fmtMoney(r.advancePay)}</td>
+        <td class="right"><b style="color:var(--success);">${fmtMoney(r.finalPay)}</b></td>
+        <td class="right">${fmtMoney(r.net)}</td>
+      </tr>
+    `).join("");
 
       const histEntries = Object.entries(state.payrollLockedMonths || {}).sort((a, b) => b[0].localeCompare(a[0]));
       document.getElementById("payrollHistoryBody").innerHTML = histEntries.length === 0
