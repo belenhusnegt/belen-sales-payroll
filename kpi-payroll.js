@@ -2357,7 +2357,6 @@ const pendingBranchInput = (document.getElementById("invBranchInput")?.value || 
       }
 
       document.getElementById("invTrQty").value = "";
-      document.getElementById("invTrQty").value = "";
       document.getElementById("invTrNote").value = "";
       document.getElementById("invTransferModal").style.display = "flex";
     }
@@ -2668,7 +2667,6 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", invColCount, invMonth));
         TRANSFER_IN: '<span class="badge b-info">Шилжүүлэг (+)</span>',
         TRANSFER_OUT: '<span class="badge b-warn">Шилжүүлэг (-)</span>',
         ADJUST: '<span class="badge b-warn">Тохируулга</span>',
-      sale: '<span class="badge b-bad">Борлуулалт</span>'
     };
     const visibleMovs = getActiveInventoryMovements()
       .filter(m => visibleBranches.includes(String(m.branch || "").trim()))
