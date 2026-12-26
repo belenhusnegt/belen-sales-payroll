@@ -881,19 +881,17 @@ state.cashTx = state.cashTx.filter(c => c.sourceSaleId !== s.id);
         const debit = Number(String(row[4] || "0").replace(/[^\d.-]/g, "")) || 0;
         const desc = String(row[6] || "").trim();
         const isFee = /хураамж|fee/i.test(desc);
-        const isFee = /хураамж|fee/i.test(desc);
-    if (isFee) continue;
-    const fee = 0;
-    const amount = credit > 0 ? credit : Math.abs(debit);
-    if (!amount) continue;
-    lines.push(`${date} | ${amount} | ${fee} | ${desc}`);
+        if (isFee) continue;
+        const fee = 0;
+        const amount = credit > 0 ? credit : Math.abs(debit);
+        if (!amount) continue;
         lines.push(`${date} | ${amount} | ${fee} | ${desc}`);
-      }
-      applyLines(lines.join("\n"));
-    };
-    reader.readAsArrayBuffer(file);
-    return;
-  }
+        }
+        applyLines(lines.join("\n"));
+       };
+       reader.readAsArrayBuffer(file);
+      return;
+     }
 
   const reader = new FileReader();
   reader.onload = (e) => applyLines(e.target.result);
