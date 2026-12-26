@@ -1549,8 +1549,10 @@ const enriched = rows.map(r => {
   const otPay = Math.round(otHours * hourlyBase * otMult);
   const deduction = Number(r.deduction ?? emp.deduction ?? 0);
   const grossWithOt = Number(r.gross || 0) + otPay;
-  const advancePay = Math.min(Number(r.net || 0), Math.round(Number(r.base || 0) * advRate));
-  const finalPay = Math.max(0, Number(r.net || 0) - advancePay - deduction);
+  const otTaxEst = Math.round(otPay * 0.215); // эсвэл доорх netWithOt-ийн яг татвартай уялдуулна
+  const netWithOt = Math.max(0, Number(r.net || 0) + otPay - otTaxEst);
+  const advancePay = Math.min(netWithOt, Math.round(Number(r.base || 0) * advRate));
+  const finalPay = Math.max(0, netWithOt - advancePay - deduction);
   return {
     ...r,
     regNo: emp.regNo || r.regNo || "—",
@@ -1560,6 +1562,7 @@ const enriched = rows.map(r => {
     otPay,
     deduction,
     grossWithOt,
+    netWithOt,
     advancePay,
     finalPay
   };
