@@ -1923,6 +1923,7 @@ function refreshUnifiedCloseSummary() {
 
   setText("closeSummaryMeta", `Салбар: ${s.branch} • Сар: ${s.month} • Төлөв: ${s.unmatchedCount === 0 && s.diff === 0 ? "Тулгагдсан" : "Хянагдаж буй"}`);
   setText("closeKpiDiff", `${s.diff.toLocaleString("mn-MN")} ₮`);
+  setText("closeKpiDiffSub", s.diff === 0 ? "Үлдэгдэл ба хаалт зөрүүгүй" : (s.diff > 0 ? "Хаалтаас илүү зөрүү" : "Зөрүү илэрлээ"));
   setText("closeKpiFeeTotal", `${s.totalFee.toLocaleString("mn-MN")} ₮`);
   setText("closeKpiFeeBreakdown", `Банк ${s.bankFee.toLocaleString("mn-MN")} • QPay ${s.qpayFee.toLocaleString("mn-MN")}`);
   setText("closeKpiUnmatched", String(s.unmatchedCount));
