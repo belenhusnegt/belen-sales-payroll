@@ -415,7 +415,7 @@ function runAndShowPayrollCloseCheck() {
         const base = Number(st.emp.baseSalary) || 0;
         const synced = state.bonusSyncedMap[`${m}_${key}`] ?? state.bonusSyncedMap[`${m}_${st.emp.id}`];
         const bonus = synced !== undefined ? synced : st.finalBonus;
-       const empRec = (state.payrollEmployees || []).find(e =>
+       const empRec = (state.employees || state.payrollEmployees || []).find(e =>
         String(e.name || "").trim().toLowerCase() === key ||
         (st.emp.id && String(e.id || "") === String(st.emp.id))
       ) || {};
