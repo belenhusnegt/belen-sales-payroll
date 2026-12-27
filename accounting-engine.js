@@ -1,0 +1,878 @@
+// accounting-engine.js — Бэлэн Хүснэгт: Нягтлан Бодох Бүртгэл, Татвар, НДШ, Тулгалт ба Баримт Хэвлэх Модуль
+// Агуулга:
+//  1. Тохиргоо (НӨАТ-тэй/гүй, Өртгийн арга: Дундаж өртөг / FIFO, Байгууллагын НДШ хувь, Дансны төлөвлөгөө)
+//  2. Сар хаалтын түгжээ (Period Lock) ба Хаалтын түүх (Close Logs)
+//  3. Өртөг болон ББӨ (COGS) тооцоолол (WEIGHTED_AVG / FIFO)
+//  4. Автомат журнал бичилт (Дт/Кт) ба Гүйлгээ баланс (Trial Balance)
+//  5. Хаалтын өмнөх чек (Pre-close checklist) + Давхардсан гүйлгээ илрүүлэгч (Duplicate Guard)
+//  6. Авлага насжилт (AR Aging: 0-30, 31-60, 61-90, 90+)
+//  7. Татварын ба НДШ-ийн тайлангийн бэлтгэл + CSV экспорт (НӨАТ TT-03a, ХХОАТ TT-11, НДШ НД-8)
+//  8. Кассын орлого/зарлагын ордер (НХ-1 / НХ-2) ба Зарлагын падаан шууд хэвлэх
+//  9. 1 үндсэн таб доторх 4 дэд-табтай UI (accountingEngineMount)
+
+(function (global) {
+  "use strict";
+
+  const DEFAULT_ACCOUNT_MAP = {
+    cash: "1101",           // Бэлэн мөнгө
+    bank: "1201",           // Харилцах данс
+    receivable: "1401",     // Дансны авлага
+    inventory: "1501",      // Бараа материал
+    vatPayable: "2101",     // НӨАТ-ын өглөг
+    vatReceivable: "1405",  // НӨАТ-ын авлага (худалдан авалтын)
+    payrollPayable: "2105", // Цалингийн өглөг
+    pitPayable: "2102",     // ХХОАТ-ын өглөг
+    ndshPayable: "2103",    // НДШ-ийн өглөг
+    customerAdvance: "2201",// Урьдчилж орсон орлого / Аванз
+    salesRevenue: "4401",   // Борлуулалтын орлого
+    cogs: "5001",           // Борлуулсан бүтээгдэхүүний өртөг
+    bankFee: "6001",        // Банкны шимтгэл / зардал
+    payrollExp: "6002",     // Цалингийн зардал
+    ndshExp: "6003",        // Ажил олгогчийн НДШ-ийн зардал
+    fxDiff: "6009"          // Валютын ханшийн зөрүү
+  };
+
+  let activeSubTab = "settings"; // settings | journal | aging | tax
+
+  function getStateRef() {
+    return global.state && typeof global.state === "object" ? global.state : {};
+  }
+
+  function esc(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtMoney(n) {
+    const num = Math.round(Number(n) || 0);
+    if (typeof global.fmtMoney === "function") return global.fmtMoney(num);
+    return num.toLocaleString("mn-MN") + " ₮";
+  }
+
+  function getCurrentMonthKey() {
+    return (
+      document.getElementById("fltMonth")?.value ||
+      new Date().toISOString().slice(0, 7)
+    );
+  }
+
+  function getActorName() {
+    if (typeof global.getCurrentActorLabel === "function") {
+      return global.getCurrentActorLabel();
+    }
+    return "admin";
+  }
+
+  function getOrgAccountingSettings() {
+    const st = getStateRef();
+    const org = st.org_settings && typeof st.org_settings === "object" ? st.org_settings : {};
+    const costMethod = org.cost_method === "FIFO" ? "FIFO" : "WEIGHTED_AVG";
+    const vatRate = Number.isFinite(Number(org.default_vat_rate)) ? Number(org.default_vat_rate) : 10;
+    const empNdshRate = Number.isFinite(Number(org.employee_ndsh_rate)) ? Number(org.employee_ndsh_rate) : 11.5;
+    const orgNdshRate = Number.isFinite(Number(org.employer_ndsh_rate)) ? Number(org.employer_ndsh_rate) : 12.5;
+    const closedMonths = Array.isArray(org.closed_months)
+      ? org.closed_months.slice()
+      : (st.closedMonths && typeof st.closedMonths === "object"
+          ? Object.keys(st.closedMonths).filter(k => Boolean(st.closedMonths[k]))
+          : []);
+    const closeLogs = Array.isArray(org.close_logs) ? org.close_logs.slice() : [];
+
+    return {
+      vat_registered: org.vat_registered !== false,
+      default_vat_rate: vatRate,
+      cost_method: costMethod,
+      employee_ndsh_rate: empNdshRate,
+      employer_ndsh_rate: orgNdshRate,
+      org_name: org.org_name || org.companyName || "Бэлэн Хүснэгт ХХК",
+      org_reg: org.org_reg || "",
+      closed_months: Array.from(new Set(closedMonths)).sort(),
+      close_logs: closeLogs,
+      accountMap: { ...DEFAULT_ACCOUNT_MAP, ...(st.accountMap || {}), ...(org.accountMap || {}) }
+    };
+  }
+
+  function setOrgAccountingSettings(patch = {}) {
+    const st = getStateRef();
+    st.org_settings = { ...(st.org_settings || {}), ...patch };
+    if (patch.accountMap) {
+      st.accountMap = { ...(st.accountMap || {}), ...patch.accountMap };
+    }
+    if (typeof global.saveState === "function") global.saveState();
+    if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+    if (typeof global.renderAll === "function") global.renderAll();
+    else renderAccountingTab();
+  }
+
+  function updateAccountCode(key, val) {
+    const cfg = getOrgAccountingSettings();
+    const nextMap = { ...cfg.accountMap, [key]: String(val || "").trim() || DEFAULT_ACCOUNT_MAP[key] };
+    setOrgAccountingSettings({ accountMap: nextMap });
+  }
+
+  function isPeriodClosed(monthOrDate) {
+    const m = String(monthOrDate || "").slice(0, 7);
+    if (!m) return false;
+    return getOrgAccountingSettings().closed_months.includes(m);
+  }
+
+  function toggleClosePeriod(monthKey, forceClose = null) {
+    const m = String(monthKey || "").slice(0, 7);
+    if (!m) return;
+    const st = getStateRef();
+    const cfg = getOrgAccountingSettings();
+    const exists = cfg.closed_months.includes(m);
+    const nextClose = forceClose === null ? !exists : Boolean(forceClose);
+    const nextList = nextClose
+      ? Array.from(new Set([...cfg.closed_months, m])).sort()
+      : cfg.closed_months.filter(x => x !== m);
+
+    const tb = buildTrialBalance(m);
+    const logEntry = {
+      month: m,
+      action: nextClose ? "CLOSED" : "OPENED",
+      at: new Date().toISOString().replace("T", " ").slice(0, 16),
+      by: getActorName(),
+      trialBalanced: tb.balanced,
+      diff: tb.diff
+    };
+
+    const nextLogs = [logEntry, ...cfg.close_logs].slice(0, 100);
+    st.org_settings = {
+      ...(st.org_settings || {}),
+      closed_months: nextList,
+      close_logs: nextLogs
+    };
+
+    if (typeof global.saveState === "function") global.saveState();
+    if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+    if (typeof global.renderAll === "function") global.renderAll();
+    else renderAccountingTab();
+
+    if (typeof global.showToast === "function") {
+      global.showToast(
+        nextClose
+          ? `${m} сар нягтлангийн хувьд түгжигдлээ.`
+          : `${m} сарын түгжээ нээгдлээ.`
+      );
+    }
+  }
+
+  // Өртөг ба ББӨ (COGS) тооцоолол: Дундаж өртөг / FIFO
+  function computeProductValuation(productId, branchFilter = "", method = null) {
+    const st = getStateRef();
+    const cfg = getOrgAccountingSettings();
+    const mode = method || cfg.cost_method;
+    const allMoves = typeof global.getActiveInventoryMovements === "function"
+      ? global.getActiveInventoryMovements()
+      : (st.inventoryMovements || []);
+
+    const moves = allMoves
+      .filter(m => m && m.productId === productId && (!branchFilter || m.branch === branchFilter))
+      .slice()
+      .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+    let qty = 0;
+    let avgCost = 0;
+    let cogs = 0;
+    const fifoLayers = [];
+
+    for (const m of moves) {
+      const q = Number(m.qty) || 0;
+      const uPrice = Math.max(0, Number(m.unitPrice) || 0);
+      if (q > 0) {
+        qty += q;
+        fifoLayers.push({ qty: q, unitCost: uPrice });
+        const sumQty = fifoLayers.reduce((s, l) => s + l.qty, 0);
+        const sumVal = fifoLayers.reduce((s, l) => s + l.qty * l.unitCost, 0);
+        avgCost = sumQty > 0 ? sumVal / sumQty : uPrice;
+      } else if (q < 0) {
+        let need = Math.abs(q);
+        if (mode === "FIFO") {
+          while (need > 0 && fifoLayers.length > 0) {
+            const head = fifoLayers[0];
+            const take = Math.min(head.qty, need);
+            cogs += take * head.unitCost;
+            head.qty -= take;
+            need -= take;
+            if (head.qty <= 0) fifoLayers.shift();
+          }
+          if (need > 0) cogs += need * avgCost;
+        } else {
+          cogs += need * avgCost;
+          while (need > 0 && fifoLayers.length > 0) {
+            const head = fifoLayers[0];
+            const take = Math.min(head.qty, need);
+            head.qty -= take;
+            need -= take;
+            if (head.qty <= 0) fifoLayers.shift();
+          }
+        }
+        qty += q;
+      }
+    }
+
+    const fifoVal = fifoLayers.reduce((s, l) => s + l.qty * l.unitCost, 0);
+    const invValue = mode === "FIFO"
+      ? Math.round(fifoVal)
+      : Math.round(Math.max(0, qty) * avgCost);
+
+    return { qty, avgCost: Math.round(avgCost), cogs: Math.round(cogs), invValue, method: mode };
+  }
+
+  function getActiveSales() {
+    const st = getStateRef();
+    return typeof global.getActiveSalesTx === "function"
+      ? global.getActiveSalesTx()
+      : (Array.isArray(st.salesTx) ? st.salesTx.filter(x => !x?.is_deleted) : []);
+  }
+
+  function getActiveCash() {
+    const st = getStateRef();
+    return typeof global.getActiveCashTx === "function"
+      ? global.getActiveCashTx()
+      : (Array.isArray(st.cashTx) ? st.cashTx.filter(x => !x?.is_deleted) : []);
+  }
+
+  // Автомат журнал бичилт (Дт / Кт)
+  function buildJournalEntries(monthPrefix = "") {
+    const cfg = getOrgAccountingSettings();
+    const acc = cfg.accountMap;
+    const inMonth = (d) => !monthPrefix || String(d || "").startsWith(monthPrefix);
+
+    const sales = getActiveSales().filter(s => inMonth(s.date));
+    const cash = getActiveCash().filter(c => inMonth(c.date));
+    const entries = [];
+
+    const pushLine = (date, doc, desc, debitAcc, creditAcc, amount) => {
+      const amt = Math.round(Number(amount) || 0);
+      if (amt <= 0) return;
+      entries.push({ date: date || "", doc: doc || "", desc: desc || "", debitAcc, creditAcc, amount: amt });
+    };
+
+    for (const s of sales) {
+      const total = Number(s.amount) || 0;
+      const vatRate = cfg.vat_registered && s.hasVat !== false ? cfg.default_vat_rate / 100 : 0;
+      const net = vatRate > 0 ? Math.round(total / (1 + vatRate)) : total;
+      const vat = Math.max(0, total - net);
+      const isCredit = s.payType === "Зээл";
+      const debitAcc = isCredit ? acc.receivable : (s.payType === "Бэлэн" ? acc.cash : acc.bank);
+
+      pushLine(s.date, s.doc || s.id, `Борлуулалт: ${s.customer || ""}`, debitAcc, acc.salesRevenue, net);
+      if (vat > 0) {
+        pushLine(s.date, s.doc || s.id, `НӨАТ (${cfg.default_vat_rate}%): ${s.doc || s.id}`, debitAcc, acc.vatPayable, vat);
+      }
+    }
+
+    for (const c of cash) {
+      if (c.sourceSaleId) continue; // Борлуулалтаас автоматаар үүссэн орлогыг давхарлахгүй
+      const descStr = String(c.desc || "");
+      const isFee = /шимтгэл|fee/i.test(descStr);
+      const isPayroll = Boolean(c.linkedPayrollMonth) || /цалин/i.test(descStr);
+      const isAdvance = /урьдчилгаа|аванз|advance/i.test(descStr);
+      const isFx = /ханш|fx/i.test(descStr);
+
+      if (c.type === "Орлого") {
+        const dr = c.account === "Бэлэн" ? acc.cash : acc.bank;
+        const cr = isAdvance ? acc.customerAdvance : acc.receivable;
+        pushLine(c.date, c.id, c.desc || "Касс/Банк орлого", dr, cr, c.amount);
+      } else {
+        const cr = c.account === "Бэлэн" ? acc.cash : acc.bank;
+        const dr = isFee
+          ? acc.bankFee
+          : (isPayroll ? acc.payrollExp : (isFx ? acc.fxDiff : acc.inventory));
+        pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
+      }
+    }
+
+    return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  // Гүйлгээ баланс (Trial Balance)
+  function buildTrialBalance(monthPrefix = "") {
+    const entries = buildJournalEntries(monthPrefix);
+    const map = new Map();
+    const ensure = (code) => {
+      if (!map.has(code)) map.set(code, { account: code, debit: 0, credit: 0 });
+      return map.get(code);
+    };
+
+    for (const e of entries) {
+      ensure(e.debitAcc).debit += e.amount;
+      ensure(e.creditAcc).credit += e.amount;
+    }
+
+    const rows = [...map.values()].sort((a, b) => a.account.localeCompare(b.account));
+    const debitTotal = rows.reduce((s, r) => s + r.debit, 0);
+    const creditTotal = rows.reduce((s, r) => s + r.credit, 0);
+    return {
+      rows,
+      debitTotal,
+      creditTotal,
+      diff: debitTotal - creditTotal,
+      balanced: debitTotal === creditTotal
+    };
+  }
+
+  // Давхардсан гүйлгээ / баримт илрүүлэгч (Duplicate Guard)
+  function detectDuplicates(monthPrefix = "") {
+    const inMonth = (d) => !monthPrefix || String(d || "").startsWith(monthPrefix);
+    const sales = getActiveSales().filter(s => inMonth(s.date));
+    const seen = new Map();
+    const dups = [];
+
+    for (const s of sales) {
+      const key = `${s.date}|${Math.round(Number(s.amount) || 0)}|${String(s.customer || "").trim().toLowerCase()}`;
+      if (seen.has(key)) {
+        dups.push({ firstDoc: seen.get(key), dupDoc: s.doc || s.id, date: s.date, amount: s.amount, customer: s.customer });
+      } else {
+        seen.set(key, s.doc || s.id);
+      }
+    }
+    return dups;
+  }
+
+  // Хаалтын өмнөх чек (Pre-close Checklist)
+  function runPreCloseChecklist(monthPrefix = "") {
+    const st = getStateRef();
+    const inMonth = (d) => !monthPrefix || String(d || "").startsWith(monthPrefix);
+    const sales = getActiveSales().filter(s => inMonth(s.date));
+    const unrecSales = sales.filter(s => !s.reconciled && s.payType !== "Зээл").length;
+    const missingDoc = sales.filter(s => !String(s.doc || "").trim()).length;
+    const dupSales = detectDuplicates(monthPrefix);
+
+    const integrity = typeof global.runMonthEndIntegrityCheck === "function"
+      ? global.runMonthEndIntegrityCheck(monthPrefix)
+      : { orphanActiveCashCount: 0, orphanActiveMovesCount: 0 };
+
+    const moves = typeof global.getActiveInventoryMovements === "function"
+      ? global.getActiveInventoryMovements()
+      : (st.inventoryMovements || []);
+    const zeroCostIn = moves.filter(m => inMonth(m.date) && Number(m.qty) > 0 && !(Number(m.unitPrice) > 0)).length;
+    const tb = buildTrialBalance(monthPrefix);
+
+    return {
+      unrecSales,
+      missingDoc,
+      duplicateCount: dupSales.length,
+      dupSales,
+      zeroCostIn,
+      orphanCash: integrity.orphanActiveCashCount || 0,
+      orphanMoves: integrity.orphanActiveMovesCount || 0,
+      trialBalanced: tb.balanced,
+      trialDiff: tb.diff
+    };
+  }
+
+  // Авлагын насжилт (AR Aging: 0-30, 31-60, 61-90, 90+)
+  function buildArAging() {
+    const today = new Date();
+    const todayMs = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const sales = getActiveSales();
+
+    const buckets = { d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, total: 0 };
+    const rows = [];
+
+    for (const s of sales) {
+      const rem = Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0));
+      if (rem <= 0) continue;
+      const d = new Date(s.date || today.toISOString().slice(0, 10));
+      const dMs = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+      const days = Math.max(0, Math.floor((todayMs - dMs) / 86400000));
+
+      let bucket = "0–30 хоног";
+      if (days <= 30) buckets.d0_30 += rem;
+      else if (days <= 60) { buckets.d31_60 += rem; bucket = "31–60 хоног"; }
+      else if (days <= 90) { buckets.d61_90 += rem; bucket = "61–90 хоног"; }
+      else { buckets.d90_plus += rem; bucket = "90+ хоног"; }
+      buckets.total += rem;
+
+      rows.push({
+        id: s.id,
+        date: s.date,
+        doc: s.doc || s.id,
+        customer: s.customer || "—",
+        branch: s.branch || "—",
+        amount: Number(s.amount) || 0,
+        paid: Number(s.paid) || 0,
+        rem,
+        days,
+        bucket
+      });
+    }
+
+    rows.sort((a, b) => b.days - a.days || b.rem - a.rem);
+    return { buckets, rows };
+  }
+
+  // 1. НӨАТ-ын тайлан (TT-03a)
+  function buildVatReport(monthPrefix = "") {
+    const st = getStateRef();
+    const cfg = getOrgAccountingSettings();
+    const inMonth = (d) => !monthPrefix || String(d || "").startsWith(monthPrefix);
+    const sales = getActiveSales().filter(s => inMonth(s.date));
+    const vatRate = cfg.default_vat_rate / 100;
+
+    let grossSales = 0, netSales = 0, salesVat = 0, exemptSales = 0;
+    const rows = sales.map(s => {
+      const total = Number(s.amount) || 0;
+      const isVat = cfg.vat_registered && s.hasVat !== false;
+      const net = isVat ? Math.round(total / (1 + vatRate)) : total;
+      const vat = isVat ? Math.max(0, total - net) : 0;
+      grossSales += total;
+      netSales += net;
+      salesVat += vat;
+      if (!isVat) exemptSales += total;
+      return { date: s.date, doc: s.doc || "", customer: s.customer || "", payType: s.payType || "", total, net, vat, hasVat: isVat, reconciled: Boolean(s.reconciled) };
+    });
+
+    const moves = (typeof global.getActiveInventoryMovements === "function"
+      ? global.getActiveInventoryMovements()
+      : (st.inventoryMovements || [])).filter(m => inMonth(m.date) && Number(m.qty) > 0 && m.type === "IN");
+    const purchaseTotal = moves.reduce((s, m) => s + (Math.abs(Number(m.qty) || 0) * (Number(m.unitPrice) || 0)), 0);
+    const purchaseVat = cfg.vat_registered ? Math.round(purchaseTotal - purchaseTotal / (1 + vatRate)) : 0;
+
+    return {
+      month: monthPrefix,
+      grossSales,
+      netSales,
+      salesVat,
+      exemptSales,
+      purchaseTotal,
+      purchaseVat,
+      netPayableVat: salesVat - purchaseVat,
+      rows
+    };
+  }
+
+  // 2. ХХОАТ (TT-11) & 3. НДШ (НД-8) тайлан
+  function buildPayrollTaxReports(monthPrefix = "") {
+    const st = getStateRef();
+    const cfg = getOrgAccountingSettings();
+    const empRate = cfg.employee_ndsh_rate / 100;
+    const orgRate = cfg.employer_ndsh_rate / 100;
+
+    let payrollRows = [];
+    if (typeof global.getCurrentMonthPayrollRows === "function") {
+      payrollRows = global.getCurrentMonthPayrollRows() || [];
+    } else if (st.payrollLockedMonths && st.payrollLockedMonths[monthPrefix]?.rows) {
+      payrollRows = Object.values(st.payrollLockedMonths[monthPrefix].rows);
+    }
+
+    const employees = Array.isArray(st.employees) ? st.employees : [];
+    const rows = payrollRows.map(r => {
+      const emp = employees.find(e => String(e.name || "").trim().toLowerCase() === String(r.name || "").trim().toLowerCase()) || {};
+      const gross = Number(r.grossWithOt ?? r.gross) || 0;
+      const empNdsh = Number(r.ndsh) || Math.round(gross * empRate);
+      const orgNdsh = Math.round(gross * orgRate);
+      const taxable = Math.max(0, gross - empNdsh);
+      const pit = Number(r.hhoat) || Math.round(taxable * 0.10);
+      return {
+        name: r.name || "",
+        regNo: r.regNo || emp.regNo || "—",
+        branch: r.branch || emp.branch || "—",
+        gross,
+        empNdsh,
+        orgNdsh,
+        totalNdsh: empNdsh + orgNdsh,
+        taxable,
+        pit,
+        net: Math.max(0, gross - empNdsh - pit)
+      };
+    });
+
+    const totals = rows.reduce((acc, r) => {
+      acc.gross += r.gross;
+      acc.empNdsh += r.empNdsh;
+      acc.orgNdsh += r.orgNdsh;
+      acc.totalNdsh += r.totalNdsh;
+      acc.taxable += r.taxable;
+      acc.pit += r.pit;
+      acc.net += r.net;
+      return acc;
+    }, { gross: 0, empNdsh: 0, orgNdsh: 0, totalNdsh: 0, taxable: 0, pit: 0, net: 0 });
+
+    return { month: monthPrefix, empRatePct: cfg.employee_ndsh_rate, orgRatePct: cfg.employer_ndsh_rate, rows, totals };
+  }
+
+  // CSV туслах функц
+  function csvCell(v) {
+    const s = String(v ?? "").replace(/\r?\n/g, " ");
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
+  function downloadCsv(filename, lines) {
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJournalCSV(monthPrefix) {
+    const m = monthPrefix || getCurrentMonthKey();
+    const list = buildJournalEntries(m);
+    const lines = ["Огноо,Баримт,Гүйлгээний утга,Дебет данс,Кредит данс,Дүн"];
+    list.forEach(e => lines.push([e.date, e.doc, e.desc, e.debitAcc, e.creditAcc, e.amount].map(csvCell).join(",")));
+    downloadCsv(`journal_${m}.csv`, lines);
+  }
+
+  function exportTrialBalanceCSV(monthPrefix) {
+    const m = monthPrefix || getCurrentMonthKey();
+    const tb = buildTrialBalance(m);
+    const lines = ["Данс,Дебет,Кредит"];
+    tb.rows.forEach(r => lines.push([r.account, r.debit, r.credit].join(",")));
+    lines.push(`НИЙТ,${tb.debitTotal},${tb.creditTotal}`);
+    downloadCsv(`trial_balance_${m}.csv`, lines);
+  }
+
+  function exportVatReportCSV(monthPrefix) {
+    const m = monthPrefix || getCurrentMonthKey();
+    const rep = buildVatReport(m);
+    const lines = [
+      "Огноо,Баримт,Харилцагч,Төлбөр,Нийт дүн,Цэвэр дүн,НӨАТ,НӨАТ-тэй эсэх,Тулгагдсан"
+    ];
+    rep.rows.forEach(r => {
+      lines.push([
+        r.date, r.doc, r.customer, r.payType, r.total, r.net, r.vat, r.hasVat ? "Тийм" : "Үгүй", r.reconciled ? "Тийм" : "Үгүй"
+      ].map(csvCell).join(","));
+    });
+    lines.push(["ХУРААНГУЙ TT-03a", "", "Борлуулалтын НӨАТ", "", rep.grossSales, rep.netSales, rep.salesVat, "", ""].map(csvCell).join(","));
+    lines.push(["", "", "Худалдан авалтын НӨАТ", "", rep.purchaseTotal, "", rep.purchaseVat, "", ""].map(csvCell).join(","));
+    lines.push(["", "", "Төлөх НӨАТ", "", "", "", rep.netPayableVat, "", ""].map(csvCell).join(","));
+    downloadCsv(`TT03a_VAT_${m}.csv`, lines);
+  }
+
+  function exportPitReportCSV(monthPrefix) {
+    const m = monthPrefix || getCurrentMonthKey();
+    const rep = buildPayrollTaxReports(m);
+    const lines = ["Овог нэр,Регистр,Салбар,Нийт олгох,Ажилтны НДШ,Татвар ногдох орлого,ХХОАТ (10%),Гарт олгох"];
+    rep.rows.forEach(r => lines.push([r.name, r.regNo, r.branch, r.gross, r.empNdsh, r.taxable, r.pit, r.net].map(csvCell).join(",")));
+    lines.push(["НИЙТ (TT-11)", "", "", rep.totals.gross, rep.totals.empNdsh, rep.totals.taxable, rep.totals.pit, rep.totals.net].map(csvCell).join(","));
+    downloadCsv(`TT11_HHOAT_${m}.csv`, lines);
+  }
+
+  function exportNdshReportCSV(monthPrefix) {
+    const m = monthPrefix || getCurrentMonthKey();
+    const rep = buildPayrollTaxReports(m);
+    const lines = [`Овог нэр,Регистр,Салбар,Нийт цалин,Ажилтны НДШ (${rep.empRatePct}%),Байгууллагын НДШ (${rep.orgRatePct}%),Нийт төлөх НДШ`];
+    rep.rows.forEach(r => lines.push([r.name, r.regNo, r.branch, r.gross, r.empNdsh, r.orgNdsh, r.totalNdsh].map(csvCell).join(",")));
+    lines.push(["НИЙТ (НД-8)", "", "", rep.totals.gross, rep.totals.empNdsh, rep.totals.orgNdsh, rep.totals.totalNdsh].map(csvCell).join(","));
+    downloadCsv(`ND8_NDSH_${m}.csv`, lines);
+  }
+
+  // Кассын орлого/зарлагын ордер (НХ-1 / НХ-2) шууд хэвлэх
+  function printCashVoucher(txId) {
+    const cashList = getActiveCash();
+    const tx = cashList.find(c => String(c.id) === String(txId));
+    if (!tx) {
+      if (typeof global.showToast === "function") global.showToast("Кассын гүйлгээ олдсонгүй.");
+      return;
+    }
+    const cfg = getOrgAccountingSettings();
+    const isIncome = tx.type === "Орлого";
+    const title = isIncome ? "КАССЫН ОРЛОГЫН ОРДЕР (Маягт НХ-1)" : "КАССЫН ЗАРЛАГЫН ОРДЕР (Маягт НХ-2)";
+    const drAcc = isIncome ? cfg.accountMap.cash : cfg.accountMap.inventory;
+    const crAcc = isIncome ? cfg.accountMap.receivable : cfg.accountMap.cash;
+
+    const w = window.open("", "_blank", "width=760,height=620");
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>
+        body{font-family:Arial,sans-serif;padding:24px;color:#111}
+        .box{border:1px solid #222;padding:18px;max-width:680px;margin:0 auto}
+        h2{text-align:center;margin:8px 0 14px;font-size:18px}
+        table{width:100%;border-collapse:collapse;margin:12px 0}
+        th,td{border:1px solid #444;padding:8px;font-size:13px}
+        .row{display:flex;justify-content:space-between;margin:8px 0;font-size:13px}
+        .sign{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px}
+        @media print{.no-print{display:none}}
+      </style></head><body>
+      <div class="box">
+        <div class="row"><div><b>Байгууллага:</b> ${esc(cfg.org_name)} ${cfg.org_reg ? `(РД: ${esc(cfg.org_reg)})` : ""}</div><div><b>Огноо:</b> ${esc(tx.date)}</div></div>
+        <div class="row"><div><b>Баримт №:</b> ${esc(tx.id)}</div><div><b>Данс/Төрөл:</b> ${esc(tx.account)}</div></div>
+        <h2>${esc(title)}</h2>
+        <table>
+          <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
+          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(tx.desc || "Гүйлгээ")}</td><td style="text-align:right"><b>${esc(fmtMoney(tx.amount))}</b></td></tr></tbody>
+        </table>
+        <div class="sign">
+          <div>Захирал: ______________________</div>
+          <div>Ерөнхий нягтлан: ______________________</div>
+          <div>Нярав / Кассач: ______________________</div>
+          <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
+        </div>
+        <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
+      </div></body></html>`);
+    w.document.close();
+  }
+
+  // Борлуулалтын зарлагын падаан хэвлэх
+  function printSaleReceipt(saleId) {
+    const s = getActiveSales().find(x => String(x.id) === String(saleId));
+    if (!s) {
+      if (typeof global.showToast === "function") global.showToast("Борлуулалтын баримт олдсонгүй.");
+      return;
+    }
+    const cfg = getOrgAccountingSettings();
+    const total = Number(s.amount) || 0;
+    const vatRate = cfg.vat_registered && s.hasVat !== false ? cfg.default_vat_rate / 100 : 0;
+    const net = vatRate > 0 ? Math.round(total / (1 + vatRate)) : total;
+    const vat = Math.max(0, total - net);
+
+    const w = window.open("", "_blank", "width=760,height=620");
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>Зарлагын баримт</title>
+      <style>
+        body{font-family:Arial,sans-serif;padding:24px;color:#111}
+        .box{border:1px solid #222;padding:18px;max-width:680px;margin:0 auto}
+        h2{text-align:center;margin:8px 0 14px;font-size:18px}
+        table{width:100%;border-collapse:collapse;margin:12px 0}
+        th,td{border:1px solid #444;padding:8px;font-size:13px}
+        .sign{margin-top:28px;display:flex;justify-content:space-between;font-size:13px}
+        @media print{.no-print{display:none}}
+      </style></head><body>
+      <div class="box">
+        <div><b>${esc(cfg.org_name)}</b> • Баримт: <b>${esc(s.doc || s.id)}</b> • Огноо: <b>${esc(s.date)}</b></div>
+        <div>Харилцагч: <b>${esc(s.customer || "—")}</b> • Салбар: ${esc(s.branch || "—")} • Төлбөр: ${esc(s.payType || "—")}</div>
+        <h2>БОРЛУУЛАЛТЫН ЗАРЛАГЫН БАРИМТ</h2>
+        <table>
+          <thead><tr><th>Бараа / Үйлчилгээ</th><th>Тоо</th><th>Цэвэр дүн</th><th>НӨАТ</th><th>Нийт дүн</th></tr></thead>
+          <tbody><tr><td>${esc(s.product || "Бараа")}</td><td>${esc(s.qty || 1)}</td><td style="text-align:right">${esc(fmtMoney(net))}</td><td style="text-align:right">${esc(fmtMoney(vat))}</td><td style="text-align:right"><b>${esc(fmtMoney(total))}</b></td></tr></tbody>
+        </table>
+        <div class="sign">
+          <div>Олгосон: ______________________</div>
+          <div>Хүлээн авсан: ______________________</div>
+        </div>
+        <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
+      </div></body></html>`);
+    w.document.close();
+  }
+
+  function setSubTab(tab) {
+    activeSubTab = tab;
+    renderAccountingTab();
+  }
+
+  function renderAccountingTab() {
+    const host = document.getElementById("accountingEngineMount");
+    if (!host) return;
+
+    const m = getCurrentMonthKey();
+    const cfg = getOrgAccountingSettings();
+    const closed = isPeriodClosed(m);
+    const chk = runPreCloseChecklist(m);
+    const tb = buildTrialBalance(m);
+
+    const navHtml = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="${activeSubTab === "settings" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('settings')">1. Тохиргоо & Хаалт</button>
+        <button type="button" class="${activeSubTab === "journal" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('journal')">2. Журнал & Баланс</button>
+        <button type="button" class="${activeSubTab === "aging" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('aging')">3. Авлага (AR Aging)</button>
+        <button type="button" class="${activeSubTab === "tax" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('tax')">4. Татвар, НДШ & Ордер</button>
+      </div>
+    `;
+
+    let bodyHtml = "";
+
+    if (activeSubTab === "settings") {
+      bodyHtml = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <b>Нягтлангийн бодлогын тохиргоо & Сар хаалт (${esc(m)})</b>
+            <button type="button" class="${closed ? "btn-warn" : "btn-primary"} btn-sm" onclick="AccountingEngine.toggleClosePeriod('${esc(m)}')">
+              ${closed ? "🔓 Сар нээх" : "🔒 Сар түгжих"}
+            </button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:12px;">
+            <label>Байгууллагын нэр<br><input type="text" value="${esc(cfg.org_name)}" onchange="AccountingEngine.setOrgAccountingSettings({ org_name: this.value })" style="width:100%;" /></label>
+            <label>Регистр (РД)<br><input type="text" value="${esc(cfg.org_reg)}" onchange="AccountingEngine.setOrgAccountingSettings({ org_reg: this.value })" style="width:100%;" /></label>
+            <label>Өртөг бодох арга<br>
+              <select onchange="AccountingEngine.setOrgAccountingSettings({ cost_method: this.value })" style="width:100%;">
+                <option value="WEIGHTED_AVG" ${cfg.cost_method === "WEIGHTED_AVG" ? "selected" : ""}>Дундаж өртөг (Weighted Avg)</option>
+                <option value="FIFO" ${cfg.cost_method === "FIFO" ? "selected" : ""}>FIFO (Эхэлж орсон нь эхэлж гарах)</option>
+              </select>
+            </label>
+            <label>НӨАТ-ын хувь (%)<br><input type="number" min="0" max="30" step="0.5" value="${esc(cfg.default_vat_rate)}" onchange="AccountingEngine.setOrgAccountingSettings({ default_vat_rate: Number(this.value) || 0 })" style="width:100%;" /></label>
+            <label>Ажил олгогчийн НДШ (%)<br><input type="number" min="0" max="30" step="0.1" value="${esc(cfg.employer_ndsh_rate)}" onchange="AccountingEngine.setOrgAccountingSettings({ employer_ndsh_rate: Number(this.value) || 0 })" style="width:100%;" /></label>
+            <label style="display:flex; align-items:center; gap:6px; margin-top:18px;">
+              <input type="checkbox" ${cfg.vat_registered ? "checked" : ""} onchange="AccountingEngine.setOrgAccountingSettings({ vat_registered: this.checked })" /> НӨАТ суутган төлөгч
+            </label>
+          </div>
+          <div class="muted" style="margin-top:10px;">
+            <b>Хаалтын чек:</b> Тулгаагүй борлуулалт: <b>${chk.unrecSales}</b> • Баримтгүй: <b>${chk.missingDoc}</b> •
+            Давхардсан сэжигтэй: <b>${chk.duplicateCount}</b> • Өртөггүй орлого: <b>${chk.zeroCostIn}</b> •
+            Өнчин касс/бараа: <b>${chk.orphanCash}/${chk.orphanMoves}</b> •
+            Баланс: <b style="color:${tb.balanced ? "var(--success)" : "var(--danger)"};">${tb.balanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ (" + fmtMoney(chk.trialDiff) + ")"}</b>
+          </div>
+        </div>
+        <div class="card">
+          <b>Дансны төлөвлөгөө (Монгол стандарт код)</b>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-top:10px;">
+            ${Object.entries(cfg.accountMap).map(([k, v]) => `
+              <label style="font-size:12px;">${esc(k)}<br><input type="text" value="${esc(v)}" onchange="AccountingEngine.updateAccountCode('${esc(k)}', this.value)" style="width:100%;" /></label>
+            `).join("")}
+          </div>
+        </div>
+        <div class="card">
+          <b>Сарын хаалтын түүх (Close Logs)</b>
+          <table>
+            <thead><tr><th>Сар</th><th>Үйлдэл</th><th>Огноо</th><th>Хэрэглэгч</th><th>Баланс</th></tr></thead>
+            <tbody>
+              ${cfg.close_logs.length === 0
+                ? '<tr><td colspan="5" class="muted">Хаалтын түүх хараахан алга.</td></tr>'
+                : cfg.close_logs.slice(0, 20).map(l => `
+                  <tr>
+                    <td><b>${esc(l.month)}</b></td>
+                    <td>${l.action === "CLOSED" ? '<span class="badge b-ok">Түгжсэн</span>' : '<span class="badge b-warn">Нээсэн</span>'}</td>
+                    <td>${esc(l.at)}</td>
+                    <td>${esc(l.by)}</td>
+                    <td>${l.trialBalanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ (" + fmtMoney(l.diff) + ")"}</td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (activeSubTab === "journal") {
+      const entries = buildJournalEntries(m);
+      bodyHtml = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <b>Гүйлгээ баланс (${esc(m)}) — <span style="color:${tb.balanced ? "var(--success)" : "var(--danger)"};">${tb.balanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ"}</span></b>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportTrialBalanceCSV('${esc(m)}')">Баланс CSV</button>
+              <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportJournalCSV('${esc(m)}')">Журнал CSV</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Данс</th><th class="right">Дебет</th><th class="right">Кредит</th></tr></thead>
+            <tbody>
+              ${tb.rows.length === 0
+                ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
+                : tb.rows.map(r => `<tr><td><b>${esc(r.account)}</b></td><td class="right">${fmtMoney(r.debit)}</td><td class="right">${fmtMoney(r.credit)}</td></tr>`).join("") +
+                  `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <b>Автомат журнал бичилт (${entries.length} мөр)</b>
+          <table>
+            <thead><tr><th>Огноо</th><th>Баримт</th><th>Утга</th><th>Дт</th><th>Кт</th><th class="right">Дүн</th></tr></thead>
+            <tbody>
+              ${entries.slice(0, 120).map(e => `
+                <tr><td>${esc(e.date)}</td><td>${esc(e.doc)}</td><td>${esc(e.desc)}</td><td><b>${esc(e.debitAcc)}</b></td><td><b>${esc(e.creditAcc)}</b></td><td class="right">${fmtMoney(e.amount)}</td></tr>
+              `).join("") || '<tr><td colspan="6" class="muted">Журналын бичилт алга.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (activeSubTab === "aging") {
+      const ar = buildArAging();
+      bodyHtml = `
+        <div class="card">
+          <b>Авлагын насжилтын хураангуй (AR Aging)</b>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:10px;">
+            <div class="kpi"><div class="muted">0–30 хоног</div><b>${fmtMoney(ar.buckets.d0_30)}</b></div>
+            <div class="kpi"><div class="muted">31–60 хоног</div><b>${fmtMoney(ar.buckets.d31_60)}</b></div>
+            <div class="kpi"><div class="muted">61–90 хоног</div><b>${fmtMoney(ar.buckets.d61_90)}</b></div>
+            <div class="kpi"><div class="muted">90+ хоног</div><b style="color:var(--danger);">${fmtMoney(ar.buckets.d90_plus)}</b></div>
+            <div class="kpi"><div class="muted">Нийт авлага</div><b>${fmtMoney(ar.buckets.total)}</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <b>Авлагын дэлгэрэнгүй (${ar.rows.length})</b>
+          <table>
+            <thead><tr><th>Огноо</th><th>Баримт</th><th>Харилцагч</th><th>Хоног</th><th>Бүлэг</th><th class="right">Үлдэгдэл</th><th class="no-print">Баримт</th></tr></thead>
+            <tbody>
+              ${ar.rows.length === 0
+                ? '<tr><td colspan="7" class="muted">Хугацаа хэтэрсэн авлага алга.</td></tr>'
+                : ar.rows.map(r => `
+                  <tr>
+                    <td>${esc(r.date)}</td><td><b>${esc(r.doc)}</b></td><td>${esc(r.customer)}</td>
+                    <td class="right">${r.days}</td><td>${esc(r.bucket)}</td>
+                    <td class="right"><b>${fmtMoney(r.rem)}</b></td>
+                    <td class="no-print"><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.printSaleReceipt('${esc(r.id)}')">Хэвлэх</button></td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (activeSubTab === "tax") {
+      const vat = buildVatReport(m);
+      const pTax = buildPayrollTaxReports(m);
+      const cashList = getActiveCash().filter(c => !m || String(c.date || "").startsWith(m)).slice(0, 30);
+      bodyHtml = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <b>Татвар & НДШ тайлангийн багц (${esc(m)})</b>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary btn-sm" onclick="AccountingEngine.exportVatReportCSV('${esc(m)}')">НӨАТ (TT-03a) CSV</button>
+              <button type="button" class="btn-primary btn-sm" onclick="AccountingEngine.exportPitReportCSV('${esc(m)}')">ХХОАТ (TT-11) CSV</button>
+              <button type="button" class="btn-primary btn-sm" onclick="AccountingEngine.exportNdshReportCSV('${esc(m)}')">НДШ (НД-8) CSV</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:10px;">
+            <div class="kpi"><div class="muted">Борлуулалтын НӨАТ</div><b>${fmtMoney(vat.salesVat)}</b></div>
+            <div class="kpi"><div class="muted">Худалдан авалтын НӨАТ</div><b>${fmtMoney(vat.purchaseVat)}</b></div>
+            <div class="kpi"><div class="muted">Төлөх НӨАТ</div><b>${fmtMoney(vat.netPayableVat)}</b></div>
+            <div class="kpi"><div class="muted">ХХОАТ (TT-11)</div><b>${fmtMoney(pTax.totals.pit)}</b></div>
+            <div class="kpi"><div class="muted">НДШ (Ажилтан ${pTax.empRatePct}%)</div><b>${fmtMoney(pTax.totals.empNdsh)}</b></div>
+            <div class="kpi"><div class="muted">НДШ (Байгууллага ${pTax.orgRatePct}%)</div><b>${fmtMoney(pTax.totals.orgNdsh)}</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <b>Кассын орлого/зарлагын ордер (НХ-1 / НХ-2) шууд хэвлэх</b>
+          <table>
+            <thead><tr><th>Огноо</th><th>Төрөл</th><th>Данс</th><th>Тайлбар</th><th class="right">Дүн</th><th class="no-print">Хэвлэх</th></tr></thead>
+            <tbody>
+              ${cashList.length === 0
+                ? '<tr><td colspan="6" class="muted">Сонгосон сард кассын гүйлгээ алга.</td></tr>'
+                : cashList.map(c => `
+                  <tr>
+                    <td>${esc(c.date)}</td>
+                    <td>${c.type === "Орлого" ? '<span class="badge b-ok">Орлого</span>' : '<span class="badge b-bad">Зарлага</span>'}</td>
+                    <td>${esc(c.account)}</td>
+                    <td>${esc(c.desc)}</td>
+                    <td class="right"><b>${fmtMoney(c.amount)}</b></td>
+                    <td class="no-print"><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.printCashVoucher('${esc(c.id)}')">Ордер хэвлэх</button></td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    host.innerHTML = navHtml + bodyHtml;
+  }
+
+  global.AccountingEngine = {
+    DEFAULT_ACCOUNT_MAP,
+    getOrgAccountingSettings,
+    setOrgAccountingSettings,
+    updateAccountCode,
+    isPeriodClosed,
+    toggleClosePeriod,
+    computeProductValuation,
+    buildJournalEntries,
+    buildTrialBalance,
+    detectDuplicates,
+    runPreCloseChecklist,
+    buildArAging,
+    buildVatReport,
+    buildPayrollTaxReports,
+    exportJournalCSV,
+    exportTrialBalanceCSV,
+    exportVatReportCSV,
+    exportPitReportCSV,
+    exportNdshReportCSV,
+    printCashVoucher,
+    printSaleReceipt,
+    setSubTab,
+    renderAccountingTab
+  };
+  global.renderAccountingTab = renderAccountingTab;
+})(window);
