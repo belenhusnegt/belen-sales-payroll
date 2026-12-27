@@ -754,6 +754,31 @@ function onCashCategoryChange() {
   const noteEl = document.getElementById("cashCardNote");
   if (accEl) accEl.textContent = `${cur.acc} / ${cashAcc}`;
   if (noteEl) noteEl.textContent = cur.note;
+      const monthEl = document.getElementById("cashCardMonthTotal");
+  if (monthEl) {
+    const dateVal = document.getElementById("cashDate")?.value || new Date().toISOString().slice(0, 10);
+    const monthPrefix = String(dateVal).slice(0, 7);
+    const txList = typeof getActiveCashTx === "function"
+      ? getActiveCashTx()
+      : (Array.isArray(state?.cashTx) ? state.cashTx.filter(x => !x?.is_deleted) : []);
+
+    const sum = txList
+      .filter(c => c && c.type === "Зарлага" && String(c.date || "").startsWith(monthPrefix))
+      .filter(c => {
+        if (c.category) return c.category === cat;
+        const d = String(c.desc || "").toLowerCase();
+        if (cat === "fuel") return /шатахуун|бензин|дизель|түлш|fuel/.test(d);
+        if (cat === "rent") return /түрээс|rent/.test(d);
+        if (cat === "payroll") return /цалин|ндш/.test(d);
+        if (cat === "bankFee") return /шимтгэл|fee/.test(d);
+        return cat === "admin";
+      })
+      .reduce((accSum, c) => accSum + (Number(c.amount) || 0), 0);
+
+    monthEl.textContent = typeof fmtMoney === "function"
+      ? fmtMoney(sum)
+      : `${sum.toLocaleString("en-US")} ₮`;
+  }
 }
 window.onCashCategoryChange = onCashCategoryChange;
     function deleteCashTx(id) {
