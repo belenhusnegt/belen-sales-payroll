@@ -325,23 +325,33 @@ try {
 
     for (const c of cash) {
       if (c.sourceSaleId) continue; // Борлуулалтаас автоматаар үүссэн орлогыг давхарлахгүй
-      const descStr = String(c.desc || "");
-      const isFee = /шимтгэл|fee/i.test(descStr);
-      const isPayroll = Boolean(c.linkedPayrollMonth) || /цалин/i.test(descStr);
-      const isAdvance = /урьдчилгаа|аванз|advance/i.test(descStr);
-      const isFx = /ханш|fx/i.test(descStr);
+     const descStr = String(c.desc || "");
+const isFee = /шимтгэл|fee/i.test(descStr);
+const isPayroll = Boolean(c.linkedPayrollMonth) || /цалин/i.test(descStr);
+const isAdvance = /урьдчилгаа|аванз|advance/i.test(descStr);
+const isFx = /ханш|fx/i.test(descStr);
+const isFuel = /шатахуун|бензин|дизель|түлш|fuel/i.test(descStr);
+const isRent = /түрээс|rent/i.test(descStr);
 
-      if (c.type === "Орлого") {
-        const dr = c.account === "Бэлэн" ? acc.cash : acc.bank;
-        const cr = isAdvance ? acc.customerAdvance : acc.receivable;
-        pushLine(c.date, c.id, c.desc || "Касс/Банк орлого", dr, cr, c.amount);
-      } else {
-        const cr = c.account === "Бэлэн" ? acc.cash : acc.bank;
-        const dr = isFee
-          ? acc.bankFee
-          : (isPayroll ? acc.payrollExp : (isFx ? acc.fxDiff : acc.inventory));
-        pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
-      }
+if (c.type === "Орлого") {
+  const dr = c.account === "Бэлэн" ? acc.cash : acc.bank;
+  const cr = isAdvance ? acc.customerAdvance : acc.receivable;
+  pushLine(c.date, c.id, c.desc || "Касс/Банк орлого", dr, cr, c.amount);
+} else {
+  const cr = c.account === "Бэлэн" ? acc.cash : acc.bank;
+  const dr = isFee
+    ? acc.bankFee
+    : isPayroll
+      ? acc.payrollExp
+      : isFx
+        ? acc.fxDiff
+        : isFuel
+          ? (acc.fuelExpense || acc.adminExpense || "7209")
+          : isRent
+            ? (acc.rentExpense || acc.adminExpense || "7209")
+            : (c.debitAccount || acc.adminExpense || acc.expense || "7209");
+  pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
+}
     }
 if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements === "function") {
       const invMoves = global.getActiveInventoryMovements().filter(m => m && inMonth(m.date));
