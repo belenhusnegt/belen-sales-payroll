@@ -65,7 +65,20 @@
     }
     return "admin";
   }
-
+function readLocalOrgSettings(st) {
+    try {
+      const key =
+        typeof global.getStorageKey === "function"
+          ? global.getStorageKey()
+          : `belen_sales_payroll_v13_${(st && st.currentOrgId) || "org_default_v1"}`;
+      const raw = localStorage.getItem(key);
+      if (!raw || !raw.trim().startsWith("{")) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed.org_settings === "object" ? parsed.org_settings : {};
+    } catch (_) {
+      return {};
+    }
+  }
   function getOrgAccountingSettings() {
     const st = getStateRef();
     const org = st.org_settings && typeof st.org_settings === "object" ? st.org_settings : {};
@@ -79,7 +92,7 @@
           ? Object.keys(st.closedMonths).filter(k => Boolean(st.closedMonths[k]))
           : []);
     const closeLogs = Array.isArray(org.close_logs) ? org.close_logs.slice() : [];
-    const orgSettings = (st && typeof st.org_settings === "object" && st.org_settings) ? st.org_settings : {};
+    const orgSettings = org;
     return {
       vat_registered: org.vat_registered !== false,
       default_vat_rate: vatRate,
