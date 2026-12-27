@@ -97,9 +97,37 @@
   }
 
   window.switchGroupTab = function (group, session) {
+    if (group === "accounting") {
+      activeGroup = "accounting";
+      if (typeof syncGroupButtons === "function") syncGroupButtons();
+      document.querySelectorAll(".tab-panel").forEach(p => {
+        p.style.display = "none";
+        p.classList.remove("active");
+      });
+      const panel = document.getElementById("tab-accounting");
+      if (panel) {
+        panel.style.display = "block";
+        panel.classList.add("active");
+      }
+      const sub = document.getElementById("subTabsBar");
+      if (sub) {
+        sub.innerHTML = '<span class="muted" style="font-size:12px;">Нягтлан / Баланс — 4 дэд-таб</span>';
+      }
+      if (typeof window.renderAccountingTab === "function") {
+        window.renderAccountingTab();
+      }
+      return;
+    }
+
     const catalog = getTabCatalog(session);
     const items = catalog.filter(t => t.group === group);
     if (!items.length) return;
+
+    const accPanel = document.getElementById("tab-accounting");
+    if (accPanel) {
+      accPanel.style.display = "none";
+      accPanel.classList.remove("active");
+    }
 
     activeGroup = group;
     const keepCurrent = items.some(t => t.id === activeTabId);
