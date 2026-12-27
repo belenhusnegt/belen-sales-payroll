@@ -124,7 +124,23 @@
     st.accountMap = { ...(st.accountMap || {}), ...patch.accountMap };
     if (orgRef) orgRef.accountMap = { ...(orgRef.accountMap || {}), ...patch.accountMap };
   }
+const storageKey =
+    typeof global.getStorageKey === "function"
+      ? global.getStorageKey()
+      : `belen_sales_payroll_v13_${(st && st.currentOrgId) || "org_default_v1"}`;
 
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw && raw.trim().startsWith("{")) {
+      const parsed = JSON.parse(raw);
+      parsed.org_settings = {
+        ...(parsed.org_settings && typeof parsed.org_settings === "object" ? parsed.org_settings : {}),
+        ...nextSettings
+      };
+      parsed.updatedAt = Date.now();
+      localStorage.setItem(storageKey, JSON.stringify(parsed));
+    }
+  } catch (_) {}
   if (typeof global.saveState === "function") global.saveState();
   if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
   if (typeof global.renderAll === "function") global.renderAll();
