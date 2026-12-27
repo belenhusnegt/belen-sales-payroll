@@ -100,16 +100,25 @@ function applyGroupChrome(group) {
     const filterCard = document.getElementById("sharedFilterCard");
     if (filterCard) filterCard.style.display = isAccounting ? "none" : "";
 
-    document.querySelectorAll(".tab-panel").forEach(panel => {
-      const keep = isAccounting && panel.id === "tab-accounting";
-      panel.classList.toggle("active", keep);
-      panel.style.display = keep ? "block" : "none";
-    });
-
     const accPanel = document.getElementById("tab-accounting");
-    if (accPanel && isAccounting) {
-      accPanel.style.display = "block";
-      accPanel.classList.add("active");
+    if (accPanel) {
+      accPanel.style.display = isAccounting ? "block" : "none";
+      accPanel.classList.toggle("active", isAccounting);
+    }
+
+    if (isAccounting) {
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        if (panel.id !== "tab-accounting") {
+          panel.classList.remove("active");
+          panel.style.display = "none";
+        }
+      });
+    } else {
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        if (panel.id !== "tab-accounting") {
+          panel.style.display = "";
+        }
+      });
     }
 
     document.querySelectorAll(".group-tab").forEach(btn => {
