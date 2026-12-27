@@ -84,8 +84,11 @@
       Борлуулалт
     </button>
     <button type="button" class="group-tab" data-group="finance" id="groupTabFinance" onclick="switchGroupTab('finance')">
-      Санхүү &amp; Хаалт
+      Санхүү & Хаалт
     </button>
+    <button type="button" class="group-tab" data-group="accounting" id="groupTabAccounting" onclick="switchGroupTab('accounting')">
+  Нягтлан / Баланс
+</button>
   </div>
   <div class="tabs-wrap" id="subTabsBar" role="tablist"></div>
 </div>
@@ -1412,12 +1415,15 @@
       </div>
     </div>
   </div>
-
+<div id="tab-accounting" class="tab-panel" style="display:none;">
+  <div id="accountingEngineMount"></div>
+</div>
   <div class="toast" id="toastBox"></div>
 
   <script src="./core.js?v=20261222-2"></script>
 <script src="./auth-rbac.js?v=20261222-2"></script>
 <script src="./ops-modules.js?v=20261222-2"></script>
+<script src="./accounting-engine.js?v=20261227-1"></script>
 <script src="./kpi-payroll.js?v=20261222-2"></script>
 <script src="./finance-tabs.js?v=20261222-2"></script>
 <script src="./ui-guards.js?v=20261222-2"></script>
