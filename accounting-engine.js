@@ -90,6 +90,8 @@
       org_reg: org.org_reg || "",
       closed_months: Array.from(new Set(closedMonths)).sort(),
       close_logs: closeLogs,
+      include_inventory_journal: Boolean(org.include_inventory_journal),
+      include_opening_inventory: Boolean(org.include_opening_inventory),
       accountMap: { ...DEFAULT_ACCOUNT_MAP, ...(st.accountMap || {}), ...(org.accountMap || {}) }
     };
   }
@@ -286,7 +288,35 @@
         pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
       }
     }
+if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements === "function") {
+      const invMoves = global.getActiveInventoryMovements().filter(m => m && inMonth(m.date));
+      const invAcc = acc.inventory || "1501";
+      const apAcc = acc.accountsPayable || "2110";
+      const vatRecAcc = acc.vatReceivable || "2102";
+      const cogsAcc = acc.cogs || "5010";
+      const vatRate = cfg.vat_registered ? (Number(cfg.default_vat_rate) || 10) / 100 : 0;
 
+      for (const m of invMoves) {
+        const qty = Math.abs(Number(m.qty) || 0);
+        if (!qty) continue;
+        const type = String(m.type || "").toUpperCase();
+        const unitCost = Number(m.unitCost ?? m.cost ?? m.purchasePrice ?? 0) || 0;
+        const amt = Number(m.totalCost ?? m.total ?? (qty * unitCost)) || 0;
+        if (amt <= 0) continue;
+
+        if (type === "IN") {
+          const hasVat = vatRate > 0 && (m.hasVat === true || m.vatIncluded === true || Number(m.vatAmount) > 0);
+          const vat = hasVat
+            ? (Number(m.vatAmount) > 0 ? Number(m.vatAmount) : Math.round(amt - amt / (1 + vatRate)))
+            : 0;
+          const net = Math.max(0, amt - vat);
+          if (net > 0) pushLine(m.date, m.doc || "INV-IN", `Барааны орлого: ${m.sku || m.name || ""}`, invAcc, apAcc, net);
+          if (vat > 0) pushLine(m.date, m.doc || "INV-IN", `Авах НӨАТ: ${m.sku || m.name || ""}`, vatRecAcc, apAcc, vat);
+        } else if (type === "OUT" || type === "SALE") {
+          pushLine(m.date, m.doc || "INV-OUT", `ББӨ: ${m.sku || m.name || ""}`, cogsAcc, invAcc, amt);
+        }
+      }
+    }
     return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }
 
