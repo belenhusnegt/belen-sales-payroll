@@ -129,7 +129,11 @@ const storageKey =
       ? global.getStorageKey()
       : `belen_sales_payroll_v13_${(st && st.currentOrgId) || "org_default_v1"}`;
 
-  try {
+  if (typeof global.saveState === "function") global.saveState();
+  if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+  if (typeof global.renderAll === "function") global.renderAll();
+  else if (typeof renderAccountingTab === "function") renderAccountingTab();
+try {
     const raw = localStorage.getItem(storageKey);
     if (raw && raw.trim().startsWith("{")) {
       const parsed = JSON.parse(raw);
@@ -141,11 +145,6 @@ const storageKey =
       localStorage.setItem(storageKey, JSON.stringify(parsed));
     }
   } catch (_) {}
-  if (typeof global.saveState === "function") global.saveState();
-  if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
-  if (typeof global.renderAll === "function") global.renderAll();
-  else if (typeof renderAccountingTab === "function") renderAccountingTab();
-
   return AccountingEngine.getOrgAccountingSettings();
 }
 
