@@ -97,18 +97,23 @@
   }
 
   function setOrgAccountingSettings(patch = {}) {
-    const orgRef = (typeof st.org === "object" && st.org) ? st.org : null;
-if (orgRef) {
-  Object.assign(orgRef, patch);
+  const st = getStateRef();
+  st.org_settings = { ...(st.org_settings || {}), ...patch };
+  const orgRef = (st && typeof st.org === "object" && st.org) ? st.org : null;
+  if (orgRef) {
+    Object.assign(orgRef, patch);
+  }
   if (patch.accountMap) {
-    orgRef.accountMap = { ...(orgRef.accountMap || {}), ...patch.accountMap };
+    st.accountMap = { ...(st.accountMap || {}), ...patch.accountMap };
+    if (orgRef) {
+      orgRef.accountMap = { ...(orgRef.accountMap || {}), ...patch.accountMap };
+    }
   }
+  if (typeof global.saveState === "function") global.saveState();
+  if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+  if (typeof global.renderAll === "function") global.renderAll();
+  else renderAccountingTab();
 }
-    if (typeof global.saveState === "function") global.saveState();
-    if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
-    if (typeof global.renderAll === "function") global.renderAll();
-    else renderAccountingTab();
-  }
 
   function updateAccountCode(key, val) {
     const cfg = getOrgAccountingSettings();
