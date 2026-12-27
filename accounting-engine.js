@@ -98,21 +98,39 @@
 
   function setOrgAccountingSettings(patch = {}) {
   const st = getStateRef();
-  st.org_settings = { ...(st.org_settings || {}), ...patch };
-  const orgRef = (st && typeof st.org === "object" && st.org) ? st.org : null;
+  const nextSettings = {
+    ...(st.org_settings && typeof st.org_settings === "object" ? st.org_settings : {}),
+    ...(patch && typeof patch === "object" ? patch : {})
+  };
+
+  if ("include_inventory_journal" in patch) {
+    nextSettings.include_inventory_journal = Boolean(patch.include_inventory_journal);
+  }
+  if ("include_opening_inventory" in patch) {
+    nextSettings.include_opening_inventory = Boolean(patch.include_opening_inventory);
+  }
+
+  st.org_settings = nextSettings;
+  if (typeof global.state === "object" && global.state) {
+    global.state.org_settings = nextSettings;
+  }
+
+  const orgRef = st && typeof st.org === "object" && st.org ? st.org : null;
   if (orgRef) {
-    Object.assign(orgRef, patch);
+    Object.assign(orgRef, nextSettings);
   }
-  if (patch.accountMap) {
+
+  if (patch && patch.accountMap) {
     st.accountMap = { ...(st.accountMap || {}), ...patch.accountMap };
-    if (orgRef) {
-      orgRef.accountMap = { ...(orgRef.accountMap || {}), ...patch.accountMap };
-    }
+    if (orgRef) orgRef.accountMap = { ...(orgRef.accountMap || {}), ...patch.accountMap };
   }
+
   if (typeof global.saveState === "function") global.saveState();
   if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
   if (typeof global.renderAll === "function") global.renderAll();
-  else renderAccountingTab();
+  else if (typeof renderAccountingTab === "function") renderAccountingTab();
+
+  return AccountingEngine.getOrgAccountingSettings();
 }
 
   function updateAccountCode(key, val) {
