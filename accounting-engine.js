@@ -757,6 +757,12 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
             <label style="display:flex; align-items:center; gap:6px; margin-top:18px;">
               <input type="checkbox" ${cfg.vat_registered ? "checked" : ""} onchange="AccountingEngine.setOrgAccountingSettings({ vat_registered: this.checked })" /> НӨАТ суутган төлөгч
             </label>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:18px;">
+                <input type="checkbox" ${cfg.include_inventory_journal ? "checked" : ""} onchange="AccountingEngine.setOrgAccountingSettings({ include_inventory_journal: this.checked })" /> Барааны журнал (1501/5001)
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;margin-top:18px;">
+                <input type="checkbox" ${cfg.include_opening_inventory ? "checked" : ""} onchange="AccountingEngine.setOrgAccountingSettings({ include_opening_inventory: this.checked })" /> Эхний үлдэгдлийн бараа
+              </label>
           </div>
           <div class="muted" style="margin-top:10px;">
             <b>Хаалтын чек:</b> Тулгаагүй борлуулалт: <b>${chk.unrecSales}</b> • Баримтгүй: <b>${chk.missingDoc}</b> •
