@@ -355,9 +355,13 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
         const qty = Math.abs(Number(m.qty) || 0);
         if (!qty) continue;
         const type = String(m.type || "").toUpperCase();
-        const isOpening = type === "OPENING" || type === "INIT" || Boolean(m.isOpening);
+        const noteText = String(m.note || "");
+        const isOpening =
+          type === "OPENING" ||
+          type === "INIT" ||
+          Boolean(m.isOpening) ||
+          /эхний\s*үлдэгдэл|opening/i.test(noteText);
         if (isOpening && !cfg.include_opening_inventory) continue;
-
         const val = m.productId && typeof computeProductValuation === "function"
           ? computeProductValuation(m.productId, m.branch || "")
           : null;
