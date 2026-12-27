@@ -702,8 +702,14 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
     const cfg = getOrgAccountingSettings();
     const isIncome = tx.type === "Орлого";
     const title = isIncome ? "КАССЫН ОРЛОГЫН ОРДЕР (Маягт НХ-1)" : "КАССЫН ЗАРЛАГЫН ОРДЕР (Маягт НХ-2)";
-    const drAcc = isIncome ? cfg.accountMap.cash : cfg.accountMap.inventory;
-    const crAcc = isIncome ? cfg.accountMap.receivable : cfg.accountMap.cash;
+    const expenseDr =
+  tx.debitAccount ||
+  tx.accountCode ||
+  cfg.accountMap.expense ||
+  cfg.accountMap.adminExpense ||
+  "7209";
+const drAcc = isIncome ? cfg.accountMap.cash : expenseDr;
+const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "1201") : cfg.accountMap.cash;
 
     const w = window.open("", "_blank", "width=760,height=620");
     if (!w) return;
