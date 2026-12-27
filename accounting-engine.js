@@ -81,7 +81,9 @@ function readLocalOrgSettings(st) {
   }
   function getOrgAccountingSettings() {
     const st = getStateRef();
-    const org = st.org_settings && typeof st.org_settings === "object" ? st.org_settings : {};
+    const localOrg = readLocalOrgSettings(st);
+    const rawOrg = st.org_settings && typeof st.org_settings === "object" ? st.org_settings : {};
+    const org = { ...localOrg, ...rawOrg };
     const costMethod = org.cost_method === "FIFO" ? "FIFO" : "WEIGHTED_AVG";
     const vatRate = Number.isFinite(Number(org.default_vat_rate)) ? Number(org.default_vat_rate) : 10;
     const empNdshRate = Number.isFinite(Number(org.employee_ndsh_rate)) ? Number(org.employee_ndsh_rate) : 11.5;
