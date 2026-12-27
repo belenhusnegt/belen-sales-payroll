@@ -697,7 +697,22 @@ window.updatePayrollEmployeeField = updatePayrollEmployeeField;
         showToast("Дүнг зөв оруулна уу.");
         return;
       }
-      const tx = { id: "c_" + Date.now(), date, type, account, amount, desc, isDemo: false };
+      const categoryEl = document.getElementById("cashCategory");
+const category = type === "Зарлага" && categoryEl ? categoryEl.value : "income";
+const cfg = typeof AccountingEngine?.getOrgAccountingSettings === "function"
+  ? AccountingEngine.getOrgAccountingSettings()
+  : null;
+const map = cfg?.accountMap || {};
+const mapByCat = {
+  fuel: map.fuelExpense || "7201",
+  rent: map.rentExpense || "7202",
+  payroll: map.payrollExp || "7101",
+  bankFee: map.bankFee || "7209",
+  inventory: map.inventory || "1501",
+  admin: map.adminExpense || "7209"
+};
+const debitAccount = type === "Зарлага" ? (mapByCat[category] || map.adminExpense || "7209") : "";
+const tx = { id: "c_" + Date.now(), date, type, account, amount, desc, category, debitAccount, isDemo: false };
       state.cashTx.unshift(tx);
       syncCashToDb(tx);
       document.getElementById("cashAmount").value = "";
@@ -706,7 +721,41 @@ window.updatePayrollEmployeeField = updatePayrollEmployeeField;
       renderAll();
       showToast("Гүйлгээ бүртгэгдлээ.");
     }
+function onCashCategoryChange() {
+  const typeEl = document.getElementById("cashType");
+  const catEl = document.getElementById("cashCategory");
+  const wrap = document.getElementById("cashExpenseCategoryWrap");
+  const cards = document.getElementById("cashCategoryCards");
+  const isExpense = (typeEl?.value || "Зарлага") === "Зарлага";
 
+  if (wrap) wrap.style.display = isExpense ? "" : "none";
+  if (cards) cards.style.display = isExpense ? "grid" : "none";
+
+  const cat = catEl?.value || "admin";
+  const cfg = typeof AccountingEngine?.getOrgAccountingSettings === "function"
+    ? AccountingEngine.getOrgAccountingSettings()
+    : null;
+  const map = cfg?.accountMap || {};
+  const cashAcc = (document.getElementById("cashAccount")?.value === "Бэлэн")
+    ? (map.cash || "1101")
+    : (map.bank || "1202");
+
+  const meta = {
+    fuel:      { acc: map.fuelExpense || "7201",    note: "МХ-2 • Шатахуун/тээвэр" },
+    rent:      { acc: map.rentExpense || "7202",    note: "МХ-2 • Түрээсийн зардал" },
+    payroll:   { acc: map.payrollExp || "7101",     note: "МХ-2 • Цалин/НДШ" },
+    bankFee:   { acc: map.bankFee || "7209",        note: "Банкны шимтгэл" },
+    inventory: { acc: map.inventory || "1501",      note: "Бараа/нөөц татан авалт" },
+    admin:     { acc: map.adminExpense || "7209",   note: "МХ-2 • Удирдлагын зардал" }
+  };
+  const cur = meta[cat] || meta.admin;
+
+  const accEl = document.getElementById("cashCardAccounts");
+  const noteEl = document.getElementById("cashCardNote");
+  if (accEl) accEl.textContent = `${cur.acc} / ${cashAcc}`;
+  if (noteEl) noteEl.textContent = cur.note;
+}
+window.onCashCategoryChange = onCashCategoryChange;
     function deleteCashTx(id) {
       const target = (state.cashTx || []).find(c => c.id === id);
       if (!target) return;
@@ -3681,3 +3730,8 @@ if ('serviceWorker' in navigator) {
    wrapManualCloudPullForPinRpc();
  }
 })();
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof onCashCategoryChange === "function") onCashCategoryChange();
+  });
+}
