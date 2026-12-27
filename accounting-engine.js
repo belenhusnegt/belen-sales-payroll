@@ -428,11 +428,36 @@
       return { date: s.date, doc: s.doc || "", customer: s.customer || "", payType: s.payType || "", total, net, vat, hasVat: isVat, reconciled: Boolean(s.reconciled) };
     });
 
-    const moves = (typeof global.getActiveInventoryMovements === "function"
+    const rawMoves = typeof global.getActiveInventoryMovements === "function"
       ? global.getActiveInventoryMovements()
-      : (st.inventoryMovements || [])).filter(m => inMonth(m.date) && Number(m.qty) > 0 && m.type === "IN");
-    const purchaseTotal = moves.reduce((s, m) => s + (Math.abs(Number(m.qty) || 0) * (Number(m.unitPrice) || 0)), 0);
-    const purchaseVat = cfg.vat_registered ? Math.round(purchaseTotal - purchaseTotal / (1 + vatRate)) : 0;
+      : (st.inventoryMovements || []);
+
+    const moves = rawMoves.filter(m =>
+      m &&
+      inMonth(m.date) &&
+      Number(m.qty) > 0 &&
+      String(m.type || "").toUpperCase() === "IN"
+    );
+
+    const purchaseTotal = moves.reduce((s, m) => {
+      const qty = Math.abs(Number(m.qty) || 0);
+      const unitCost = Number(m.unitCost ?? m.cost ?? m.purchasePrice ?? 0) || 0;
+      const lineTotal = Number(m.totalCost ?? m.total ?? (qty * unitCost)) || 0;
+      return s + (unitCost > 0 ? qty * unitCost : lineTotal);
+    }, 0);
+
+    const vatMoves = moves.filter(m =>
+      m.hasVat === true || m.vatIncluded === true || Number(m.vatAmount) > 0
+    );
+    const vatBase = vatMoves.reduce((s, m) => {
+      if (Number(m.vatAmount) > 0) return s + Number(m.vatAmount);
+      const qty = Math.abs(Number(m.qty) || 0);
+      const unitCost = Number(m.unitCost ?? m.cost ?? m.purchasePrice ?? 0) || 0;
+      const amt = Number(m.totalCost ?? m.total ?? (qty * unitCost)) || 0;
+      return s + (cfg.vat_registered ? amt - amt / (1 + vatRate) : 0);
+    }, 0);
+
+    const purchaseVat = cfg.vat_registered ? Math.round(vatBase) : 0;
 
     return {
       month: monthPrefix,
