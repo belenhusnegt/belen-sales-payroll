@@ -79,7 +79,8 @@
           ? Object.keys(st.closedMonths).filter(k => Boolean(st.closedMonths[k]))
           : []);
     const closeLogs = Array.isArray(org.close_logs) ? org.close_logs.slice() : [];
-
+    const st = getStateRef();
+    const orgSettings = (st && typeof st.org_settings === "object" && st.org_settings) ? st.org_settings : {};
     return {
       vat_registered: org.vat_registered !== false,
       default_vat_rate: vatRate,
@@ -90,18 +91,20 @@
       org_reg: org.org_reg || "",
       closed_months: Array.from(new Set(closedMonths)).sort(),
       close_logs: closeLogs,
-      include_inventory_journal: Boolean(org.include_inventory_journal),
-      include_opening_inventory: Boolean(org.include_opening_inventory),
+      include_inventory_journal: Boolean(org.include_inventory_journal ?? orgSettings.include_inventory_journal),
+      include_opening_inventory: Boolean(org.include_opening_inventory ?? orgSettings.include_opening_inventory),
       accountMap: { ...DEFAULT_ACCOUNT_MAP, ...(st.accountMap || {}), ...(org.accountMap || {}) }
     };
   }
 
   function setOrgAccountingSettings(patch = {}) {
-    const st = getStateRef();
-    st.org_settings = { ...(st.org_settings || {}), ...patch };
-    if (patch.accountMap) {
-      st.accountMap = { ...(st.accountMap || {}), ...patch.accountMap };
-    }
+    const orgRef = (typeof st.org === "object" && st.org) ? st.org : null;
+if (orgRef) {
+  Object.assign(orgRef, patch);
+  if (patch.accountMap) {
+    orgRef.accountMap = { ...(orgRef.accountMap || {}), ...patch.accountMap };
+  }
+}
     if (typeof global.saveState === "function") global.saveState();
     if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
     if (typeof global.renderAll === "function") global.renderAll();
