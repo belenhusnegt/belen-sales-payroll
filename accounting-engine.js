@@ -79,7 +79,6 @@
           ? Object.keys(st.closedMonths).filter(k => Boolean(st.closedMonths[k]))
           : []);
     const closeLogs = Array.isArray(org.close_logs) ? org.close_logs.slice() : [];
-    const st = getStateRef();
     const orgSettings = (st && typeof st.org_settings === "object" && st.org_settings) ? st.org_settings : {};
     return {
       vat_registered: org.vat_registered !== false,
