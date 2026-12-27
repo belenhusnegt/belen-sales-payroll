@@ -119,6 +119,7 @@ function applyGroupChrome(group) {
       if (sub) sub.innerHTML = '<span class="muted" style="font-size:12px;">Нягтлан / Баланс — 4 дэд-таб</span>';
       if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
       return;
+      }
 
     const catalog = getTabCatalog(session);
     const items = catalog.filter(t => t.group === group);
