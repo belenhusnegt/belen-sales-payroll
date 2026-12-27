@@ -870,7 +870,7 @@
           </div>
           <div>
             <label>Төрөл</label>
-            <select id="cashType">
+            <select id="cashType" onchange="onCashCategoryChange()">
               <option value="Орлого">Орлого</option>
               <option value="Зарлага">Зарлага</option>
             </select>
@@ -891,6 +891,32 @@
             <input type="text" id="cashDesc" placeholder="Гүйлгээний утга" />
           </div>
         </div>
+            <div id="cashExpenseCategoryWrap" style="margin-bottom:8px;">
+  <label for="cashCategory">Зардлын ангилал</label>
+  <select id="cashCategory" onchange="onCashCategoryChange()">
+    <option value="admin">Ерөнхий / Бусад зардал (7209)</option>
+    <option value="fuel">Шатахуун / Тээвэр (7201)</option>
+    <option value="rent">Түрээс (7202)</option>
+    <option value="payroll">Цалин / НДШ (7101)</option>
+    <option value="bankFee">Банкны шимтгэл</option>
+    <option value="inventory">Бараа / Нөөц татан авалт (1501)</option>
+  </select>
+</div>
+
+<div id="cashCategoryCards" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+  <div class="card" style="padding:8px 10px;">
+    <div style="font-size:11px;opacity:.75;">Холбогдох данс (Дт/Кт)</div>
+    <div id="cashCardAccounts" style="font-weight:700;">7209 / 1101</div>
+  </div>
+  <div class="card" style="padding:8px 10px;">
+    <div style="font-size:11px;opacity:.75;">Энэ сарын ангилал</div>
+    <div id="cashCardMonthTotal" style="font-weight:700;">0 ₮</div>
+  </div>
+  <div class="card" style="padding:8px 10px;">
+    <div style="font-size:11px;opacity:.75;">Ордер / Санамж</div>
+    <div id="cashCardNote" style="font-size:12px;">МХ-2 зарлагын ордер</div>
+  </div>
+</div>
         <button class="btn-primary no-print" onclick="addCashTx()">+ Гүйлгээ нэмэх</button>
 
           </div>
