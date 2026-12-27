@@ -122,7 +122,7 @@ function applyGroupChrome(group) {
       applyGroupChrome("accounting");
       if (typeof syncGroupButtons === "function") syncGroupButtons();
       const sub = document.getElementById("subTabsBar");
-      if (sub) sub.innerHTML = '<span class="muted" style="font-size:12px;">Нягтлан / Баланс — 4 дэд-таб</span>';
+      if (sub) sub.innerHTML = "";
       if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
       return;
       }
