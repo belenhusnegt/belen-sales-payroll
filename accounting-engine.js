@@ -384,7 +384,6 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
         }
       }
       }
-    }
     return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }
 
