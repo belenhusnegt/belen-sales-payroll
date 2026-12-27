@@ -96,20 +96,26 @@
     syncGroupButtons();
   }
 function applyGroupChrome(group) {
-  const isAccounting = group === "accounting";
-  const filterCard = document.getElementById("sharedFilterCard");
-  if (filterCard) filterCard.style.display = isAccounting ? "none" : "";
+    const isAccounting = group === "accounting";
+    const filterCard = document.getElementById("sharedFilterCard");
+    if (filterCard) filterCard.style.display = isAccounting ? "none" : "";
 
-  const accPanel = document.getElementById("tab-accounting");
-  if (accPanel) {
-    accPanel.style.display = isAccounting ? "block" : "none";
-    accPanel.classList.toggle("active", isAccounting);
+    document.querySelectorAll(".tab-panel").forEach(panel => {
+      const keep = isAccounting && panel.id === "tab-accounting";
+      panel.classList.toggle("active", keep);
+      panel.style.display = keep ? "block" : "none";
+    });
+
+    const accPanel = document.getElementById("tab-accounting");
+    if (accPanel && isAccounting) {
+      accPanel.style.display = "block";
+      accPanel.classList.add("active");
+    }
+
+    document.querySelectorAll(".group-tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.group === group);
+    });
   }
-
-  document.querySelectorAll(".group-tab").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.group === group);
-  });
-}
   window.switchGroupTab = function (group, session) {
     if (group === "accounting") {
      activeGroup = "accounting";
