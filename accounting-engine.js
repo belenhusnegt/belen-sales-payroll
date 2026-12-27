@@ -338,20 +338,32 @@ if (c.type === "Орлого") {
   const cr = isAdvance ? acc.customerAdvance : acc.receivable;
   pushLine(c.date, c.id, c.desc || "Касс/Банк орлого", dr, cr, c.amount);
 } else {
-  const cr = c.account === "Бэлэн" ? acc.cash : acc.bank;
-  const dr = isFee
-    ? acc.bankFee
-    : isPayroll
-      ? acc.payrollExp
-      : isFx
-        ? acc.fxDiff
-        : isFuel
-          ? (acc.fuelExpense || acc.adminExpense || "7209")
-          : isRent
-            ? (acc.rentExpense || acc.adminExpense || "7209")
-            : (c.debitAccount || acc.adminExpense || acc.expense || "7209");
-  pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
-}
+    const cr = c.account === "Бэлэн" ? acc.cash : acc.bank;
+    const catToAcc = {
+      fuel: acc.fuelExpense || "7201",
+      rent: acc.rentExpense || "7202",
+      payroll: acc.payrollExp || "7101",
+      bankFee: acc.bankFee || "7209",
+      inventory: acc.inventory || "1501",
+      admin: acc.adminExpense || "7209"
+    };
+    const dr = (c.category && catToAcc[c.category])
+      ? catToAcc[c.category]
+      : (c.debitAccount
+        ? c.debitAccount
+        : (isFee
+          ? acc.bankFee
+          : isPayroll
+            ? acc.payrollExp
+            : isFx
+              ? acc.fxDiff
+              : isFuel
+                ? (acc.fuelExpense || acc.adminExpense || "7209")
+                : isRent
+                  ? (acc.rentExpense || acc.adminExpense || "7209")
+                  : (acc.adminExpense || acc.expense || "7209")));
+    pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
+  }
     }
 if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements === "function") {
       const invMoves = global.getActiveInventoryMovements().filter(m => m && inMonth(m.date));
