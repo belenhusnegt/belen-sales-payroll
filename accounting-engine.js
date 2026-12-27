@@ -355,21 +355,34 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
         const qty = Math.abs(Number(m.qty) || 0);
         if (!qty) continue;
         const type = String(m.type || "").toUpperCase();
-        const unitCost = Number(m.unitCost ?? m.cost ?? m.purchasePrice ?? 0) || 0;
+        const isOpening = type === "OPENING" || type === "INIT" || Boolean(m.isOpening);
+        if (isOpening && !cfg.include_opening_inventory) continue;
+
+        const val = m.productId && typeof computeProductValuation === "function"
+          ? computeProductValuation(m.productId, m.branch || "")
+          : null;
+        const unitCost = Number(
+          m.unitPrice ?? m.unitCost ?? m.cost ?? m.purchasePrice ?? (val && val.avgCost) ?? 0
+        ) || 0;
         const amt = Number(m.totalCost ?? m.total ?? (qty * unitCost)) || 0;
         if (amt <= 0) continue;
 
-        if (type === "IN") {
+        const label = m.note || m.doc || m.sku || m.name || m.productId || "";
+
+        if (isOpening) {
+          pushLine(m.date, m.doc || m.id || "INV-OPEN", `Эхний үлдэгдэл: ${label}`, invAcc, apAcc, amt);
+        } else if (type === "IN") {
           const hasVat = vatRate > 0 && (m.hasVat === true || m.vatIncluded === true || Number(m.vatAmount) > 0);
           const vat = hasVat
             ? (Number(m.vatAmount) > 0 ? Number(m.vatAmount) : Math.round(amt - amt / (1 + vatRate)))
             : 0;
           const net = Math.max(0, amt - vat);
-          if (net > 0) pushLine(m.date, m.doc || "INV-IN", `Барааны орлого: ${m.sku || m.name || ""}`, invAcc, apAcc, net);
-          if (vat > 0) pushLine(m.date, m.doc || "INV-IN", `Авах НӨАТ: ${m.sku || m.name || ""}`, vatRecAcc, apAcc, vat);
+          if (net > 0) pushLine(m.date, m.doc || m.id || "INV-IN", `Барааны орлого: ${label}`, invAcc, apAcc, net);
+          if (vat > 0) pushLine(m.date, m.doc || m.id || "INV-IN", `Авах НӨАТ: ${label}`, vatRecAcc, apAcc, vat);
         } else if (type === "OUT" || type === "SALE") {
-          pushLine(m.date, m.doc || "INV-OUT", `ББӨ: ${m.sku || m.name || ""}`, cogsAcc, invAcc, amt);
+          pushLine(m.date, m.doc || m.id || "INV-OUT", `ББӨ: ${label}`, cogsAcc, invAcc, amt);
         }
+      }
       }
     }
     return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
