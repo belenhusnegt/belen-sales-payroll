@@ -2085,12 +2085,41 @@ function updateSalesCashReconCards(cashIncOverride, monthOverride) {
   }
 
   if (hintText) hintText.textContent = `Ухаалаг тулгалт: ${hintMsg}`;
+ const explainedInflow = creditPaidInMonth + otherCashIn;
+  const residualDiff = diff + explainedInflow;
+
+  const creditChip = document.getElementById("reconCreditPaidChip");
+  const otherChip = document.getElementById("reconOtherIncomeChip");
+  const resChip = document.getElementById("reconResidualChip");
+
+  if (creditChip) creditChip.textContent = `Авлагын төлөлт: ${fmt(creditPaidInMonth)}`;
+  if (otherChip) otherChip.textContent = `Бусад орлого: ${fmt(otherCashIn)}`;
+  if (resChip) {
+    resChip.textContent = residualDiff === 0
+      ? "Үлдсэн зөрүү: 0 ₮ (Тайлбарлагдсан ✓)"
+      : `Үлдсэн зөрүү: ${fmt(residualDiff)}`;
+    resChip.style.background = residualDiff === 0 ? "#f0fdf4" : "#fef2f2";
+    resChip.style.color = residualDiff === 0 ? "#15803d" : "#b91c1c";
+    resChip.style.borderColor = residualDiff === 0 ? "#bbf7d0" : "#fecaca";
+  }
+
+  window.__lastReconBreakdown = {
+    rawDiff: diff,
+    creditPaidInMonth,
+    otherCashIn,
+    explainedInflow,
+    residualDiff
+  };
+
   window.__lastReconSummaryText =
     `[${targetMonth}] Тулгалтын хураангуй\n` +
     `- Борлуулалт (Бэлэн+Банк): ${fmt(salesCashBank)}\n` +
     `- Зээлийн борлуулалт (1201): ${fmt(salesCredit)}\n` +
     `- Касс/Банкны орлого: ${fmt(cashIncome)}\n` +
     `- Зөрүү: ${fmt(diff)}\n` +
+    `- Авлагын төлөлт: ${fmt(creditPaidInMonth)}\n` +
+    `- Бусад орлого: ${fmt(otherCashIn)}\n` +
+    `- Үлдсэн зөрүү: ${fmt(residualDiff)}\n` +
     `- Дүгнэлт: ${hintMsg}`;
 }
 
