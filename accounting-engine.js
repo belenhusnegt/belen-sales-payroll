@@ -778,6 +778,7 @@ function amountInWordsMn(num) {
 
   return `${fullPrefix}${String(maxSeq + 1).padStart(3, "0")}`;
 }
+  if (typeof window !== "undefined") window.getNextCashDocNo = getNextCashDocNo;
   // Кассын орлого/зарлагын ордер (НХ-1 / НХ-2) шууд хэвлэх
   function printCashVoucher(txId) {
     const cashList = getActiveCash();
