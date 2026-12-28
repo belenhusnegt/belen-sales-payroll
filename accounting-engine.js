@@ -801,16 +801,23 @@ const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "120
 const docDisplay = tx.docNo || tx.id;
   const txAmount = Number(tx.amount) || 0;
   const vatRate = Number(cfg.vat_rate) || 0.1;
-  const txVat = tx.vatIncluded
-    ? (Number.isFinite(Number(tx.vatAmount)) && Number(tx.vatAmount) > 0
-        ? Number(tx.vatAmount)
-        : Math.round(txAmount - txAmount / (1 + vatRate)))
-    : 0;
-  const txNet = tx.vatIncluded
-    ? (Number.isFinite(Number(tx.netAmount)) && Number(tx.netAmount) > 0
-        ? Number(tx.netAmount)
-        : txAmount - txVat)
-    : txAmount;
+ const hasVatFlag = Boolean(
+  tx.vatIncluded ||
+  tx.vat_included ||
+  tx.hasVat ||
+  Number(tx.vatAmount ?? tx.vat_amount ?? 0) > 0
+);
+const rawVat = Number(tx.vatAmount ?? tx.vat_amount ?? 0);
+const txVat = hasVatFlag
+  ? (Number.isFinite(rawVat) && rawVat > 0
+      ? rawVat
+      : Math.round(txAmount - txAmount / (1 + vatRate)))
+  : 0;
+const txNet = hasVatFlag
+  ? (Number.isFinite(Number(tx.netAmount ?? tx.net_amount)) && Number(tx.netAmount ?? tx.net_amount) > 0
+      ? Number(tx.netAmount ?? tx.net_amount)
+      : Math.max(0, txAmount - txVat))
+  : txAmount;
     
     const w = window.open("", "_blank", "width=760,height=620");
     if (!w) return;
@@ -833,8 +840,9 @@ const docDisplay = tx.docNo || tx.id;
           <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
           <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, ""))}</td><td>${esc(fmtMoney(txAmount))}</td></tr></tbody>
         </table>
+        ${txVat > 0 ? `<div style="margin:6px 0;font-size:13px;"><b>НӨАТ-гүй дүн:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txNet) : txNet.toLocaleString("en-US") + " ₮")} &nbsp;|&nbsp; <b>НӨАТ:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txVat) : txVat.toLocaleString("en-US") + " ₮")}</div>` : ""}
         <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
-        </table>
+        <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
         <div class="sign">
           <div>Захирал: ______________________</div>
           <div>Ерөнхий нягтлан: ______________________</div>
