@@ -1953,7 +1953,7 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
             </tr>
           `).join("");
           updateSalesCashReconCards(mInc, selMonth);
-          window.__lastReconSummaryText = "";
+       }
 
 function updateSalesCashReconCards(cashIncOverride, monthOverride) {
   const monthEl = document.getElementById("cashFltMonth") || document.getElementById("fltMonth");
