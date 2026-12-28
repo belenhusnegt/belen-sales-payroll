@@ -1010,8 +1010,8 @@ const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "120
                     <td>${esc(c.date)}</td>
                     <td>${c.type === "Орлого" ? '<span class="badge b-ok">Орлого</span>' : '<span class="badge b-bad">Зарлага</span>'}</td>
                     <td>${esc(c.account)}</td>
-                    <td>${esc(c.desc)}</td>
-                    <td class="right"><b>${fmtMoney(c.amount)}</b></td>
+                    <td>${esc(c.desc)}${c.docNo ? ` <span class="muted">(№ ${esc(c.docNo)})</span>` : ""}</td>
+                    <td class="right"><b>${fmtMoney(c.amount)}</b>${c.vatIncluded ? `<div class="muted" style="font-size:11px;">НӨАТ: ${fmtMoney(c.vatAmount || Math.round((Number(c.amount) || 0) - (Number(c.amount) || 0) / 1.1))}</div>` : ""}</td>
                     <td class="no-print"><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.printCashVoucher('${esc(c.id)}')">Ордер хэвлэх</button></td>
                   </tr>`).join("")}
             </tbody>
