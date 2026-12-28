@@ -1962,9 +1962,13 @@ function updateSalesCashReconCards(cashIncOverride, monthOverride) {
   const targetBranch = branchEl ? branchEl.value : "Бүх салбар";
 
   const salesList =
+    (typeof getActiveSalesTx === "function" && getActiveSalesTx()) ||
     (typeof getActiveSales === "function" && getActiveSales()) ||
+    (typeof state !== "undefined" && Array.isArray(state.salesTx) && state.salesTx) ||
     (typeof state !== "undefined" && Array.isArray(state.sales) && state.sales) ||
-    window.sales || [];
+    window.salesTx ||
+    window.sales ||
+    [];
 
   const cashList =
     (typeof getActiveCashTx === "function" && getActiveCashTx()) ||
@@ -1976,7 +1980,7 @@ function updateSalesCashReconCards(cashIncOverride, monthOverride) {
   salesList.forEach(s => {
     if (targetMonth && !String(s.date || "").startsWith(targetMonth)) return;
     if (targetBranch && targetBranch !== "Бүх салбар" && s.branch && s.branch !== targetBranch) return;
-    const amt = Number(s.total ?? s.amount ?? 0) || 0;
+    const amt = Number(s.amount ?? s.total ?? 0) || 0;
     const pay = String(s.payType || s.paymentType || "");
     if (/зээл/i.test(pay)) {
       salesCredit += amt;
