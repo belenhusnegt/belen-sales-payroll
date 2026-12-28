@@ -580,7 +580,21 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
       return s + (cfg.vat_registered ? amt - amt / (1 + vatRate) : 0);
     }, 0);
 
-    const purchaseVat = cfg.vat_registered ? Math.round(vatBase) : 0;
+    const cashTxList = Array.isArray(state?.cashTx) ? state.cashTx : [];
+  const cashVatTx = cashTxList.filter(c =>
+    c &&
+    c.type === "Зарлага" &&
+    c.vatIncluded === true &&
+    String(c.date || "").startsWith(monthPrefix)
+  );
+  const cashPurchaseTotal = cashVatTx.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  const cashPurchaseVatBase = cashVatTx.reduce((s, c) => {
+    const amt = Number(c.amount) || 0;
+    const v = Number(c.vatAmount);
+    if (Number.isFinite(v) && v > 0) return s + v;
+    return s + (cfg.vat_registered ? amt - amt / (1 + vatRate) : 0);
+  }, 0);
+    const purchaseVat = cfg.vat_registered ? Math.round(vatBase + cashPurchaseVatBase) : 0;
 
     return {
       month: monthPrefix,
@@ -588,7 +602,7 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
       netSales,
       salesVat,
       exemptSales,
-      purchaseTotal,
+      purchaseTotal: (typeof purchaseTotal === "number" ? purchaseTotal : 0) + cashPurchaseTotal,
       purchaseVat,
       netPayableVat: salesVat - purchaseVat,
       rows
