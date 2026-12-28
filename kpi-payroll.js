@@ -1952,6 +1952,66 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
         <td class="no-print"><button class="btn-danger btn-sm guard-lockable" onclick="deleteCashTx('${escapeHtmlAttr(c.id)}')">Устгах</button></td>
             </tr>
           `).join("");
+          function updateSalesCashReconCards() {
+  const monthEl = document.getElementById("cashFltMonth") || document.getElementById("fltMonth");
+  const branchEl = document.getElementById("fltBranch");
+  const targetMonth = monthEl && monthEl.value ? monthEl.value : new Date().toISOString().slice(0, 7);
+  const targetBranch = branchEl ? branchEl.value : "Бүх салбар";
+
+  const salesList = typeof getActiveSales === "function" ? getActiveSales() : (window.sales || []);
+  const cashList = typeof getActiveCashTx === "function" ? getActiveCashTx() : (window.cashTx || []);
+
+  let salesCashBank = 0;
+  let salesCredit = 0;
+  salesList.forEach(s => {
+    if (targetMonth && String(s.date || "").slice(0, 7) !== targetMonth) return;
+    if (targetBranch && targetBranch !== "Бүх салбар" && s.branch && s.branch !== targetBranch) return;
+    const amt = Number(s.total ?? s.amount ?? 0) || 0;
+    const pay = String(s.payType || s.paymentType || "");
+    if (/зээл/i.test(pay)) {
+      salesCredit += amt;
+    } else {
+      salesCashBank += amt;
+    }
+  });
+
+  let cashIncome = 0;
+  cashList.forEach(c => {
+    if (c.type !== "Орлого") return;
+    if (targetMonth && String(c.date || "").slice(0, 7) !== targetMonth) return;
+    if (targetBranch && targetBranch !== "Бүх салбар" && c.branch && c.branch !== targetBranch) return;
+    cashIncome += Number(c.amount || 0) || 0;
+  });
+
+  const diff = salesCashBank - cashIncome;
+  const fmt = n => (typeof fmtMoney === "function" ? fmtMoney(n) : Math.round(n).toLocaleString("en-US") + " ₮");
+
+  const salesEl = document.getElementById("reconSalesTotal");
+  const creditEl = document.getElementById("reconSalesCreditNote");
+  const incomeEl = document.getElementById("reconCashIncomeTotal");
+  const diffEl = document.getElementById("reconDiffTotal");
+  const statusEl = document.getElementById("reconDiffStatus");
+
+  if (salesEl) salesEl.textContent = fmt(salesCashBank);
+  if (creditEl) creditEl.textContent = `Зээлийн борлуулалт (1201): ${fmt(salesCredit)}`;
+  if (incomeEl) incomeEl.textContent = fmt(cashIncome);
+  if (diffEl) {
+    diffEl.textContent = fmt(diff);
+    diffEl.style.color = diff === 0 ? "var(--success, #15803d)" : "var(--danger, #b91c1c)";
+  }
+  if (statusEl) {
+    if (diff === 0) {
+      statusEl.textContent = "Тулсан ✓";
+      statusEl.style.color = "var(--success, #15803d)";
+    } else if (diff > 0) {
+      statusEl.textContent = "Касс/банканд бүртгэгдээгүй орлого байна";
+      statusEl.style.color = "var(--danger, #b91c1c)";
+    } else {
+      statusEl.textContent = "Касс/банканд илүү орлого бүртгэгдсэн";
+      statusEl.style.color = "#b45309";
+    }
+  }
+}
     }
 
     function ensureInventoryState() {
