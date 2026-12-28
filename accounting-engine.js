@@ -892,8 +892,11 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
     <div>Нярав / Кассач: ${esc(cashierName)}</div>
     <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
   </div>
-  <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
+ <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
 </div></body></html>`);
+    w.document.close();
+  }
+
   // Борлуулалтын зарлагын падаан хэвлэх
   function printSaleReceipt(saleId) {
     const s = getActiveSales().find(x => String(x.id) === String(saleId));
