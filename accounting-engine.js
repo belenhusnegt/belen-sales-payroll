@@ -831,7 +831,7 @@ const docDisplay = tx.docNo || tx.id;
         <h2>${esc(title)}</h2>
         <table>
           <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
-          <td>${esc(String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, ""))}</td>
+          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, ""))}</td><td>${esc(fmtMoney(txAmount))}</td></tr></tbody>
         </table>
         <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
         </table>
