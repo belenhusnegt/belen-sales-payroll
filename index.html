@@ -877,14 +877,14 @@
     <div class="val" id="reconDiffTotal">0 ₮</div>
     <div class="sub" id="reconDiffStatus">Шалгаж байна...</div>
   </div>
-          <div id="reconAiHintBar" class="no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin:0 0 14px 0;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:#f8fafc;font-size:12px;">
-  <span id="reconAiHintText">Тулгалтын шинжилгээ бэлдэж байна...</span>
-  <button type="button" id="reconCopyHintBtn" class="btn-light btn-sm" onclick="copyReconHint()" style="display:none;white-space:nowrap;">Тайлбар хуулах</button>
-</div>
-          <div id="reconBreakdownChips" class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px;">
-            <span id="reconCreditPaidChip" style="padding:4px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Авлагын төлөлт: 0 ₮</span>
-            <span id="reconOtherIncomeChip" style="padding:4px 10px;border-radius:999px;background:#fefce8;color:#a16207;border:1px solid #fef08a;">Бусад орлого: 0 ₮</span>
-            <span id="reconResidualChip" style="padding:4px 10px;border-radius:999px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;">Үлдсэн зөрүү: 0 ₮</span>
+          <div id="reconBreakdownChips" class="no-print" style="display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-top:10px;overflow-x:auto;font-size:12px;width:100%;">
+            <span id="reconCreditPaidChip" style="padding:4px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap;flex-shrink:0;">Авлагын төлөлт: 0 ₮</span>
+            <span id="reconOtherIncomeChip" style="padding:4px 10px;border-radius:999px;background:#fefce8;color:#a16207;border:1px solid #fef08a;white-space:nowrap;flex-shrink:0;">Бусад орлого: 0 ₮</span>
+            <span id="reconResidualChip" style="padding:4px 10px;border-radius:999px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;white-space:nowrap;flex-shrink:0;">Үлдсэн зөрүү: 0 ₮</span>
+          </div>
+          <div id="reconAiHintBar" class="no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;width:100%;">
+            <span id="reconAiHintText">Тулгалтын шинжилгээ бэлдэж байна...</span>
+            <button type="button" id="reconCopyHintBtn" class="btn-light btn-sm" onclick="copyReconHint()" style="display:none;white-space:nowrap;">Тайлбар хуулах</button>
           </div>
 </div>
         <details style="margin:0 0 12px; border:1px solid var(--border, #e2e8f0); border-radius:10px; padding:10px 14px; background:#fff;">
