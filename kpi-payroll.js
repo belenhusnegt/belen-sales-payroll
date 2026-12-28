@@ -711,12 +711,34 @@ const mapByCat = {
   inventory: map.inventory || "1501",
   admin: map.adminExpense || "7209"
 };
-const debitAccount = type === "Зарлага" ? (mapByCat[category] || map.adminExpense || "7209") : "";
-const tx = { id: "c_" + Date.now(), date, type, account, amount, desc, category, debitAccount, isDemo: false };
+  const debitAccount = type === "Зарлага" ? (mapByCat[category] || map.adminExpense || "7209") : "";
+  const docNo = document.getElementById("cashDocNo")?.value.trim() || "";
+  const vatIncluded = type === "Зарлага" && Boolean(document.getElementById("cashVatIncluded")?.checked);
+  const vatAmount = vatIncluded ? Math.round(amount - amount / 1.1) : 0;
+  const netAmount = Math.max(0, amount - vatAmount);
+  const tx = {
+    id: "c_" + Date.now(),
+    date,
+    type,
+    account,
+    amount,
+    desc,
+    category,
+    debitAccount,
+    docNo,
+    vatIncluded,
+    vatAmount,
+    netAmount,
+    isDemo: false
+  };
       state.cashTx.unshift(tx);
       syncCashToDb(tx);
       document.getElementById("cashAmount").value = "";
       document.getElementById("cashDesc").value = "";
+      const docEl = document.getElementById("cashDocNo");
+      const vatEl = document.getElementById("cashVatIncluded");
+      if (docEl) docEl.value = "";
+      if (vatEl) vatEl.checked = false;
       saveState();
       renderAll();
       showToast("Гүйлгээ бүртгэгдлээ.");
