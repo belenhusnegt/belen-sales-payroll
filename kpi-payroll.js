@@ -809,10 +809,11 @@ function onCashCategoryChange() {
     const activeList = typeof getActiveCashTx === "function"
       ? getActiveCashTx()
       : (Array.isArray(state?.cashTx) ? state.cashTx.filter(x => !x?.is_deleted) : []);
-    if (typeof getNextCashDocNo === "function") {
-      docEl.value = getNextCashDocNo(typeVal, dateVal, activeList);
-      docEl.dataset.auto = "1";
-    }
+    const nextFn = typeof getNextCashDocNo === "function" ? getNextCashDocNo : window.getNextCashDocNo;
+if (typeof nextFn === "function") {
+  docEl.value = nextFn(typeVal, dateVal, activeList);
+  docEl.dataset.auto = "1";
+}
   }
 }
 window.onCashCategoryChange = onCashCategoryChange;
