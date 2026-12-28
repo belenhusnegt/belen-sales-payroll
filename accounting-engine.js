@@ -862,15 +862,15 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
     ${orgAddr
       ? `<div class="row"><div><b>Хаяг:</b> ${esc(orgAddr)}</div><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div></div>`
       : `<div class="row"><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div><div></div></div>`}
-    <div class="row">
-      <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
-      <div></div>
   </div>
-
-  <h2>${esc(voucherTitle)}</h2>
-
+<h2>${esc(voucherTitle)}</h2>
+  <div class="row">
+    <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
+    <div></div>
+  </div>
   <table>
     <thead>
+    
       <tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr>
     </thead>
     <tbody>
@@ -887,10 +887,10 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
   <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
 
   <div class="sign">
-    <div>Захирал: ${esc(directorName)}</div>
-    <div>Ерөнхий нягтлан: ${esc(accountantName)}</div>
-    <div>Нярав / Кассач: ${esc(cashierName)}</div>
-    <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
+    <div>Захирал: ${esc(directorName)}${directorName.includes("___") ? "" : " _______________"}</div>
+    <div>Ерөнхий нягтлан: ${esc(accountantName)}${accountantName.includes("___") ? "" : " _______________"}</div>
+    <div>Нярав / Кассач: ${esc(cashierName)}${cashierName.includes("___") ? "" : " _______________"}</div>
+    <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ${esc(counterparty === "-" ? "" : counterparty)} _______________</div>
   </div>
  <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
 </div></body></html>`);
