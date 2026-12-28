@@ -825,8 +825,17 @@ const voucherTitle = isIncome
   : (isBank ? "БАНКНЫ ТӨЛБӨРИЙН БАРИМТ" : "КАССЫН ЗАРЛАГЫН ОРДЕР (Маягт НХ-2)");
 const counterparty = String(tx.counterparty || tx.partner || tx.customer || tx.payee || tx.payer || "").trim() || "-";
 const basisDoc = String(tx.refDoc || tx.ebarimt || tx.ddtd || tx.basis || tx.invoiceNo || "").trim() || "-";
-const orgReg = String(cfg.org_reg || cfg.regNo || "").trim();
-const orgAddr = String(cfg.org_address || cfg.address || "").trim();
+const orgMeta = Object.assign(
+  {},
+  (typeof window !== "undefined" && typeof window.orgRequisites === "object" && window.orgRequisites) || {},
+  (typeof cfg === "object" && cfg) || {}
+);
+const orgName = String(orgMeta.org_name || "").trim();
+const orgReg = String(orgMeta.org_reg || orgMeta.regNo || "").trim();
+const orgAddr = String(orgMeta.org_address || orgMeta.address || "").trim();
+const directorName = String(orgMeta.director || "").trim() || "______________________";
+const accountantName = String(orgMeta.chiefAccountant || "").trim() || "______________________";
+const cashierName = String(orgMeta.cashier || "").trim() || "______________________";
 const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, "").trim() || "Гүйлгээ";
     const w = window.open("", "_blank", "width=760,height=620");
     if (!w) return;
