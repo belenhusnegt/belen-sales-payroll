@@ -1341,12 +1341,14 @@ window.renderApAging = function renderApAging() {
   setTxt('apAge61Plus', fmt(b61Plus));
   setTxt('apAgeTotal', fmt(total));
 
-  const arHeading = Array.from(document.querySelectorAll('h2, h3, div'))
-    .find((el) => /Авлагын насжилтын хураангуй/i.test(el.textContent || ''));
-  const arCard = arHeading ? (arHeading.closest('.card') || arHeading.parentElement) : null;
-  const arTotalText = arCard?.querySelector('.kpi:last-child .val')?.textContent || '0';
-  const arNum = Number(String(arTotalText).replace(/[^\d.-]/g, '')) || 0;
-  setTxt('arApNetVal', fmt(arNum - total));
+  const arCards = Array.from(document.querySelectorAll('.card'));
+const arSummaryCard = arCards.find((c) => /Авлагын насжилтын хураангуй/i.test(c.textContent || ''));
+const arValText =
+  arSummaryCard?.querySelector('.kpi:last-child .val')?.textContent ||
+  Array.from(arSummaryCard?.querySelectorAll('.kpi .val') || []).pop()?.textContent ||
+  '0';
+const arNum = Number(String(arValText).replace(/[^\d.-]/g, '')) || 0;
+setTxt('arApNetVal', fmt(arNum - total));
 
   tbody.innerHTML = filtered.length
     ? filtered.map((x) => `
