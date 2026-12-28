@@ -726,7 +726,39 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
     lines.push(["НИЙТ (НД-8)", "", "", rep.totals.gross, rep.totals.empNdsh, rep.totals.orgNdsh, rep.totals.totalNdsh].map(csvCell).join(","));
     downloadCsv(`ND8_NDSH_${m}.csv`, lines);
   }
+function amountInWordsMn(num) {
+  const n = Math.round(Number(num) || 0);
+  if (n === 0) return "Тэг төгрөг";
+  const ones = ["", "нэг", "хоёр", "гурав", "дөрөв", "тав", "зургаа", "долоо", "найм", "ес"];
+  const tens = ["", "арван", "хорин", "гучин", "дөчин", "тавин", "жаран", "далан", "наян", "ерэн"];
+  const scales = ["", "мянган", "сая", "тэрбум", "их наяд"];
 
+  function chunkToWords(x) {
+    const h = Math.floor(x / 100);
+    const t = Math.floor((x % 100) / 10);
+    const o = x % 10;
+    const parts = [];
+    if (h > 0) parts.push(h === 1 ? "нэг зуун" : `${ones[h]} зуун`);
+    if (t > 0) parts.push(tens[t]);
+    if (o > 0) parts.push(ones[o]);
+    return parts.join(" ");
+  }
+
+  const sign = n < 0 ? "хасах " : "";
+  let v = Math.abs(n);
+  let idx = 0;
+  const out = [];
+  while (v > 0 && idx < scales.length) {
+    const chunk = v % 1000;
+    if (chunk > 0) {
+      const w = chunkToWords(chunk);
+      out.unshift(scales[idx] ? `${w} ${scales[idx]}` : w);
+    }
+    v = Math.floor(v / 1000);
+    idx++;
+  }
+  return `${sign}${out.join(" ")} төгрөг`.replace(/\s+/g, " ").trim();
+}
   // Кассын орлого/зарлагын ордер (НХ-1 / НХ-2) шууд хэвлэх
   function printCashVoucher(txId) {
     const cashList = getActiveCash();
