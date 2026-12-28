@@ -746,7 +746,20 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
   "7209";
 const drAcc = isIncome ? cfg.accountMap.cash : expenseDr;
 const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "1201") : cfg.accountMap.cash;
-
+const docDisplay = tx.docNo ? `${tx.docNo} (${tx.id})` : tx.id;
+  const txAmount = Number(tx.amount) || 0;
+  const vatRate = Number(cfg.vat_rate) || 0.1;
+  const txVat = tx.vatIncluded
+    ? (Number.isFinite(Number(tx.vatAmount)) && Number(tx.vatAmount) > 0
+        ? Number(tx.vatAmount)
+        : Math.round(txAmount - txAmount / (1 + vatRate)))
+    : 0;
+  const txNet = tx.vatIncluded
+    ? (Number.isFinite(Number(tx.netAmount)) && Number(tx.netAmount) > 0
+        ? Number(tx.netAmount)
+        : txAmount - txVat)
+    : txAmount;
+    
     const w = window.open("", "_blank", "width=760,height=620");
     if (!w) return;
     w.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
@@ -762,12 +775,11 @@ const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "120
       </style></head><body>
       <div class="box">
         <div class="row"><div><b>Байгууллага:</b> ${esc(cfg.org_name)} ${cfg.org_reg ? `(РД: ${esc(cfg.org_reg)})` : ""}</div><div><b>Огноо:</b> ${esc(tx.date)}</div></div>
-        <div class="row"><div><b>Баримт №:</b> ${esc(tx.id)}</div><div><b>Данс/Төрөл:</b> ${esc(tx.account)}</div></div>
+        <div class="row"><div><b>Баримт №:</b> ${esc(docDisplay)}</div><div><b>Данс/Төрөл:</b> ${esc(tx.account)}</div></div>
         <h2>${esc(title)}</h2>
         <table>
           <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
-          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(tx.desc || "Гүйлгээ")}</td><td style="text-align:right"><b>${esc(fmtMoney(tx.amount))}</b></td></tr></tbody>
-        </table>
+          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(tx.desc || "Гүйлгээ")}${tx.docNo ? ` (№ ${esc(tx.docNo)})` : ""}</td><td style="text-align:right"><b>${fmtMoney(txAmount)}</b>${tx.vatIncluded ? `<div style="font-size:11px;color:#555;">Цэвэр: ${fmtMoney(txNet)} | НӨАТ: ${fmtMoney(txVat)}</div>` : ""}</td></tr>
         <div class="sign">
           <div>Захирал: ______________________</div>
           <div>Ерөнхий нягтлан: ______________________</div>
