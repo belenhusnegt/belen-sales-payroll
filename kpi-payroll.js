@@ -1977,17 +1977,48 @@ function updateSalesCashReconCards(cashIncOverride, monthOverride) {
 
   let salesCashBank = 0;
   let salesCredit = 0;
+  let creditPaidInMonth = 0;
+  const linkedCashIds = new Set();
+
+  cashList.forEach(c => {
+    if (c.type !== "Орлого") return;
+    if (targetMonth && !String(c.date || "").startsWith(targetMonth)) return;
+    if (targetBranch && targetBranch !== "Бүх салбар" && c.branch && c.branch !== targetBranch) return;
+    if (c.sourceSaleId) linkedCashIds.add(String(c.sourceSaleId));
+  });
+
   salesList.forEach(s => {
-    if (targetMonth && !String(s.date || "").startsWith(targetMonth)) return;
-    if (targetBranch && targetBranch !== "Бүх салбар" && s.branch && s.branch !== targetBranch) return;
     const amt = Number(s.amount ?? s.total ?? 0) || 0;
     const pay = String(s.payType || s.paymentType || "");
-    if (/зээл/i.test(pay)) {
-      salesCredit += amt;
-    } else {
-      salesCashBank += amt;
+    const inScope =
+      (!targetMonth || String(s.date || "").startsWith(targetMonth)) &&
+      (!targetBranch || targetBranch === "Бүх салбар" || !s.branch || s.branch === targetBranch);
+
+    if (inScope) {
+      if (/зээл/i.test(pay)) {
+        salesCredit += amt;
+      } else {
+        salesCashBank += amt;
+      }
     }
+
+    const logs = Array.isArray(s.paymentLogs) ? s.paymentLogs : [];
+    logs.forEach(l => {
+      const lDate = String(l?.date || s.date || "");
+      if (targetMonth && !lDate.startsWith(targetMonth)) return;
+      if (targetBranch && targetBranch !== "Бүх салбар" && s.branch && s.branch !== targetBranch) return;
+      creditPaidInMonth += Number(l?.amount || 0) || 0;
+    });
   });
+
+  const otherCashIn = cashList.reduce((sum, c) => {
+    if (c.type !== "Орлого") return sum;
+    if (targetMonth && !String(c.date || "").startsWith(targetMonth)) return sum;
+    if (targetBranch && targetBranch !== "Бүх салбар" && c.branch && c.branch !== targetBranch) return sum;
+    const hasLinkedSale = c.sourceSaleId && salesList.some(s => String(s.id) === String(c.sourceSaleId));
+    if (hasLinkedSale) return sum;
+    return sum + (Number(c.amount || 0) || 0);
+  }, 0);
 
   const cashIncome = (typeof cashIncOverride === "number")
     ? cashIncOverride
