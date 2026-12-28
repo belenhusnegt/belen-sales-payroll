@@ -720,6 +720,7 @@ const tx = { id: "c_" + Date.now(), date, type, account, amount, desc, category,
       saveState();
       renderAll();
       showToast("Гүйлгээ бүртгэгдлээ.");
+      if (typeof onCashCategoryChange === "function") onCashCategoryChange();
     }
 function onCashCategoryChange() {
   const typeEl = document.getElementById("cashType");
