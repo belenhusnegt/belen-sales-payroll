@@ -866,7 +866,7 @@
             <div class="grid-5 no-print" style="margin-bottom:12px;">
           <div>
             <label>Огноо</label>
-            <input type="date" id="cashDate" />
+            <input type="date" id="cashDate" onchange="onCashCategoryChange()" />
           </div>
           <div>
             <label>Төрөл</label>
@@ -877,7 +877,7 @@
           </div>
           <div>
             <label>Данс / Касс</label>
-            <select id="cashAccount">
+            <select id="cashAccount" onchange="onCashCategoryChange()">
               <option value="Банк">Банк</option>
               <option value="Бэлэн">Бэлэн</option>
             </select>
