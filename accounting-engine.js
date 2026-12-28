@@ -818,7 +818,16 @@ const txNet = hasVatFlag
       ? Number(tx.netAmount ?? tx.net_amount)
       : Math.max(0, txAmount - txVat))
   : txAmount;
-    
+
+    const isBank = /банк|bank/i.test(String(tx.account || tx.method || ""));
+const voucherTitle = isIncome
+  ? (isBank ? "БАНКНЫ ОРЛОГЫН БАРИМТ" : "КАССЫН ОРЛОГЫН ОРДЕР (Маягт НХ-1)")
+  : (isBank ? "БАНКНЫ ТӨЛБӨРИЙН БАРИМТ" : "КАССЫН ЗАРЛАГЫН ОРДЕР (Маягт НХ-2)");
+const counterparty = String(tx.counterparty || tx.partner || tx.customer || tx.payee || tx.payer || "").trim() || "-";
+const basisDoc = String(tx.refDoc || tx.ebarimt || tx.ddtd || tx.basis || tx.invoiceNo || "").trim() || "-";
+const orgReg = String(cfg.org_reg || cfg.regNo || "").trim();
+const orgAddr = String(cfg.org_address || cfg.address || "").trim();
+const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, "").trim() || "Гүйлгээ";
     const w = window.open("", "_blank", "width=760,height=620");
     if (!w) return;
     w.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
@@ -833,21 +842,49 @@ const txNet = hasVatFlag
         @media print{.no-print{display:none}}
       </style></head><body>
       <div class="box">
-        <div class="row"><div><b>Байгууллага:</b> ${esc(cfg.org_name)} ${cfg.org_reg ? `(РД: ${esc(cfg.org_reg)})` : ""}</div><div><b>Огноо:</b> ${esc(tx.date)}</div></div>
-        <div class="row"><div><b>Баримт №:</b> ${esc(docDisplay)}</div><div><b>Данс/Төрөл:</b> ${esc(tx.account)}</div></div>
-        <h2>${esc(title)}</h2>
-        <table>
-          <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
-          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, ""))}</td><td>${esc(fmtMoney(txAmount))}</td></tr></tbody>
-        </table>
-        ${txVat > 0 ? `<div style="margin:6px 0;font-size:13px;"><b>НӨАТ-гүй дүн:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txNet) : txNet.toLocaleString("en-US") + " ₮")} &nbsp;|&nbsp; <b>НӨАТ:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txVat) : txVat.toLocaleString("en-US") + " ₮")}</div>` : ""}
-        <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
-        <div class="sign">
-          <div>Захирал: ______________________</div>
-          <div>Ерөнхий нягтлан: ______________________</div>
-          <div>Нярав / Кассач: ______________________</div>
-          <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
-        </div>
+  <div class="row">
+    <div><b>Байгууллага:</b> ${esc(cfg.org_name || "")}${orgReg ? ` (РД: ${esc(orgReg)})` : ""}</div>
+    <div><b>Огноо:</b> ${esc(tx.date || "")}</div>
+  </div>
+  <div class="row">
+    <div><b>Баримт №:</b> ${esc(docDisplay)}</div>
+    <div><b>Данс/Төрөл:</b> ${esc(tx.account || (isBank ? "Банк" : "Касс"))}</div>
+  </div>
+  ${orgAddr
+    ? `<div class="row"><div><b>Хаяг:</b> ${esc(orgAddr)}</div><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div></div>`
+    : `<div class="row"><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div><div></div></div>`}
+  <div class="row">
+    <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
+    <div></div>
+  </div>
+
+  <h2>${esc(voucherTitle)}</h2>
+
+  <table>
+    <thead>
+      <tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>${esc(drAcc)}</td>
+        <td>${esc(crAcc)}</td>
+        <td>${esc(cleanDesc)}</td>
+        <td>${esc(typeof fmtMoney === "function" ? fmtMoney(txAmount) : txAmount.toLocaleString("en-US") + " ₮")}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  ${txVat > 0 ? `<div style="margin:6px 0;font-size:13px;"><b>НӨАТ-гүй дүн:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txNet) : txNet.toLocaleString("en-US") + " ₮")} &nbsp;|&nbsp; <b>НӨАТ (${Math.round(vatRate * 100)}%):</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txVat) : txVat.toLocaleString("en-US") + " ₮")}</div>` : ""}
+  <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
+
+  <div class="sign">
+    <div>Захирал: ______________________</div>
+    <div>Ерөнхий нягтлан: ______________________</div>
+    <div>Нярав / Кассач: ______________________</div>
+    <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
+  </div>
+  <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
+</div>
         <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
       </div></body></html>`);
     w.document.close();
