@@ -1935,3 +1935,23 @@ function refreshUnifiedCloseSummary() {
 
 window.getUnifiedCloseSnapshot = getUnifiedCloseSnapshot;
 window.refreshUnifiedCloseSummary = refreshUnifiedCloseSummary;
+function calcUnitCostPreview() {
+  const prevQty = Number(document.getElementById('ucPrevQty')?.value || 0);
+  const prevAmt = Number(document.getElementById('ucPrevAmt')?.value || 0);
+  const addQty  = Number(document.getElementById('ucAddQty')?.value || 0);
+  const addAmt  = Number(document.getElementById('ucAddAmt')?.value || 0);
+  const hasVat  = Boolean(document.getElementById('ucHasVat')?.checked);
+
+  const totalQty = prevQty + addQty;
+  let totalAmt   = prevAmt + addAmt;
+  if (hasVat) totalAmt = Math.round(totalAmt / 1.1);
+
+  const unitCost = totalQty > 0 ? Math.round(totalAmt / totalQty) : 0;
+  const price30  = Math.round(unitCost * 1.3);
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US') + ' ₮';
+
+  const el = document.getElementById('ucResultText');
+  if (el) {
+    el.textContent = `Нэгж өртөг: ${fmt(unitCost)} • Нийт: ${fmt(totalAmt)} • +30% үнэ: ${fmt(price30)}`;
+  }
+}
