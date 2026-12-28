@@ -877,17 +877,17 @@
     <div class="val" id="reconDiffTotal">0 ₮</div>
     <div class="sub" id="reconDiffStatus">Шалгаж байна...</div>
   </div>
-          <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px;">
-  <div id="reconBreakdownChips" class="no-print" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;width:100%;">
-    <span id="reconCreditPaidChip" style="padding:4px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap;">Авлагын төлөлт: 0 ₮</span>
-    <span id="reconOtherIncomeChip" style="padding:4px 10px;border-radius:999px;background:#fefce8;color:#a16207;border:1px solid #fef08a;white-space:nowrap;">Бусад орлого: 0 ₮</span>
-    <span id="reconResidualChip" style="padding:4px 10px;border-radius:999px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;white-space:nowrap;">Үлдсэн зөрүү: 0 ₮</span>
-  </div>
-  <div id="reconAiHintBar" class="no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 14px;border-radius:10px;border:1px solid #bbf7d0;background:#f0fdf4;">
-    <span id="reconAiHintText" style="line-height:1.45;">Тулгалтын шинжилгээ бэлдэж байна...</span>
-    <button type="button" id="reconCopyHintBtn" class="btn-light btn-sm" onclick="copyReconHint()" style="display:none;white-space:nowrap;">Тайлбар хуулах</button>
-  </div>
-</div>
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px;box-sizing:border-box;">
+            <div id="reconBreakdownChips" class="no-print" style="display:flex;flex-wrap:nowrap;align-items:center;gap:6px;font-size:11.5px;width:100%;overflow-x:auto;padding-bottom:2px;">
+              <span id="reconCreditPaidChip" style="padding:3px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap;flex-shrink:0;">Авлагын төлөлт: 0 ₮</span>
+              <span id="reconOtherIncomeChip" style="padding:3px 9px;border-radius:999px;background:#fefce8;color:#a16207;border:1px solid #fef08a;white-space:nowrap;flex-shrink:0;">Бусад орлого: 0 ₮</span>
+              <span id="reconResidualChip" style="padding:3px 9px;border-radius:999px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;white-space:nowrap;flex-shrink:0;">Үлдсэн зөрүү: 0 ₮</span>
+            </div>
+            <div id="reconAiHintBar" class="no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1px solid #bbf7d0;background:#f0fdf4;">
+              <span id="reconAiHintText" style="line-height:1.45;flex:1 1 auto;min-width:0;">Тулгалтын шинжилгээ бэлдэж байна...</span>
+              <button type="button" id="reconCopyHintBtn" class="btn-light btn-sm" onclick="copyReconHint()" style="display:none;white-space:nowrap;">Тайлбар хуулах</button>
+            </div>
+          </div>
 </div>
         <details style="margin:0 0 12px; border:1px solid var(--border, #e2e8f0); border-radius:10px; padding:10px 14px; background:#fff;">
           <summary style="cursor:pointer; font-weight:600;">+ Гүйлгээ нэмэх (Касс / Банк)</summary>
