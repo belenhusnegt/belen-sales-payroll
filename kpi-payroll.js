@@ -704,13 +704,17 @@ const cfg = typeof AccountingEngine?.getOrgAccountingSettings === "function"
   : null;
 const map = cfg?.accountMap || {};
 const mapByCat = {
-  fuel: map.fuelExpense || "7201",
-  rent: map.rentExpense || "7202",
-  payroll: map.payrollExp || "7101",
-  bankFee: map.bankFee || "7209",
-  inventory: map.inventory || "1501",
-  admin: map.adminExpense || "7209"
-};
+        fuel: map.fuelExpense || "7201",
+        rent: map.rentExpense || "7202",
+        payroll: map.payrollExp || "7101",
+        bankFee: map.bankFee || "7209",
+        inventory: map.inventory || "1501",
+        utility: map.utility || "7203",
+        telecom: map.telecom || "7204",
+        marketing: map.marketing || "7205",
+        tax_fee: map.tax_fee || "7208",
+        admin: map.adminExpense || "7209",
+      };
   const debitAccount = type === "Зарлага" ? (mapByCat[category] || map.adminExpense || "7209") : "";
   const docNo = document.getElementById("cashDocNo")?.value.trim() || "";
   const vatIncluded = type === "Зарлага" && Boolean(document.getElementById("cashVatIncluded")?.checked);
