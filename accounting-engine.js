@@ -1348,12 +1348,28 @@ window.renderApAging = function renderApAging() {
   setTxt('apAge61Plus', fmt(b61Plus));
   setTxt('apAgeTotal', fmt(total));
 
-  const arCards = Array.from(document.querySelectorAll('.card'));
+  const mount = document.getElementById('accountingEngineMount') || document;
+  const arCards = Array.from(mount.querySelectorAll('.card'));
   const arSummaryCard = arCards.find((c) => /Авлагын насжилтын хураангуй/i.test(c.textContent || ''));
-  const arKpi = Array.from(arSummaryCard?.querySelectorAll('.kpi') || [])
+  const arKpi = Array.from(arSummaryCard?.querySelectorAll('.kpi, [class*="kpi"]') || [])
     .find((k) => /Нийт авлага/i.test(k.textContent || ''));
-  const arValText = arKpi?.querySelector('.val')?.textContent || '0';
-  const arNum = Number(String(arValText).replace(/[^\d.-]/g, '')) || 0;
+
+  let arNum = Number(String(arKpi?.querySelector('.val, .value, b, strong')?.textContent || '').replace(/[^\d.-]/g, '')) || 0;
+
+  if (!arNum) {
+    const arTable = Array.from(mount.querySelectorAll('table')).find((t) =>
+      /INV-|Авлагын дэлгэрэнгүй/i.test((t.closest('.card')?.textContent || '') + t.textContent)
+    );
+    if (arTable) {
+      arNum = Array.from(arTable.querySelectorAll('tbody tr')).reduce((sum, tr) => {
+        const cells = Array.from(tr.querySelectorAll('td'));
+        const amtCell = cells.find((td) => /₮/.test(td.textContent || '')) || cells[cells.length - 2];
+        const v = Number(String(amtCell?.textContent || '').replace(/[^\d.-]/g, '')) || 0;
+        return sum + v;
+      }, 0);
+    }
+  }
+
   const net = arNum - total;
   setTxt('arApNetVal', fmt(net));
   const netEl = document.getElementById('arApNetVal');
