@@ -73,6 +73,7 @@
       <label class="btn-light btn-sm no-print" style="margin:0; cursor:pointer;">
         JSON сэргээх <input type="file" accept=".json" style="display:none;" onchange="importAllJSON(event)" />
       </label>
+      <button class="btn-light btn-sm no-print" type="button" id="btnOrgMeta" onclick="openOrgMetaModal()">Реквизит</button>
       <button class="btn-light btn-sm no-print" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
       <button class="btn-danger btn-sm no-print" onclick="handleAuthLogout()">Гарах</button>
     </div>
@@ -1662,5 +1663,86 @@ if (bankWrap) {
     if (typeof showToast === "function") showToast("Банк тулгалтын тайлбар хуулагдлаа.");
   }
   </script>
+  <div id="orgMetaModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;color:#111;padding:18px;border-radius:8px;width:min(480px,92vw);display:grid;gap:10px;">
+    <h3 style="margin:0;">Байгууллагын реквизит</h3>
+    <input id="metaOrgName" class="input" placeholder="Байгууллагын нэр">
+    <input id="metaOrgReg" class="input" placeholder="РД">
+    <input id="metaOrgAddr" class="input" placeholder="Хаяг">
+    <input id="metaDirector" class="input" placeholder="Захирал">
+    <input id="metaAccountant" class="input" placeholder="Ерөнхий нягтлан">
+    <input id="metaCashier" class="input" placeholder="Нярав / Кассач">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+      <button type="button" class="btn-light btn-sm" onclick="closeOrgMetaModal()">Хаах</button>
+      <button type="button" class="btn-primary btn-sm" onclick="saveOrgMetaModal()">Хадгалах</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  function getOrgStorageKey() {
+    const orgId = (window.currentOrgId || localStorage.getItem("active_org_id") || "org_default_v1");
+    return "belen_org_meta_" + orgId;
+  }
+
+  function readOrgMeta() {
+    const cfg = (typeof window.cfg === "object" && window.cfg) ? window.cfg : {};
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(getOrgStorageKey()) || "{}");
+    } catch (_) {}
+    return {
+      org_name: saved.org_name ?? cfg.org_name ?? "",
+      org_reg: saved.org_reg ?? cfg.org_reg ?? "",
+      org_address: saved.org_address ?? cfg.org_address ?? "",
+      director: saved.director ?? cfg.director ?? "",
+      chiefAccountant: saved.chiefAccountant ?? cfg.chiefAccountant ?? "",
+      cashier: saved.cashier ?? cfg.cashier ?? ""
+    };
+  }
+
+  function applyOrgMetaToCfg(meta) {
+    if (typeof window.cfg === "object" && window.cfg) {
+      Object.assign(window.cfg, meta);
+    }
+    window.orgRequisites = meta;
+  }
+
+  window.openOrgMetaModal = function () {
+    const m = readOrgMeta();
+    document.getElementById("metaOrgName").value = m.org_name;
+    document.getElementById("metaOrgReg").value = m.org_reg;
+    document.getElementById("metaOrgAddr").value = m.org_address;
+    document.getElementById("metaDirector").value = m.director;
+    document.getElementById("metaAccountant").value = m.chiefAccountant;
+    document.getElementById("metaCashier").value = m.cashier;
+    document.getElementById("orgMetaModal").style.display = "flex";
+  };
+
+  window.closeOrgMetaModal = function () {
+    document.getElementById("orgMetaModal").style.display = "none";
+  };
+
+  window.saveOrgMetaModal = function () {
+    const meta = {
+      org_name: document.getElementById("metaOrgName").value.trim(),
+      org_reg: document.getElementById("metaOrgReg").value.trim(),
+      org_address: document.getElementById("metaOrgAddr").value.trim(),
+      director: document.getElementById("metaDirector").value.trim(),
+      chiefAccountant: document.getElementById("metaAccountant").value.trim(),
+      cashier: document.getElementById("metaCashier").value.trim()
+    };
+    localStorage.setItem(getOrgStorageKey(), JSON.stringify(meta));
+    applyOrgMetaToCfg(meta);
+    if (typeof window.saveAll === "function") {
+      try { window.saveAll(); } catch (_) {}
+    }
+    window.closeOrgMetaModal();
+  };
+
+  applyOrgMetaToCfg(readOrgMeta());
+})();
+</script>
   </body>
 </html>
