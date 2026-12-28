@@ -802,6 +802,18 @@ function onCashCategoryChange() {
       ? fmtMoney(sum)
       : `${sum.toLocaleString("en-US")} ₮`;
   }
+      const docEl = document.getElementById("cashDocNo");
+  if (docEl && docEl.dataset.manual !== "1") {
+    const dateVal = document.getElementById("cashDate")?.value || new Date().toISOString().slice(0, 10);
+    const typeVal = typeEl?.value || "Зарлага";
+    const activeList = typeof getActiveCashTx === "function"
+      ? getActiveCashTx()
+      : (Array.isArray(state?.cashTx) ? state.cashTx.filter(x => !x?.is_deleted) : []);
+    if (typeof getNextCashDocNo === "function") {
+      docEl.value = getNextCashDocNo(typeVal, dateVal, activeList);
+      docEl.dataset.auto = "1";
+    }
+  }
 }
 window.onCashCategoryChange = onCashCategoryChange;
     function deleteCashTx(id) {
