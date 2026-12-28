@@ -1305,6 +1305,13 @@ window.exportApCsv = function exportApCsv() {
 
 window.renderApAging = function renderApAging() {
   ensureApAgingCard();
+  const apGrid = document.querySelector('#apAgingCard .sales-kpi-4');
+  if (apGrid) {
+    apGrid.style.display = 'grid';
+    apGrid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+    apGrid.style.gap = '12px';
+    apGrid.querySelectorAll('.kpi').forEach((k) => { k.style.minWidth = '0'; });
+  }
   const tbody = document.getElementById('apAgingTbody');
   if (!tbody) return;
 
