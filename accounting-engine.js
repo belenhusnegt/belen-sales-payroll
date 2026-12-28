@@ -842,7 +842,6 @@ const txNet = hasVatFlag
         </table>
         ${txVat > 0 ? `<div style="margin:6px 0;font-size:13px;"><b>НӨАТ-гүй дүн:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txNet) : txNet.toLocaleString("en-US") + " ₮")} &nbsp;|&nbsp; <b>НӨАТ:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txVat) : txVat.toLocaleString("en-US") + " ₮")}</div>` : ""}
         <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
-        <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
         <div class="sign">
           <div>Захирал: ______________________</div>
           <div>Ерөнхий нягтлан: ______________________</div>
