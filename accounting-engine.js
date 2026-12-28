@@ -1349,14 +1349,15 @@ window.renderApAging = function renderApAging() {
   setTxt('apAgeTotal', fmt(total));
 
   const arCards = Array.from(document.querySelectorAll('.card'));
-const arSummaryCard = arCards.find((c) => /Авлагын насжилтын хураангуй/i.test(c.textContent || ''));
-const arValText =
-  arSummaryCard?.querySelector('.kpi:last-child .val')?.textContent ||
-  Array.from(arSummaryCard?.querySelectorAll('.kpi .val') || []).pop()?.textContent ||
-  '0';
-const arNum = Number(String(arValText).replace(/[^\d.-]/g, '')) || 0;
-setTxt('arApNetVal', fmt(arNum - total));
-
+  const arSummaryCard = arCards.find((c) => /Авлагын насжилтын хураангуй/i.test(c.textContent || ''));
+  const arKpi = Array.from(arSummaryCard?.querySelectorAll('.kpi') || [])
+    .find((k) => /Нийт авлага/i.test(k.textContent || ''));
+  const arValText = arKpi?.querySelector('.val')?.textContent || '0';
+  const arNum = Number(String(arValText).replace(/[^\d.-]/g, '')) || 0;
+  const net = arNum - total;
+  setTxt('arApNetVal', fmt(net));
+  const netEl = document.getElementById('arApNetVal');
+  if (netEl) netEl.style.color = net < 0 ? '#dc2626' : '#15803d';
   tbody.innerHTML = filtered.length
     ? filtered.map((x) => `
         <tr>
