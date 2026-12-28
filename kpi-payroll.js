@@ -1952,7 +1952,6 @@ lines.push(buildAuditCsvRow("ХЯНАЛТЫН МӨР", cashColCount, cashMonth))
         <td class="no-print"><button class="btn-danger btn-sm guard-lockable" onclick="deleteCashTx('${escapeHtmlAttr(c.id)}')">Устгах</button></td>
             </tr>
           `).join("");
-          }
           updateSalesCashReconCards(mInc, selMonth);
           window.__lastReconSummaryText = "";
 
