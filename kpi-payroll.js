@@ -715,6 +715,8 @@ const mapByCat = {
   const docNo = document.getElementById("cashDocNo")?.value.trim() || "";
   const vatIncluded = type === "Зарлага" && Boolean(document.getElementById("cashVatIncluded")?.checked);
   const vatAmount = vatIncluded ? Math.round(amount - amount / 1.1) : 0;
+  const counterparty = String(document.getElementById("txCounterparty")?.value || "").trim();
+  const basisDoc = String(document.getElementById("txBasisDoc")?.value || "").trim();
   const netAmount = Math.max(0, amount - vatAmount);
   const tx = {
     id: "c_" + Date.now(),
@@ -729,6 +731,9 @@ const mapByCat = {
     vatIncluded,
     vatAmount,
     netAmount,
+    counterparty,
+    refDoc: basisDoc,
+    ebarimt: basisDoc,
     isDemo: false
   };
       state.cashTx.unshift(tx);
@@ -739,6 +744,10 @@ const mapByCat = {
       const vatEl = document.getElementById("cashVatIncluded");
       if (docEl) docEl.value = "";
       if (vatEl) vatEl.checked = false;
+      const cpEl = document.getElementById("txCounterparty");
+      const basisEl = document.getElementById("txBasisDoc");
+      if (cpEl) cpEl.value = "";
+      if (basisEl) basisEl.value = "";
       saveState();
       renderAll();
       showToast("Гүйлгээ бүртгэгдлээ.");
