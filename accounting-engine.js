@@ -1177,3 +1177,195 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
   };
   global.renderAccountingTab = renderAccountingTab;
 })(window);
+const AP_STORAGE_KEY = 'belen_ap_items_v1';
+let apFilterMode = 'all';
+
+function loadApItems() {
+  try {
+    const raw = localStorage.getItem(AP_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveApItems(items) {
+  localStorage.setItem(AP_STORAGE_KEY, JSON.stringify(items));
+}
+
+function ensureApAgingCard() {
+  if (document.getElementById('apAgingCard')) return;
+  const arHeading = Array.from(document.querySelectorAll('h2, h3, div'))
+    .find((el) => /Авлагын дэлгэрэнгүй/i.test(el.textContent || ''));
+  const anchorCard = arHeading ? (arHeading.closest('.card') || arHeading.parentElement) : null;
+  const targetParent = anchorCard ? anchorCard.parentElement : document.querySelector('#tab-ar, .tab-panel.active');
+  if (!targetParent) return;
+
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="card" id="apAgingCard" style="margin-top:14px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h2 style="margin:0;">Өглөгийн насжилтын хураангуй (AP Aging)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="btn-light btn-sm" onclick="window.setApFilter('all')">Бүгд</button>
+          <button type="button" class="btn-light btn-sm" onclick="window.setApFilter('overdue')">Хугацаа хэтэрсэн</button>
+          <button type="button" class="btn-light btn-sm" onclick="window.setApFilter('7d')">7 хоногт төлөх</button>
+          <button type="button" class="btn-light btn-sm" onclick="window.exportApCsv()">CSV татах</button>
+        </div>
+      </div>
+
+      <div class="grid-4 sales-kpi-4" style="margin-bottom:12px;">
+        <div class="kpi"><div class="title">0–30 хоног</div><div class="val" id="apAge0_30">0 ₮</div></div>
+        <div class="kpi"><div class="title">31–60 хоног</div><div class="val" id="apAge31_60">0 ₮</div></div>
+        <div class="kpi"><div class="title">61–90+ хоног</div><div class="val" id="apAge61Plus">0 ₮</div></div>
+        <div class="kpi"><div class="title">Нийт өглөг</div><div class="val" id="apAgeTotal">0 ₮</div></div>
+      </div>
+
+      <div id="apNetSummaryBar" style="padding:8px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;font-weight:600;">
+        Цэвэр тооцоо (Авлага − Өглөг): <span id="arApNetVal">0 ₮</span>
+      </div>
+
+      <details class="card no-print" id="apEntryCard" style="padding:12px 16px;margin-bottom:12px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;">
+          <span>+ Өглөг бүртгэх</span>
+          <span style="font-size:12px;font-weight:500;color:#64748b;">Нээх / Хураах</span>
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="grid-4" style="gap:10px;margin-bottom:10px;">
+            <div><label>Нийлүүлэгч</label><input type="text" id="apVendor" placeholder="Нийлүүлэгчийн нэр..." /></div>
+            <div><label>Баримт №</label><input type="text" id="apDoc" placeholder="AP-101" /></div>
+            <div><label>Үлдэгдэл дүн (₮)</label><input type="number" id="apAmount" min="0" step="any" placeholder="0" /></div>
+            <div><label>Төлөх огноо</label><input type="date" id="apDueDate" /></div>
+          </div>
+          <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
+        </div>
+      </details>
+
+      <div style="overflow-x:auto;">
+        <table class="sales-table-clean" id="apAgingTable">
+          <thead>
+            <tr>
+              <th>Төлөх огноо</th><th>Баримт</th><th>Нийлүүлэгч</th>
+              <th class="num">Хоног</th><th>Бүлэг</th><th class="num">Үлдэгдэл</th><th>Үйлдэл</th>
+            </tr>
+          </thead>
+          <tbody id="apAgingTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  if (anchorCard && anchorCard.nextSibling) {
+    targetParent.insertBefore(wrap.firstElementChild, anchorCard.nextSibling);
+  } else {
+    targetParent.appendChild(wrap.firstElementChild);
+  }
+}
+
+window.addApItem = function addApItem() {
+  const vendor = (document.getElementById('apVendor')?.value || '').trim();
+  const doc = (document.getElementById('apDoc')?.value || '').trim() || 'AP-NEW';
+  const amount = Number(document.getElementById('apAmount')?.value || 0);
+  const dueDate = document.getElementById('apDueDate')?.value || new Date().toISOString().slice(0, 10);
+  if (!vendor || amount <= 0) return;
+
+  const items = loadApItems();
+  items.push({ id: 'ap_' + Date.now(), vendor, doc, amount, dueDate, paid: false });
+  saveApItems(items);
+
+  document.getElementById('apVendor').value = '';
+  document.getElementById('apDoc').value = '';
+  document.getElementById('apAmount').value = '';
+  window.renderApAging();
+};
+
+window.payApItem = function payApItem(id) {
+  const items = loadApItems().map((x) => (x.id === id ? { ...x, paid: true, amount: 0 } : x));
+  saveApItems(items);
+  window.renderApAging();
+};
+
+window.setApFilter = function setApFilter(mode) {
+  apFilterMode = mode;
+  window.renderApAging();
+};
+
+window.exportApCsv = function exportApCsv() {
+  const items = loadApItems();
+  const rows = [['DueDate', 'Doc', 'Vendor', 'Amount', 'Status']];
+  items.forEach((x) => rows.push([x.dueDate, x.doc, x.vendor, x.amount, x.paid ? 'Paid' : 'Open']));
+  const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ap_aging.csv';
+  a.click();
+};
+
+window.renderApAging = function renderApAging() {
+  ensureApAgingCard();
+  const tbody = document.getElementById('apAgingTbody');
+  if (!tbody) return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const items = loadApItems().filter((x) => !x.paid && Number(x.amount || 0) > 0);
+
+  let b0_30 = 0, b31_60 = 0, b61Plus = 0, total = 0;
+  const enriched = items.map((x) => {
+    const due = new Date(x.dueDate + 'T00:00:00');
+    const diffDays = Math.round((today - due) / 86400000);
+    const amt = Number(x.amount || 0);
+    total += amt;
+
+    let bucket = '0–30 хоног';
+    if (diffDays > 60) { b61Plus += amt; bucket = '61–90+ хоног'; }
+    else if (diffDays > 30) { b31_60 += amt; bucket = '31–60 хоног'; }
+    else { b0_30 += amt; }
+
+    return { ...x, diffDays, bucket, amt };
+  });
+
+  const filtered = enriched.filter((x) => {
+    if (apFilterMode === 'overdue') return x.diffDays > 0;
+    if (apFilterMode === '7d') return x.diffDays >= -7 && x.diffDays <= 0;
+    return true;
+  });
+
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US') + ' ₮';
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+  setTxt('apAge0_30', fmt(b0_30));
+  setTxt('apAge31_60', fmt(b31_60));
+  setTxt('apAge61Plus', fmt(b61Plus));
+  setTxt('apAgeTotal', fmt(total));
+
+  const arHeading = Array.from(document.querySelectorAll('h2, h3, div'))
+    .find((el) => /Авлагын насжилтын хураангуй/i.test(el.textContent || ''));
+  const arCard = arHeading ? (arHeading.closest('.card') || arHeading.parentElement) : null;
+  const arTotalText = arCard?.querySelector('.kpi:last-child .val')?.textContent || '0';
+  const arNum = Number(String(arTotalText).replace(/[^\d.-]/g, '')) || 0;
+  setTxt('arApNetVal', fmt(arNum - total));
+
+  tbody.innerHTML = filtered.length
+    ? filtered.map((x) => `
+        <tr>
+          <td class="nowrap">${x.dueDate}</td>
+          <td><b>${x.doc}</b></td>
+          <td>${x.vendor}</td>
+          <td class="num">${x.diffDays > 0 ? `+${x.diffDays} хоног` : `${Math.abs(x.diffDays)} хоног үлдсэн`}</td>
+          <td>${x.bucket}</td>
+          <td class="num"><b>${fmt(x.amt)}</b></td>
+          <td class="nowrap"><button type="button" class="btn-light btn-sm" onclick="window.payApItem('${x.id}')">Төлөгдсөн</button></td>
+        </tr>
+      `).join('')
+    : `<tr><td colspan="7" style="text-align:center;color:#64748b;">Бүртгэлтэй нээлттэй өглөг алга.</td></tr>`;
+};
+
+document.addEventListener('click', (e) => {
+  if (e.target && /Авлага/i.test(e.target.textContent || '')) {
+    setTimeout(() => window.renderApAging && window.renderApAging(), 180);
+  }
+});
+setTimeout(() => window.renderApAging && window.renderApAging(), 400);
