@@ -777,13 +777,17 @@ function onCashCategoryChange() {
     : (map.bank || "1202");
 
   const meta = {
-    fuel:      { acc: map.fuelExpense || "7201",    note: "МХ-2 • Шатахуун/тээвэр" },
-    rent:      { acc: map.rentExpense || "7202",    note: "МХ-2 • Түрээсийн зардал" },
-    payroll:   { acc: map.payrollExp || "7101",     note: "МХ-2 • Цалин/НДШ" },
-    bankFee:   { acc: map.bankFee || "7209",        note: "Банкны шимтгэл" },
-    inventory: { acc: map.inventory || "1501",      note: "Бараа/нөөц татан авалт" },
-    admin:     { acc: map.adminExpense || "7209",   note: "МХ-2 • Удирдлагын зардал" }
-  };
+        fuel: { acc: map.fuelExpense || "7201", note: "МХ-2 • Шатахуун/тээвэр" },
+        rent: { acc: map.rentExpense || "7202", note: "МХ-2 • Түрээсийн зардал" },
+        payroll: { acc: map.payrollExp || "7101", note: "МХ-2 • Цалин/НДШ" },
+        bankFee: { acc: map.bankFee || "7209", note: "Банкны шимтгэл" },
+        inventory: { acc: map.inventory || "1501", note: "Бараа/нөөц татан авалт" },
+        utility: { acc: map.utility || "7203", note: "МХ-2 • Нийтийн аж ахуй" },
+        telecom: { acc: map.telecom || "7204", note: "МХ-2 • Холбоо / Интернэт" },
+        marketing: { acc: map.marketing || "7205", note: "МХ-2 • Маркетинг / Зар сурталчилгаа" },
+        tax_fee: { acc: map.tax_fee || "7208", note: "МХ-2 • Татвар / Хураамж" },
+        admin: { acc: map.adminExpense || "7209", note: "МХ-2 • Удирдлагын зардал" }
+      };
   const cur = meta[cat] || meta.admin;
 
   const accEl = document.getElementById("cashCardAccounts");
