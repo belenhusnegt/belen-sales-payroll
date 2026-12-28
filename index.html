@@ -918,7 +918,7 @@
   </div>
 </div>
   <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:10px;">
-    <input type="text" id="cashDocNo" placeholder="Баримтын № / eBarimt (заавал биш)" />
+    <input type="text" id="cashDocNo" placeholder="NH1/NH2-YYYYMM-NNN эсвэл eBarimt №" oninput="this.dataset.manual = this.value.trim() ? '1' : '0'" />
     <label style="display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;cursor:pointer;">
       <input type="checkbox" id="cashVatIncluded" />
       НӨАТ-тай зарлага
