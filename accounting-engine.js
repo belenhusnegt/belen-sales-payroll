@@ -759,6 +759,25 @@ function amountInWordsMn(num) {
   }
   return `${sign}${out.join(" ")} төгрөг`.replace(/\s+/g, " ").trim();
 }
+  function getNextCashDocNo(type, dateStr, cashList = []) {
+  const prefix = type === "Орлого" ? "NH1" : "NH2";
+  const ym = String(dateStr || new Date().toISOString().slice(0, 10))
+    .slice(0, 7)
+    .replace("-", "");
+  const fullPrefix = `${prefix}-${ym}-`;
+
+  let maxSeq = 0;
+  for (const c of cashList) {
+    if (!c || c.type !== type) continue;
+    const doc = String(c.docNo || "").trim();
+    if (!doc.startsWith(fullPrefix)) continue;
+    const tail = doc.slice(fullPrefix.length);
+    const num = parseInt(tail, 10);
+    if (Number.isFinite(num) && num > maxSeq) maxSeq = num;
+  }
+
+  return `${fullPrefix}${String(maxSeq + 1).padStart(3, "0")}`;
+}
   // Кассын орлого/зарлагын ордер (НХ-1 / НХ-2) шууд хэвлэх
   function printCashVoucher(txId) {
     const cashList = getActiveCash();
