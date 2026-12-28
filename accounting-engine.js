@@ -779,7 +779,10 @@ const docDisplay = tx.docNo ? `${tx.docNo} (${tx.id})` : tx.id;
         <h2>${esc(title)}</h2>
         <table>
           <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
-          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(tx.desc || "Гүйлгээ")}${tx.docNo ? ` (№ ${esc(tx.docNo)})` : ""}</td><td style="text-align:right"><b>${fmtMoney(txAmount)}</b>${tx.vatIncluded ? `<div style="font-size:11px;color:#555;">Цэвэр: ${fmtMoney(txNet)} | НӨАТ: ${fmtMoney(txVat)}</div>` : ""}</td></tr>
+          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(tx.desc || "Гүйлгээ")}${tx.docNo ? ` (№ ${esc(tx.docNo)})` : ""}</td><td style="text-align:right"><b>${fmtMoney(txAmount)}</b>${tx.vatIncluded ? `<div style="font-size:11px;color:#555;">Цэвэр: ${fmtMoney(txNet)} | НӨАТ: ${fmtMoney(txVat)}</div>` : ""}</td></tr></tbody>
+        </table>
+        <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
+        </table>
         <div class="sign">
           <div>Захирал: ______________________</div>
           <div>Ерөнхий нягтлан: ______________________</div>
