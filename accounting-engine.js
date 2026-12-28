@@ -798,7 +798,7 @@ function amountInWordsMn(num) {
   "7209";
 const drAcc = isIncome ? cfg.accountMap.cash : expenseDr;
 const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "1201") : cfg.accountMap.cash;
-const docDisplay = tx.docNo ? `${tx.docNo} (${tx.id})` : tx.id;
+const docDisplay = tx.docNo || tx.id;
   const txAmount = Number(tx.amount) || 0;
   const vatRate = Number(cfg.vat_rate) || 0.1;
   const txVat = tx.vatIncluded
@@ -831,7 +831,7 @@ const docDisplay = tx.docNo ? `${tx.docNo} (${tx.id})` : tx.id;
         <h2>${esc(title)}</h2>
         <table>
           <thead><tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr></thead>
-          <tbody><tr><td>${esc(drAcc)}</td><td>${esc(crAcc)}</td><td>${esc(tx.desc || "Гүйлгээ")}${tx.docNo ? ` (№ ${esc(tx.docNo)})` : ""}</td><td style="text-align:right"><b>${fmtMoney(txAmount)}</b>${tx.vatIncluded ? `<div style="font-size:11px;color:#555;">Цэвэр: ${fmtMoney(txNet)} | НӨАТ: ${fmtMoney(txVat)}</div>` : ""}</td></tr></tbody>
+          <td>${esc(String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, ""))}</td>
         </table>
         <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
         </table>
