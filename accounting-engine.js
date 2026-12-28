@@ -852,7 +852,18 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
       </style></head><body>
       <div class="box">
   <div class="row">
-    <div><b>Байгууллага:</b> ${esc(cfg.org_name || "")}${orgReg ? ` (РД: ${esc(orgReg)})` : ""}</div>
+    <div><b>Байгууллага:</b> ${esc(orgName || cfg.org_name || "")}${orgReg ? ` (РД: ${esc(orgReg)})` : ""}</div>
+```[cite: 15]
+
+### 2. 889-р мөрийн доорх гарын үсгийн блок
+`<div class="sign">` доторх мөрүүдийг доорх байдлаар шинэчилнэ[cite: 14]:
+```html
+<div class="sign">
+  <div>Захирал: ${esc(directorName)}</div>
+  <div>Ерөнхий нягтлан: ${esc(accountantName)}</div>
+  <div>Нярав / Кассач: ${esc(cashierName)}</div>
+  <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
+</div>
     <div><b>Огноо:</b> ${esc(tx.date || "")}</div>
   </div>
   <div class="row">
@@ -887,18 +898,13 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
   <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
 
   <div class="sign">
-    <div>Захирал: ______________________</div>
-    <div>Ерөнхий нягтлан: ______________________</div>
-    <div>Нярав / Кассач: ______________________</div>
+    <div>Захирал: ${esc(directorName)}</div>
+    <div>Ерөнхий нягтлан: ${esc(accountantName)}</div>
+    <div>Нярав / Кассач: ${esc(cashierName)}</div>
     <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ______________________</div>
   </div>
   <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
-</div>
-        <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
-      </div></body></html>`);
-    w.document.close();
-  }
-
+</div></body></html>`);
   // Борлуулалтын зарлагын падаан хэвлэх
   function printSaleReceipt(saleId) {
     const s = getActiveSales().find(x => String(x.id) === String(saleId));
