@@ -2084,9 +2084,28 @@ function updateSalesCashReconCards(cashIncOverride, monthOverride) {
     if (copyBtn) copyBtn.style.display = "inline-flex";
   }
 
-  if (hintText) hintText.textContent = `Ухаалаг тулгалт: ${hintMsg}`;
  const explainedInflow = creditPaidInMonth + otherCashIn;
   const residualDiff = diff + explainedInflow;
+      if (diff !== 0 && residualDiff === 0) {
+    hintMsg =
+      `Тулгагдлаа ✓ ${fmt(Math.abs(diff))} зөрүү нь авлагын төлөлт ` +
+      `(${fmt(creditPaidInMonth)}) ба бусад орлогоор (${fmt(otherCashIn)}) бүрэн таарч байна.`;
+    if (hintBar) {
+      hintBar.style.background = "#f0fdf4";
+      hintBar.style.borderColor = "#bbf7d0";
+    }
+    if (copyBtn) copyBtn.style.display = "none";
+  } else if (residualDiff !== 0) {
+    hintMsg +=
+      ` (Авлагын төлөлт: ${fmt(creditPaidInMonth)}, бусад орлого: ${fmt(otherCashIn)}, ` +
+      `тайлбарлагдаагүй үлдэгдэл: ${fmt(residualDiff)})`;
+    if (hintBar) {
+      hintBar.style.background = "#fef2f2";
+      hintBar.style.borderColor = "#fecaca";
+    }
+    if (copyBtn) copyBtn.style.display = "inline-flex";
+  }
+      if (hintText) hintText.textContent = `Ухаалаг тулгалт: ${hintMsg}`;
 
   const creditChip = document.getElementById("reconCreditPaidChip");
   const otherChip = document.getElementById("reconOtherIncomeChip");
