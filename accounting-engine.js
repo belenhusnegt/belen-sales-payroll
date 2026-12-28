@@ -1369,3 +1369,59 @@ document.addEventListener('click', (e) => {
   }
 });
 setTimeout(() => window.renderApAging && window.renderApAging(), 400);
+function ensureApAgingCard() {
+  const mount = document.getElementById('accountingEngineMount');
+  if (!mount) return;
+  if (document.getElementById('apAgingCard')) return;
+
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="card" id="apAgingCard" style="margin-top:14px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h2 style="margin:0;">Өглөгийн насжилтын хураангуй (AP Aging)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="btn-light btn-sm" onclick="window.setApFilter('all')">Бүгд</button>
+          <button type="button" class="btn-light btn-sm" onclick="window.setApFilter('overdue')">Хугацаа хэтэрсэн</button>
+          <button type="button" class="btn-light btn-sm" onclick="window.setApFilter('7d')">7 хоногт төлөх</button>
+          <button type="button" class="btn-light btn-sm" onclick="window.exportApCsv()">CSV татах</button>
+        </div>
+      </div>
+      <div class="grid-4 sales-kpi-4" style="margin-bottom:12px;">
+        <div class="kpi"><div class="title">0–30 хоног</div><div class="val" id="apAge0_30">0 ₮</div></div>
+        <div class="kpi"><div class="title">31–60 хоног</div><div class="val" id="apAge31_60">0 ₮</div></div>
+        <div class="kpi"><div class="title">61–90+ хоног</div><div class="val" id="apAge61Plus">0 ₮</div></div>
+        <div class="kpi"><div class="title">Нийт өглөг</div><div class="val" id="apAgeTotal">0 ₮</div></div>
+      </div>
+      <div id="apNetSummaryBar" style="padding:8px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;font-weight:600;">
+        Цэвэр тооцоо (Авлага − Өглөг): <span id="arApNetVal">0 ₮</span>
+      </div>
+      <details class="card no-print" id="apEntryCard" style="padding:12px 16px;margin-bottom:12px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;">
+          <span>+ Өглөг бүртгэх</span>
+          <span style="font-size:12px;font-weight:500;color:#64748b;">Нээх / Хураах</span>
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="grid-4" style="gap:10px;margin-bottom:10px;">
+            <div><label>Нийлүүлэгч</label><input type="text" id="apVendor" placeholder="Нийлүүлэгчийн нэр..." /></div>
+            <div><label>Баримт №</label><input type="text" id="apDoc" placeholder="AP-101" /></div>
+            <div><label>Үлдэгдэл дүн (₮)</label><input type="number" id="apAmount" min="0" step="any" placeholder="0" /></div>
+            <div><label>Төлөх огноо</label><input type="date" id="apDueDate" /></div>
+          </div>
+          <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
+        </div>
+      </details>
+      <div style="overflow-x:auto;">
+        <table class="sales-table-clean" id="apAgingTable">
+          <thead>
+            <tr>
+              <th>Төлөх огноо</th><th>Баримт</th><th>Нийлүүлэгч</th>
+              <th class="num">Хоног</th><th>Бүлэг</th><th class="num">Үлдэгдэл</th><th>Үйлдэл</th>
+            </tr>
+          </thead>
+          <tbody id="apAgingTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  mount.appendChild(wrap.firstElementChild);
+}
