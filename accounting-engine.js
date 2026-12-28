@@ -852,7 +852,7 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
       </style></head><body>
       <div class="box">
   <div class="row">
-    <div><b>Байгууллага:</b> ${esc(orgName \vert{}\vert{} cfg.org_name \vert{}\vert{} "")}${orgReg ? ` (РД: ${esc(orgReg)})` : ""}</div>
+    <div><b>Байгууллага:</b> ${esc(orgName || cfg.org_name || "")}${orgReg ? " (РД: " + esc(orgReg) + ")" : ""}</div>
       <div><b>Огноо:</b> ${esc(tx.date || "")}</div>
     </div>
     <div class="row">
@@ -865,19 +865,6 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
     <div class="row">
       <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
       <div></div>
-    </div>
-    <div><b>Огноо:</b> ${esc(tx.date || "")}</div>
-  </div>
-  <div class="row">
-    <div><b>Баримт №:</b> ${esc(docDisplay)}</div>
-    <div><b>Данс/Төрөл:</b> ${esc(tx.account || (isBank ? "Банк" : "Касс"))}</div>
-  </div>
-  ${orgAddr
-    ? `<div class="row"><div><b>Хаяг:</b> ${esc(orgAddr)}</div><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div></div>`
-    : `<div class="row"><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div><div></div></div>`}
-  <div class="row">
-    <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
-    <div></div>
   </div>
 
   <h2>${esc(voucherTitle)}</h2>
