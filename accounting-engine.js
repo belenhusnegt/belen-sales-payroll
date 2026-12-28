@@ -839,63 +839,72 @@ const cashierName = String(orgMeta.cashier || "").trim() || "___________________
 const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s*$/u, "").trim() || "Гүйлгээ";
     const w = window.open("", "_blank", "width=760,height=620");
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
+   w.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
       <style>
         body{font-family:Arial,sans-serif;padding:24px;color:#111}
         .box{border:1px solid #222;padding:18px;max-width:680px;margin:0 auto}
-        h2{text-align:center;margin:8px 0 14px;font-size:18px}
+        .meta{padding-bottom:10px;border-bottom:1px solid #444;margin-bottom:10px}
+        h2{text-align:center;margin:8px 0 10px;font-size:18px}
         table{width:100%;border-collapse:collapse;margin:12px 0}
-        th,td{border:1px solid #444;padding:8px;font-size:13px}
+        th,td{border:1px solid #444;padding:8px;font-size:13px;vertical-align:top}
+        th:last-child,td:last-child{white-space:nowrap}
+        .sub-amt{font-size:11px;color:#444;line-height:1.35;margin-top:3px;font-weight:normal}
+        .words-row td{background:#fafafa;font-size:12.5px}
         .row{display:flex;justify-content:space-between;margin:8px 0;font-size:13px}
         .sign{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px}
         @media print{.no-print{display:none}}
       </style></head><body>
       <div class="box">
-  <div class="row">
-    <div><b>Байгууллага:</b> ${esc(orgName || cfg.org_name || "")}${orgReg ? " (РД: " + esc(orgReg) + ")" : ""}</div>
-      <div><b>Огноо:</b> ${esc(tx.date || "")}</div>
-    </div>
-    <div class="row">
-      <div><b>Баримт №:</b> ${esc(docDisplay)}</div>
-      <div><b>Данс/Төрөл:</b> ${esc(tx.account || (isBank ? "Банк" : "Касс"))}</div>
-    </div>
-    ${orgAddr
-      ? `<div class="row"><div><b>Хаяг:</b> ${esc(orgAddr)}</div><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div></div>`
-      : `<div class="row"><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div><div></div></div>`}
-  </div>
-<h2>${esc(voucherTitle)}</h2>
-  <div class="row">
-    <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
-    <div></div>
-  </div>
-  <table>
-    <thead>
-    
-      <tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>${esc(drAcc)}</td>
-        <td>${esc(crAcc)}</td>
-        <td>${esc(cleanDesc)}</td>
-        <td>${esc(typeof fmtMoney === "function" ? fmtMoney(txAmount) : txAmount.toLocaleString("en-US") + " ₮")}</td>
-      </tr>
-    </tbody>
-  </table>
+        <div class="meta">
+          <div class="row">
+            <div><b>Байгууллага:</b> ${esc(orgName || cfg.org_name || "")}${orgReg ? " (РД: " + esc(orgReg) + ")" : ""}</div>
+            <div><b>Огноо:</b> ${esc(tx.date || "")}</div>
+          </div>
+          <div class="row">
+            <div><b>Баримт №:</b> ${esc(docDisplay)}</div>
+            <div><b>Данс/Төрөл:</b> ${esc(tx.account || (isBank ? "Банк" : "Касс"))}</div>
+          </div>
+          ${orgAddr
+            ? `<div class="row"><div><b>Хаяг:</b> ${esc(orgAddr)}</div><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div></div>`
+            : `<div class="row"><div><b>Үндэслэл/eBarimt:</b> ${esc(basisDoc)}</div><div></div></div>`}
+        </div>
 
-  ${txVat > 0 ? `<div style="margin:6px 0;font-size:13px;"><b>НӨАТ-гүй дүн:</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txNet) : txNet.toLocaleString("en-US") + " ₮")} &nbsp;|&nbsp; <b>НӨАТ (${Math.round(vatRate * 100)}%):</b> ${esc(typeof fmtMoney === "function" ? fmtMoney(txVat) : txVat.toLocaleString("en-US") + " ₮")}</div>` : ""}
-  <div style="margin:8px 0 14px;font-size:13px;"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</div>
+        <h2>${esc(voucherTitle)}</h2>
+        <div class="row">
+          <div><b>${isIncome ? "Тушаагч / Харилцагч:" : "Хүлээн авагч / Харилцагч:"}</b> ${esc(counterparty)}</div>
+          <div></div>
+        </div>
 
-  <div class="sign">
-    <div>Захирал: ${esc(directorName)}${directorName.includes("___") ? "" : " _______________"}</div>
-    <div>Ерөнхий нягтлан: ${esc(accountantName)}${accountantName.includes("___") ? "" : " _______________"}</div>
-    <div>Нярав / Кассач: ${esc(cashierName)}${cashierName.includes("___") ? "" : " _______________"}</div>
-    <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ${esc(counterparty === "-" ? "" : counterparty)} _______________</div>
-  </div>
- <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
-</div></body></html>`);
-    w.document.close();
-  }
+        <table>
+          <thead>
+            <tr><th>Дебет данс</th><th>Кредит данс</th><th>Гүйлгээний утга</th><th>Дүн (₮)</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>${esc(drAcc)}</td>
+              <td>${esc(crAcc)}</td>
+              <td>${esc(cleanDesc)}</td>
+              <td style="text-align:right">
+                <b>${esc(typeof fmtMoney === "function" ? fmtMoney(txAmount) : txAmount.toLocaleString("en-US") + " ₮")}</b>
+                ${txVat > 0 ? `<div class="sub-amt">НӨАТ-гүй: ${esc(typeof fmtMoney === "function" ? fmtMoney(txNet) : txNet.toLocaleString("en-US") + " ₮")}<br>НӨАТ (${Math.round(vatRate * 100)}%): ${esc(typeof fmtMoney === "function" ? fmtMoney(txVat) : txVat.toLocaleString("en-US") + " ₮")}</div>` : ""}
+              </td>
+            </tr>
+            <tr class="words-row">
+              <td colspan="4"><b>Дүн үсгээр:</b> ${esc(amountInWordsMn(txAmount))}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="sign">
+          <div>Захирал: ${esc(directorName)}${directorName.includes("___") ? "" : " _______________"}</div>
+          <div>Ерөнхий нягтлан: ${esc(accountantName)}${accountantName.includes("___") ? "" : " _______________"}</div>
+          <div>Нярав / Кассач: ${esc(cashierName)}${cashierName.includes("___") ? "" : " _______________"}</div>
+          <div>${isIncome ? "Мөнгө тушаасан" : "Мөнгө хүлээн авсан"}: ${esc(counterparty === "-" ? "" : counterparty)} _______________</div>
+        </div>
+        <div style="text-align:center;margin-top:20px" class="no-print"><button onclick="window.print()">Хэвлэх</button></div>
+      </div></body></html>`);
+      w.document.close();
+    }
 
   // Борлуулалтын зарлагын падаан хэвлэх
   function printSaleReceipt(saleId) {
