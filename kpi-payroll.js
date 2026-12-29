@@ -674,6 +674,19 @@ window.updatePayrollEmployeeField = updatePayrollEmployeeField;
       saveState();
       renderAll();
     }
+function updateEmpBankFieldByName(name, field, value, branchHint = "") {
+  // Нэр + салбарын мэдээллээр ажилчдыг олж/үүсгэнэ
+  const emp = ensureEmployeeRecord(name, branchHint);
+  if (!emp) return;
+
+  // register_no, bank_name, bank_account г.м талбаруудыг state дээр хадгална
+  emp[field] = String(value || "").trim();
+
+  // State хадгалаад UI-г шинэчилнэ
+  if (typeof saveState === "function") saveState();
+  if (typeof renderAll === "function") renderAll();
+}
+window.updateEmpBankFieldByName = updateEmpBankFieldByName;
 
     function deleteEmployeeByName(empName) {
       if (state.guardMode) {
