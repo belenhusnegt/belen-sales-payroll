@@ -1955,3 +1955,25 @@ function calcUnitCostPreview() {
     el.textContent = `Нэгж өртөг: ${fmt(unitCost)} • Нийт: ${fmt(totalAmt)} • +30% үнэ: ${fmt(price30)}`;
   }
 }
+function bindUiEvents() {
+  // Борлуулалт нэмэх товч
+  const addSaleBtn = document.getElementById("btnAddSale");
+  if (addSaleBtn && !addSaleBtn.dataset.bhBound) {
+    addSaleBtn.dataset.bhBound = "1";
+    addSaleBtn.addEventListener("click", addSale);
+  }
+
+  // Касс/банк гүйлгээ нэмэх товч
+  const addCashBtn = document.getElementById("btnAddCash");
+  if (addCashBtn && !addCashBtn.dataset.bhBound) {
+    addCashBtn.dataset.bhBound = "1";
+    addCashBtn.addEventListener("click", addCashTx);
+  }
+}
+
+// DOM ачаалахад binding хийх
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bindUiEvents);
+} else {
+  bindUiEvents();
+}
