@@ -214,7 +214,6 @@ function getBranchMultiplier(branchName) {
     return;
   }
   const cTx = {
-      const cTx = {
         id: "c_pay_" + m + "_" + Date.now(),
         date: new Date().toISOString().slice(0, 10),
         type: "Зарлага",
