@@ -274,3 +274,98 @@ function buildFinancialStatementsPack(monthYm = "") {
   };
 }
 window.buildFinancialStatementsPack = buildFinancialStatementsPack;
+function renderFinancialStatementsPack(monthYm = "") {
+  if (typeof buildFinancialStatementsPack !== "function") return null;
+  const pack = buildFinancialStatementsPack(monthYm);
+  const fmt = (n) =>
+    typeof fmtMoney === "function"
+      ? fmtMoney(n)
+      : `${Math.round(Number(n) || 0).toLocaleString()} ₮`;
+
+  const target =
+    document.getElementById("financialStatementsPackMount") ||
+    document.querySelector('[data-tab-panel="accounting-balance"]') ||
+    document.querySelector("#tabAccountingBalance") ||
+    document.querySelector("main") ||
+    document.body;
+
+  let host = document.getElementById("belenFinancialStatementsCard");
+  if (!host) {
+    host = document.createElement("section");
+    host.id = "belenFinancialStatementsCard";
+    host.style.marginTop = "16px";
+    target.prepend(host);
+  }
+
+  const { pnl, cashFlow, balance, month } = pack;
+  const checkColor = balance.isBalanced ? "#16a34a" : "#dc2626";
+  const checkText = balance.isBalanced
+    ? "ТЭНЦСЭН"
+    : `ЗӨРҮҮТЭЙ (${fmt(balance.balanceDiff)})`;
+
+  host.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;">Санхүүгийн нэгдсэн тайлан (${month})</h3>
+        <small style="color:#64748b;">P&amp;L • Мөнгөн гүйлгээ • Балансын уялдаа</small>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="padding:4px 10px;border-radius:999px;font-weight:600;color:#fff;background:${checkColor};">${checkText}</span>
+        <button type="button" onclick="exportFinancialStatementsPrint('${month}')">Хэвлэх / PDF</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+      <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <strong>Орлого-зарлага (P&amp;L)</strong>
+        <div>Нийт борлуулалт: ${fmt(pnl.salesGross)}</div>
+        <div>Цэвэр борлуулалт: ${fmt(pnl.salesNet)}</div>
+        <div>НӨАТ (10%): ${fmt(pnl.salesVat)}</div>
+        <div>Борлуулсан барааны өртөг (COGS): ${fmt(pnl.cogs)}</div>
+        <div>Нийт ашиг: <b>${fmt(pnl.grossProfit)}</b></div>
+        <div>Үйл ажиллагааны зардал: ${fmt(pnl.opex)}</div>
+        <div>Цалингийн зардал: ${fmt(pnl.payrollExpense)}</div>
+        <div>Цэвэр ашиг: <b>${fmt(pnl.netIncome)}</b></div>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <strong>Мөнгөн гүйлгээ (Cash Flow)</strong>
+        <div>Орлого: ${fmt(cashFlow.cashIn)}</div>
+        <div>Зарлага: ${fmt(cashFlow.cashOut)}</div>
+        <div>Цэвэр мөнгөн урсгал: <b>${fmt(cashFlow.netCashFlow)}</b></div>
+        <div>Бэлэн мөнгө: ${fmt(cashFlow.cashBal)}</div>
+        <div>Банк: ${fmt(cashFlow.bankBal)}</div>
+        <div>Эцсийн үлдэгдэл: <b>${fmt(cashFlow.endingCashBank)}</b></div>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <strong>Балансын товч (Balance Sheet)</strong>
+        <div>Хөрөнгө (Касс+Банк+Авлага+Бараа): <b>${fmt(balance.totalAssets)}</b></div>
+        <div>Цалингийн өглөг: ${fmt(balance.unpaidPayrollLiability)}</div>
+        <div>Эхний капитал: ${fmt(balance.openingEquity)}</div>
+        <div>Хуримтлагдсан ашиг: ${fmt(balance.retainedEarnings)}</div>
+        <div>Өр төлбөр + Өмч: <b>${fmt(balance.totalLiabilitiesAndEquity)}</b></div>
+      </div>
+    </div>
+  `;
+  return pack;
+}
+
+function exportFinancialStatementsPrint(monthYm = "") {
+  renderFinancialStatementsPack(monthYm);
+  const el = document.getElementById("belenFinancialStatementsCard");
+  if (!el) return;
+  const win = window.open("", "_blank", "width=900,height=700");
+  if (!win) {
+    window.print();
+    return;
+  }
+  win.document.write(`
+    <html><head><title>Санхүүгийн тайлан</title>
+    <style>body{font-family:Arial,sans-serif;padding:24px;} table{width:100%;border-collapse:collapse;}</style>
+    </head><body>${el.outerHTML}</body></html>
+  `);
+  win.document.close();
+  win.focus();
+  win.print();
+}
+
+window.renderFinancialStatementsPack = renderFinancialStatementsPack;
+window.exportFinancialStatementsPrint = exportFinancialStatementsPrint;
