@@ -204,7 +204,7 @@ function buildFinancialStatementsPack(monthYm = "") {
     .filter(mv => (!m || String(mv.date || "").startsWith(m)) && mv.type === "SALE")
     .reduce((a, mv) => {
       const p = prodMap.get(mv.productId);
-      const unitCost = Number(mv.unitPrice) || Number(p?.costPrice) || 0;
+      const unitCost = Number(p?.costPrice ?? mv.unitCost ?? 0) || 0;
       return a + Math.abs(Number(mv.qty) || 0) * unitCost;
     }, 0);
 
