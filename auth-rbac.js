@@ -87,19 +87,10 @@ function switchAuthMode(mode) {
         const orgInp = document.getElementById("orgCodeInput");
         if (orgInp) orgInp.value = STATE_ROW_ID;
 
-        const base = createInitialState();
         const remote = data.payload || {};
-        state = {
-          ...base,
-          ...remote,
-          kpiSettings: { ...base.kpiSettings, ...(remote.kpiSettings || {}) },
-          branchTargets: { ...(remote.branchTargets || {}) },
-          bonusSyncedMap: { ...(remote.bonusSyncedMap || {}) },
-          payrollLockedMonths: { ...(remote.payrollLockedMonths || {}) },
-          payrollCashRecordedMonths: { ...(remote.payrollCashRecordedMonths || {}) },
-          org_settings: { ...(base.org_settings || { bonus_enabled: true }), ...(remote.org_settings || {}) }
-        };
+        state = mergeState(createInitialState(), remote);
         localStorage.setItem(getStorageKey(), JSON.stringify(state));
+
 
         dbConnected = true;
         const badge = document.getElementById("dbStatus");
@@ -1060,87 +1051,80 @@ function ensureEmployeeRecord(rawName, branchHint = "") {
 
         if (error) throw error;
         if (data && data.payload) {
-          state = {
-            ...createInitialState(),
-            ...data.payload,
-            kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
-            branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
-            bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
-            payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
-            payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) },
-        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(data.payload.org_settings || {}) }
-          };
-          localStorage.setItem(getStorageKey(), JSON.stringify(state));
-          populateSelects();
-          renderAll();
-          showToast("Үүлэн сангаас өгөгдөл сэргээгдлээ.");
-        } else {
-          state = createInitialState();
-          localStorage.setItem(getStorageKey(), JSON.stringify(state));
-          populateSelects();
-          renderAll();
-          showToast("Энэ байгууллага дээр үүлэн санд өгөгдөл байхгүй тул цэвэр эхэллээ.");
-        }
+  state = mergeState(state, data.payload);
+  localStorage.setItem(getStorageKey(), JSON.stringify(state));
+  populateSelects();
+  renderAll();
+  showToast("Үүлэн сангаас өгөгдөл сэргээгдлээ.");
+} else {
+  // энэ хэсэг чинь өмнөх шигээ үлдэнэ
+  state = createInitialState();
+  localStorage.setItem(getStorageKey(), JSON.stringify(state));
+  populateSelects();
+  renderAll();
+  showToast("Энэ байгууллага дээр үүлэн санд өгөгдөл байхгүй тул цэвэр эхэллээ.");
+}
+
       } catch (err) {
         showToast("Үүлэн сангаас татахад алдаа гарлаа.");
       }
     }
 
     async function connectAndSyncOrgData() {
-      const badge = document.getElementById("dbStatus");
-      if (!currentSessionUser || !sbClient) {
-        dbConnected = false;
-        badge.textContent = "Нэвтрэлт шаардлагатай";
-        badge.className = "badge b-warn";
-        return;
-      }
-      try {
-        const { data, error } = await sbClient
-          .from("app_state")
-          .select("payload")
-          .eq("id", STATE_ROW_ID)
-          .maybeSingle();
-
-        if (error) {
-          const fallbackCheck = await sbClient.from("cash_transactions").select("id").limit(1);
-          if (fallbackCheck.error) throw fallbackCheck.error;
-        }
-
-        dbConnected = true;
-        badge.textContent = `Supabase холбогдсон (${STATE_ROW_ID})`;
-        badge.className = "badge b-ok";
-
-        if (data && data.payload) {
-          const cloudUpdated = Number(data.payload.updatedAt) || 0;
-          const localUpdated = Number(state.updatedAt) || 0;
-          if (cloudUpdated >= localUpdated || (state.salesTx.length === 0 && (data.payload.salesTx || []).length > 0)) {
-            state = {
-              ...createInitialState(),
-              ...data.payload,
-              kpiSettings: { ...state.kpiSettings, ...(data.payload.kpiSettings || {}) },
-              branchTargets: { ...state.branchTargets, ...(data.payload.branchTargets || {}) },
-              bonusSyncedMap: { ...(data.payload.bonusSyncedMap || {}) },
-              payrollLockedMonths: { ...(data.payload.payrollLockedMonths || {}) },
-              payrollCashRecordedMonths: { ...(data.payload.payrollCashRecordedMonths || {}) },
-        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(data.payload.org_settings || {}) }
-            };
-            localStorage.setItem(getStorageKey(), JSON.stringify(state));
-            populateSelects();
-            renderAll();
-          }
-        } else {
-          state = createInitialState();
-          localStorage.setItem(getStorageKey(), JSON.stringify(state));
-          populateSelects();
-          renderAll();
-          scheduleCloudSave();
-        }
-      } catch (err) {
-        dbConnected = false;
-        badge.textContent = "Local горим (SQL хүснэгт шалгана уу)";
-        badge.className = "badge b-warn";
-      }
+  const badge = document.getElementById("dbStatus");
+  if (!currentSessionUser || !sbClient) {
+    dbConnected = false;
+    if (badge) {
+      badge.textContent = "Нэвтрэлт шаардлагатай";
+      badge.className = "badge b-warn";
     }
+    return;
+  }
+  try {
+    const { data, error } = await sbClient
+      .from("app_state")
+      .select("payload")
+      .eq("id", STATE_ROW_ID)
+      .maybeSingle();
+
+    if (error) {
+      const fallbackCheck = await sbClient.from("cash_transactions").select("id").limit(1);
+      if (fallbackCheck.error) throw fallbackCheck.error;
+    }
+
+    dbConnected = true;
+    if (badge) {
+      badge.textContent = `Supabase холбогдсон (${STATE_ROW_ID})`;
+      badge.className = "badge b-ok";
+    }
+
+    if (data && data.payload) {
+      const cloudUpdated = Number(data.payload.updatedAt) || 0;
+      const localUpdated = Number(state.updatedAt) || 0;
+      const hasMoreCloudSales = (data.payload.salesTx || []).length > 0 && state.salesTx.length === 0;
+
+      if (cloudUpdated >= localUpdated || hasMoreCloudSales) {
+        state = mergeState(state, data.payload);
+        localStorage.setItem(getStorageKey(), JSON.stringify(state));
+        populateSelects();
+        renderAll();
+      }
+    } else {
+      state = createInitialState();
+      localStorage.setItem(getStorageKey(), JSON.stringify(state));
+      populateSelects();
+      renderAll();
+      scheduleCloudSave();
+    }
+  } catch (err) {
+    dbConnected = false;
+    if (badge) {
+      badge.textContent = "Local горим (SQL хүснэгт шалгана уу)";
+      badge.className = "badge b-warn";
+    }
+  }
+}
+
 
     async function initSupabase() {
       const badge = document.getElementById("dbStatus");
