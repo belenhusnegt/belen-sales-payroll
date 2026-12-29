@@ -1048,7 +1048,7 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
             <tbody>
               ${tb.rows.length === 0
                 ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
-                : tb.rows.map(r => `<tr><td><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">${esc(r.account)}</button></td><td class="right">${fmtMoney(r.debit)}</td><td class="right">${fmtMoney(r.credit)}</td>
+                : tb.rows.map(r => `<tr><td><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">${esc(r.account)}</button></td><td class="right">${fmtMoney(r.debit)}</td><td class="right">${fmtMoney(r.credit)}</td></tr>`).join("") +
                   `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
             </tbody>
           </table>
