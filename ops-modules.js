@@ -254,7 +254,7 @@ function switchTab(tabId, btn) {
         el.innerHTML = items.map(x => `<option value="${escapeHtmlAttr(x)}"></option>`).join("");
       };
 
-      setSuggestOptions("customersSuggest", custs);
+      setSuggestOptions("customerSuggest", custs);
       setSuggestOptions("productSuggest", prods);
 
       if (saleProductSelect && saleProductInput) {
