@@ -1533,7 +1533,15 @@
 <div id="tab-accounting" class="tab-panel" style="display:none;">
   <div id="accountingEngineMount"></div>
 </div>
-  <div class="toast" id="toastBox"></div>
+
+<!-- Ерөнхий дэвтэр (Ledger) modal wrapper -->
+<div class="modal-backdrop" id="accountingLedgerModalWrap"
+     style="display:none;align-items:center;justify-content:center;z-index:1600;">
+  <div id="accountingLedgerModal" class="modal-card" style="max-width:900px;"></div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
 
   <script src="./core.js?v=20261222-2"></script>
 <script src="./auth-rbac.js?v=20261222-2"></script>
