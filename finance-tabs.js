@@ -282,21 +282,27 @@ function renderFinancialStatementsPack(monthYm = "") {
       ? fmtMoney(n)
       : `${Math.round(Number(n) || 0).toLocaleString()} ₮`;
 
-  const target =
+  const activePanel =
     document.getElementById("financialStatementsPackMount") ||
-    document.querySelector('[data-tab-panel="accounting-balance"]') ||
-    document.querySelector("#tabAccountingBalance") ||
-    document.querySelector("main") ||
-    document.body;
+    document.querySelector('[data-tab-panel="accounting-balance"]:not([hidden])') ||
+    document.querySelector("#tabAccountingBalance:not([hidden])") ||
+    Array.from(document.querySelectorAll('[id*="balance" i], [id*="acct" i], [class*="tab-content"], main'))
+      .find(el => el.offsetParent !== null && el.getBoundingClientRect().width > 400);
+
+  const target = activePanel || document.body;
 
   let host = document.getElementById("belenFinancialStatementsCard");
   if (!host) {
     host = document.createElement("section");
     host.id = "belenFinancialStatementsCard";
-    host.style.marginTop = "16px";
+  }
+  host.style.marginTop = "16px";
+  host.style.width = "100%";
+  host.style.maxWidth = "100%";
+  host.style.boxSizing = "border-box";
+  if (host.parentElement !== target) {
     target.prepend(host);
   }
-
   const { pnl, cashFlow, balance, month } = pack;
   const checkColor = balance.isBalanced ? "#16a34a" : "#dc2626";
   const checkText = balance.isBalanced
