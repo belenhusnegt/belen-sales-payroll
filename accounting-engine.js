@@ -1172,6 +1172,7 @@ global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
 }
 
 
+
     } else if (activeSubTab === "aging") {
       const ar = buildArAging();
       bodyHtml = `
