@@ -1100,50 +1100,58 @@ global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
         </div>
       `;
     } else if (activeSubTab === "journal") {
-      const entries = buildJournalEntries(m);
-      bodyHtml = `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <b>Гүйлгээ баланс (${esc(m)}) — <span style="color:${tb.balanced ? "var(--success)" : "var(--danger)"};">${tb.balanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ"}</span></b>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportTrialBalanceCSV('${esc(m)}')">Баланс CSV</button>
-              <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportJournalCSV('${esc(m)}')">Журнал CSV</button>
-            </div>
-          </div>
-          <table>
-            <thead><tr><th>Данс</th><th class="right">Дебет</th><th class="right">Кредит</th></tr></thead>
-            <tbody>
-              ${tb.rows.length === 0
-                ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
-                tb.rows.map(r => `
-  <tr>
-    <td>
-      <button type="button" class="btn-light btn-sm"
-        onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">
-        ${esc(r.account)}
-      </button>
-    </td>
-    <td class="right">${fmtMoney(r.debit)}</td>
-    <td class="right">${fmtMoney(r.credit)}</td>
-  </tr>
-`).join("") +
-  `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
-</tbody>
-</table>
+  const entries = buildJournalEntries(m);
+  bodyHtml = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <b>Гүйлгээ баланс (${esc(m)}) — <span style="color:${tb.balanced ? "var(--success)" : "var(--danger)"};">${tb.balanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ"}</span></b>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportTrialBalanceCSV('${esc(m)}')">Баланс CSV</button>
+          <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportJournalCSV('${esc(m)}')">Журнал CSV</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Данс</th><th class="right">Дебет</th><th class="right">Кредит</th></tr></thead>
+        <tbody>
+          ${tb.rows.length === 0
+            ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
+            : tb.rows.map(r => `
+                <tr>
+                  <td>
+                    <button type="button" class="btn-light btn-sm"
+                      onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">
+                      ${esc(r.account)}
+                    </button>
+                  </td>
+                  <td class="right">${fmtMoney(r.debit)}</td>
+                  <td class="right">${fmtMoney(r.credit)}</td>
+                </tr>
+              `).join("") +
+              `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <b>Автомат журнал бичилт (${entries.length} мөр)</b>
+      <table>
+        <thead><tr><th>Огноо</th><th>Баримт</th><th>Утга</th><th>Дт</th><th>Кт</th><th class="right">Дүн</th></tr></thead>
+        <tbody>
+          ${entries.slice(0, 120).map(e => `
+            <tr>
+              <td>${esc(e.date)}</td>
+              <td>${esc(e.doc)}</td>
+              <td>${esc(e.desc)}</td>
+              <td><b>${esc(e.debitAcc)}</b></td>
+              <td><b>${esc(e.creditAcc)}</b></td>
+              <td class="right">${fmtMoney(e.amount)}</td>
+            </tr>
+          `).join("") || '<tr><td colspan="6" class="muted">Журналын бичилт алга.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 
-        </div>
-        <div class="card">
-          <b>Автомат журнал бичилт (${entries.length} мөр)</b>
-          <table>
-            <thead><tr><th>Огноо</th><th>Баримт</th><th>Утга</th><th>Дт</th><th>Кт</th><th class="right">Дүн</th></tr></thead>
-            <tbody>
-              ${entries.slice(0, 120).map(e => `
-                <tr><td>${esc(e.date)}</td><td>${esc(e.doc)}</td><td>${esc(e.desc)}</td><td><b>${esc(e.debitAcc)}</b></td><td><b>${esc(e.creditAcc)}</b></td><td class="right">${fmtMoney(e.amount)}</td></tr>
-              `).join("") || '<tr><td colspan="6" class="muted">Журналын бичилт алга.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      `;
     } else if (activeSubTab === "aging") {
       const ar = buildArAging();
       bodyHtml = `
