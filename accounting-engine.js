@@ -956,6 +956,63 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
     activeSubTab = tab;
     renderAccountingTab();
   }
+function showAccountLedgerModal(accountCode) {
+  const m = getCurrentMonthKey();
+  const rows = buildLedgerForAccount(accountCode, m);
+  const host = document.getElementById("accountingLedgerModal");
+  if (!host) {
+    alert("Ledger modal элемент олдсонгүй.");
+    return;
+  }
+
+  const escCode = esc(accountCode);
+  const bodyHtml = rows.length === 0
+    ? `<tr><td colspan="6" class="muted">Сонгосон сард энэ дансанд гүйлгээ алга.</td></tr>`
+    : rows.map(r => `
+      <tr>
+        <td>${esc(r.date)}</td>
+        <td>${esc(r.doc)}</td>
+        <td>${esc(r.desc)}</td>
+        <td class="right">${r.debitAcc === accountCode ? fmtMoney(r.amount) : "—"}</td>
+        <td class="right">${r.creditAcc === accountCode ? fmtMoney(r.amount) : "—"}</td>
+        <td>${esc(r.debitAcc)}/${esc(r.creditAcc)}</td>
+      </tr>
+    `).join("");
+
+  host.innerHTML = `
+    <div class="modal-card" style="max-width:900px;">
+      <h2 style="margin:0 0 10px;">Ерөнхий дэвтэр — Данс ${escCode} (${esc(m)})</h2>
+      <div style="max-height:420px;overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Огноо</th>
+              <th>Баримт</th>
+              <th>Гүйлгээний утга</th>
+              <th class="right">Дт (${escCode})</th>
+              <th class="right">Кт (${escCode})</th>
+              <th>Харьцсан данс</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      </div>
+      <div style="text-align:right;margin-top:10px;">
+        <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.hideLedgerModal()">Хаах</button>
+      </div>
+    </div>
+  `;
+  host.parentElement.style.display = "flex";
+}
+
+function hideAccountLedgerModal() {
+  const wrap = document.getElementById("accountingLedgerModalWrap");
+  if (wrap) wrap.style.display = "none";
+}
+
+// global-д binding
+global.AccountingEngine.showLedgerModal = showAccountLedgerModal;
+global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
 
   function renderAccountingTab() {
     const host = document.getElementById("accountingEngineMount");
@@ -1164,7 +1221,7 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
   computeProductValuation,
   buildJournalEntries,
   buildTrialBalance,
-  buildLedgerForAccount,   // ← энд нэмнэ
+  buildLedgerForAccount,
   detectDuplicates,
   runPreCloseChecklist,
   buildArAging,
@@ -1178,10 +1235,13 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
   printCashVoucher,
   printSaleReceipt,
   setSubTab,
-  renderAccountingTab
+  renderAccountingTab,
+  showLedgerModal: showAccountLedgerModal,
+  hideLedgerModal: hideAccountLedgerModal
 };
 global.renderAccountingTab = renderAccountingTab;
 })(window);
+
 const AP_STORAGE_KEY = 'belen_ap_items_v1';
 let apFilterMode = 'all';
 
