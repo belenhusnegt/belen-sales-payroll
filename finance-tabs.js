@@ -273,3 +273,4 @@ function buildFinancialStatementsPack(monthYm = "") {
     }
   };
 }
+window.buildFinancialStatementsPack = buildFinancialStatementsPack;
