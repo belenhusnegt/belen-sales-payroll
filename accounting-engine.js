@@ -1111,7 +1111,13 @@ global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
         </div>
       </div>
       <table>
-        <thead><tr><th>Данс</th><th class="right">Дебет</th><th class="right">Кредит</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Данс</th>
+            <th class="right">Дебет</th>
+            <th class="right">Кредит</th>
+          </tr>
+        </thead>
         <tbody>
           ${tb.rows.length === 0
             ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
@@ -1127,14 +1133,27 @@ global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
                   <td class="right">${fmtMoney(r.credit)}</td>
                 </tr>
               `).join("") +
-              `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
+              `<tr class="total-row">
+                 <td>НИЙТ</td>
+                 <td class="right">${fmtMoney(tb.debitTotal)}</td>
+                 <td class="right">${fmtMoney(tb.creditTotal)}</td>
+               </tr>`}
         </tbody>
       </table>
     </div>
     <div class="card">
       <b>Автомат журнал бичилт (${entries.length} мөр)</b>
       <table>
-        <thead><tr><th>Огноо</th><th>Баримт</th><th>Утга</th><th>Дт</th><th>Кт</th><th class="right">Дүн</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Огноо</th>
+            <th>Баримт</th>
+            <th>Утга</th>
+            <th>Дт</th>
+            <th>Кт</th>
+            <th class="right">Дүн</th>
+          </tr>
+        </thead>
         <tbody>
           ${entries.slice(0, 120).map(e => `
             <tr>
@@ -1151,6 +1170,7 @@ global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
     </div>
   `;
 }
+
 
     } else if (activeSubTab === "aging") {
       const ar = buildArAging();
