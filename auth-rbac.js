@@ -736,10 +736,12 @@ function mergeState(base, incoming) {
       renderAll();
     }
 
-    function fmtMoney(n) {
-      const num = Number(n) || 0;
-      return num.toLocaleString("mn-MN") + " ₮";
-    }
+   function fmtMoney(n) {
+  const num = Math.round(Number(n) || 0);
+  return num.toLocaleString("mn-MN") + " ₮";
+}
+window.fmtMoney = fmtMoney;
+
 
     function getAllBranches() {
       const set = new Set([
