@@ -168,7 +168,16 @@ try {
     if (!m) return false;
     return getOrgAccountingSettings().closed_months.includes(m);
   }
-
+function assertPeriodOpen(dateOrMonth, actionLabel = "бичилт хийх") {
+  const ym = String(dateOrMonth || "").slice(0, 7) || getCurrentMonthKey();
+  if (typeof isPeriodClosed === "function" && isPeriodClosed(ym)) {
+    const msg = `${ym} сар хаалттай тул ${actionLabel} боломжгүй.`;
+    if (typeof global.showToast === "function") global.showToast(msg, "error");
+    else alert(msg);
+    return false;
+  }
+  return true;
+}
   function toggleClosePeriod(monthKey, forceClose = null) {
     const m = String(monthKey || "").slice(0, 7);
     if (!m) return;
@@ -1242,7 +1251,8 @@ function fmtAmt(n) {
     setSubTab,
     renderAccountingTab,
     showLedgerModal: showAccountLedgerModal,
-    hideLedgerModal: hideAccountLedgerModal
+    hideLedgerModal: hideAccountLedgerModal,
+    assertPeriodOpen
     };
   global.renderAccountingTab = renderAccountingTab;
 })(window);
