@@ -46,12 +46,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  function fmtMoney(n) {
-    const num = Math.round(Number(n) || 0);
-    if (typeof global.fmtMoney === "function") return global.fmtMoney(num);
-    return num.toLocaleString("mn-MN") + " ₮";
-  }
-
   function getCurrentMonthKey() {
     return (
       document.getElementById("fltMonth")?.value ||
