@@ -186,3 +186,90 @@ function applyGroupChrome(group) {
     renderNav();
   }
 })();
+function buildFinancialStatementsPack(monthYm = "") {
+  const m = monthYm || document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
+  const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
+  const activeCash = typeof getActiveCashTx === "function" ? getActiveCashTx() : (state.cashTx || []);
+  const activeMoves = typeof getActiveInventoryMovements === "function" ? getActiveInventoryMovements() : (state.inventoryMovements || []);
+
+  const monthSales = activeSales.filter(s => !m || String(s.date || "").startsWith(m));
+  const monthCash = activeCash.filter(c => !m || String(c.date || "").startsWith(m));
+
+  const salesGross = monthSales.reduce((a, s) => a + (Number(s.amount) || 0), 0);
+  const salesNet = monthSales.reduce((a, s) => a + (typeof getSaleNetAmount === "function" ? getSaleNetAmount(s) : (Number(s.amount) || 0)), 0);
+  const salesVat = monthSales.reduce((a, s) => a + (typeof getSaleVatAmount === "function" ? getSaleVatAmount(s) : 0), 0);
+
+  const prodMap = new Map((state.inventoryProducts || []).map(p => [p.id, p]));
+  const cogs = activeMoves
+    .filter(mv => (!m || String(mv.date || "").startsWith(m)) && mv.type === "SALE")
+    .reduce((a, mv) => {
+      const p = prodMap.get(mv.productId);
+      const unitCost = Number(mv.unitPrice) || Number(p?.costPrice) || 0;
+      return a + Math.abs(Number(mv.qty) || 0) * unitCost;
+    }, 0);
+
+  const grossProfit = salesNet - cogs;
+
+  const cashIn = monthCash.filter(c => c.type === "Орлого").reduce((a, c) => a + (Number(c.amount) || 0), 0);
+  const cashOut = monthCash.filter(c => c.type === "Зарлага").reduce((a, c) => a + (Number(c.amount) || 0), 0);
+  const opex = monthCash
+    .filter(c => c.type === "Зарлага" && c.category !== "inventory" && !c.linkedPayrollMonth)
+    .reduce((a, c) => a + (Number(c.amount) || 0), 0);
+
+  const lockedPayroll = state.payrollLockedMonths?.[m];
+  const payrollRows = lockedPayroll ? Object.values(lockedPayroll.rows || {}) : [];
+  const payrollExpense = payrollRows.reduce((a, r) => a + (Number(r.grossWithOt ?? r.gross) || 0), 0);
+
+  const netIncome = grossProfit - opex - payrollExpense;
+
+  const { cashBal, bankBal, netBal } = typeof getAccountBalances === "function"
+    ? getAccountBalances()
+    : { cashBal: 0, bankBal: 0, netBal: 0 };
+
+  const receivables = activeSales.reduce(
+    (a, s) => a + Math.max(0, (Number(s.amount) || 0) - (Number(s.paid) || 0)),
+    0
+  );
+
+  const invBalMap = new Map();
+  activeMoves.forEach(mv => {
+    const k = `${mv.productId}__${mv.branch || ""}`;
+    invBalMap.set(k, (invBalMap.get(k) || 0) + (Number(mv.qty) || 0));
+  });
+  const inventoryAsset = (state.inventoryProducts || []).reduce((sum, p) => {
+    const qty = [...invBalMap.entries()]
+      .filter(([k]) => k.startsWith(`${p.id}__`))
+      .reduce((s, [, q]) => s + q, 0);
+    return sum + qty * (Number(p.costPrice) || 0);
+  }, 0);
+
+  const totalAssets = netBal + receivables + inventoryAsset;
+
+  const unpaidPayrollLiability = (lockedPayroll && !state.payrollCashRecordedMonths?.[m])
+    ? payrollRows.reduce((a, r) => a + (Number(r.net) || 0), 0)
+    : 0;
+
+  const openingEquity = Number(state.openingBalances?.equity ?? state.org_settings?.opening_equity ?? 0);
+  const retainedEarnings = Number(state.openingBalances?.retainedEarnings ?? 0) + netIncome;
+  const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingEquity + retainedEarnings;
+  const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
+
+  return {
+    month: m,
+    pnl: { salesGross, salesNet, salesVat, cogs, grossProfit, opex, payrollExpense, netIncome },
+    cashFlow: { cashIn, cashOut, netCashFlow: cashIn - cashOut, cashBal, bankBal, endingCashBank: netBal },
+    balance: {
+      cashBal,
+      bankBal,
+      receivables,
+      inventoryAsset,
+      totalAssets,
+      unpaidPayrollLiability,
+      openingEquity,
+      retainedEarnings,
+      totalLiabilitiesAndEquity,
+      balanceDiff,
+      isBalanced: Math.abs(balanceDiff) < 1
+    }
+  };
+}
