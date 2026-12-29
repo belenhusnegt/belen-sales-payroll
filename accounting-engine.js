@@ -1115,10 +1115,22 @@ global.AccountingEngine.hideLedgerModal = hideAccountLedgerModal;
             <tbody>
               ${tb.rows.length === 0
                 ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
-                : tb.rows.map(r => `<tr><td><b>${esc(r.account)}</b></td><td class="right">${fmtMoney(r.debit)}</td><td class="right">${fmtMoney(r.credit)}</td></tr>`).join("") +
-                  `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
-            </tbody>
-          </table>
+                tb.rows.map(r => `
+  <tr>
+    <td>
+      <button type="button" class="btn-light btn-sm"
+        onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">
+        ${esc(r.account)}
+      </button>
+    </td>
+    <td class="right">${fmtMoney(r.debit)}</td>
+    <td class="right">${fmtMoney(r.credit)}</td>
+  </tr>
+`).join("") +
+  `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
+</tbody>
+</table>
+
         </div>
         <div class="card">
           <b>Автомат журнал бичилт (${entries.length} мөр)</b>
