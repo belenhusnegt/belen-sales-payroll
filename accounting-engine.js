@@ -1143,7 +1143,80 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
 
     host.innerHTML = navHtml + bodyHtml;
   }
+function fmtAmt(n) {
+    if (typeof global.fmtMoney === "function") return global.fmtMoney(n);
+    return Number(n || 0).toLocaleString("en-US") + " ₮";
+  }
 
+  function showAccountLedgerModal(accountCode, monthOverride = null) {
+    const host = document.getElementById("accountingLedgerModal");
+    const wrap = document.getElementById("accountingLedgerModalWrap") || host?.parentElement;
+    if (!host || !wrap) return;
+
+    const code = String(accountCode || "").trim();
+    const monthVal = monthOverride === null ? getCurrentMonthKey() : String(monthOverride || "");
+    const allRows = buildJournalEntries("").filter((e) => e.debitAcc === code || e.creditAcc === code);
+
+    const opening = monthVal
+      ? allRows
+          .filter((e) => String(e.date || "").slice(0, 7) < monthVal)
+          .reduce((bal, e) => bal + (e.debitAcc === code ? e.amount : 0) - (e.creditAcc === code ? e.amount : 0), 0)
+      : 0;
+
+    const rows = allRows
+      .filter((e) => !monthVal || String(e.date || "").startsWith(monthVal))
+      .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+    let running = opening;
+    const bodyHtml = rows.length
+      ? rows.map((r) => {
+          const dr = r.debitAcc === code ? r.amount : 0;
+          const cr = r.creditAcc === code ? r.amount : 0;
+          running += dr - cr;
+          return `
+            <tr>
+              <td>${esc(r.date)}</td>
+              <td>${esc(r.doc)}</td>
+              <td>${esc(r.desc)}</td>
+              <td class="right">${dr ? fmtAmt(dr) : "—"}</td>
+              <td class="right">${cr ? fmtAmt(cr) : "—"}</td>
+              <td class="right"><b>${fmtAmt(running)}</b></td>
+              <td>${esc(r.debitAcc)} / ${esc(r.creditAcc)}</td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="7" class="muted">Сонгосон хугацаанд энэ дансанд гүйлгээ алга.</td></tr>`;
+
+    host.innerHTML = `
+      <div class="modal-card" style="max-width:940px;background:#fff;padding:16px;border-radius:10px;max-height:85vh;overflow:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;">Ерөнхий дэвтэр — Данс ${esc(code)}</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="month" value="${esc(monthVal)}" onchange="AccountingEngine.showLedgerModal('${esc(code)}', this.value)" />
+            <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.showLedgerModal('${esc(code)}', '')">Бүх хугацаа</button>
+            <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.hideLedgerModal()">Хаах</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">
+          Эхний үлдэгдэл: <b>${fmtAmt(opening)}</b> • Эцсийн үлдэгдэл: <b>${fmtAmt(running)}</b> • Мөр: <b>${rows.length}</b>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Огноо</th><th>Баримт</th><th>Утга</th>
+              <th class="right">Дт (${esc(code)})</th><th class="right">Кт (${esc(code)})</th>
+              <th class="right">Үлдэгдэл</th><th>Дт/Кт</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      </div>`;
+    wrap.style.display = "flex";
+  }
+
+  function hideAccountLedgerModal() {
+    const wrap = document.getElementById("accountingLedgerModalWrap");
+    if (wrap) wrap.style.display = "none";
+  }
   global.AccountingEngine = {
     DEFAULT_ACCOUNT_MAP,
     getOrgAccountingSettings,
@@ -1167,7 +1240,10 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
     printCashVoucher,
     printSaleReceipt,
     setSubTab,
-    renderAccountingTab
+    renderAccountingTab,
+      showLedgerModal: showAccountLedgerModal,
+      hideLedgerModal: hideAccountLedgerModal
+    };
   };
   global.renderAccountingTab = renderAccountingTab;
 })(window);
