@@ -207,6 +207,14 @@ function getBranchMultiplier(branchName) {
         showToast("Бүртгэх цалингийн дүн 0 байна.");
         return;
       }
+          }
+  if (
+    window.AccountingEngine?.assertPeriodOpen &&
+    !AccountingEngine.assertPeriodOpen(m, "цалингийн зарлага бүртгэх")
+  ) {
+    return;
+  }
+  const cTx = {
       const cTx = {
         id: "c_pay_" + m + "_" + Date.now(),
         date: new Date().toISOString().slice(0, 10),
