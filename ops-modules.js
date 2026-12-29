@@ -383,6 +383,13 @@ function getInventoryUnitPrice(prod) {
         : document.getElementById("saleBranch").value.trim();
       const branch = ensureBranchRecord(rawBranch) || "Үндсэн салбар";
       if (!rawBranch) ensureBranchRecord(branch);
+      const ym = String(date || "").slice(0, 7);
+  if (
+    window.AccountingEngine?.assertPeriodOpen &&
+    !AccountingEngine.assertPeriodOpen(ym, "борлуулалт бүртгэх")
+  ) {
+    return;
+  }
 
       const doc = document.getElementById("saleDoc").value.trim() || computeNextInvoiceNumber();
       const customer = document.getElementById("saleCustomer").value.trim() || "Харилцагч";
