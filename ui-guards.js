@@ -213,28 +213,21 @@ if ('serviceWorker' in navigator) {
     }
 
     function applyPulledCloudState(result) {
-      const payload = result && (result.payload || result.state || result.data || result);
-      if (!payload || !Array.isArray(payload.salesTx) || !Array.isArray(payload.inventoryMovements)) {
-        throw new Error("Үүлнээс ирсэн төлөвийн бүтэц буруу байна.");
-      }
-      const defaults = createInitialState();
-      state = {
-        ...defaults, ...payload,
-        kpiSettings: { ...defaults.kpiSettings, ...(payload.kpiSettings || {}) },
-        branchTargets: { ...(payload.branchTargets || {}) },
-        bonusSyncedMap: { ...(payload.bonusSyncedMap || {}) },
-        payrollLockedMonths: { ...(payload.payrollLockedMonths || {}) },
-        payrollCashRecordedMonths: { ...(payload.payrollCashRecordedMonths || {}) },
-        org_settings: { ...defaults.org_settings, ...(payload.org_settings || {}) }
-      };
-      localStorage.setItem(getStorageKey(), JSON.stringify(state));
-      populateSelects();
-      renderAll();
-      applyRoleUIRestrictions();
-      showToast("Салбарын үүлэн өгөгдөл шинэчлэгдлээ.");
-      return true;
-    }
-    window.applyPulledCloudState = applyPulledCloudState;
+  const payload = result && (result.payload || result.state || result.data || result);
+  if (!payload || !Array.isArray(payload.salesTx) || !Array.isArray(payload.inventoryMovements)) {
+    throw new Error("Үүлнээс ирсэн төлөвийн бүтэц буруу байна.");
+  }
+
+  state = mergeState(state, payload);
+  localStorage.setItem(getStorageKey(), JSON.stringify(state));
+  populateSelects();
+  renderAll();
+  applyRoleUIRestrictions();
+  showToast("Салбарын үүлэн өгөгдөл шинэчлэгдлээ.");
+  return true;
+}
+window.applyPulledCloudState = applyPulledCloudState;
+
 
     function wrapManualCloudPullForPinRpc() {
       const orig = window.manualCloudPull;
