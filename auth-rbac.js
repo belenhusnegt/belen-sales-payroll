@@ -463,6 +463,60 @@ function switchAuthMode(mode) {
         updatedAt: Date.now()
       };
     }
+function mergeState(base, incoming) {
+  const init = createInitialState();
+  const cur = base && typeof base === "object" ? base : {};
+  const src = incoming && typeof incoming === "object" ? incoming : {};
+
+  return {
+    // эхний default + одоогийн + шинэ payload
+    ...init,
+    ...cur,
+    ...src,
+
+    // KPI тохиргоо
+    kpiSettings: {
+      ...init.kpiSettings,
+      ...(cur.kpiSettings || {}),
+      ...(src.kpiSettings || {})
+    },
+
+    // Салбарын төлөвлөгөө
+    branchTargets: {
+      ...init.branchTargets,
+      ...(cur.branchTargets || {}),
+      ...(src.branchTargets || {})
+    },
+
+    // Урамшууллын sync map
+    bonusSyncedMap: {
+      ...(init.bonusSyncedMap || {}),
+      ...(cur.bonusSyncedMap || {}),
+      ...(src.bonusSyncedMap || {})
+    },
+
+    // Цалингийн түгжигдсэн сарууд
+    payrollLockedMonths: {
+      ...(init.payrollLockedMonths || {}),
+      ...(cur.payrollLockedMonths || {}),
+      ...(src.payrollLockedMonths || {})
+    },
+
+    // Цалинг касс/банкинд бичсэн сарууд
+    payrollCashRecordedMonths: {
+      ...(init.payrollCashRecordedMonths || {}),
+      ...(cur.payrollCashRecordedMonths || {}),
+      ...(src.payrollCashRecordedMonths || {})
+    },
+
+    // Байгууллагын тохиргоо (org_settings)
+    org_settings: {
+      ...(init.org_settings || {}),
+      ...(cur.org_settings || {}),
+      ...(src.org_settings || {})
+    }
+  };
+}
 
     function calcVatBreakdown(grossAmount, hasVat) {
       const gross = Math.round(Number(grossAmount) || 0);
@@ -932,25 +986,16 @@ function ensureEmployeeRecord(rawName, branchHint = "") {
     }
 
     function loadLocal() {
-      try {
-        const raw = localStorage.getItem(getStorageKey());
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = {
-            ...createInitialState(),
-            ...parsed,
-            kpiSettings: { ...state.kpiSettings, ...(parsed.kpiSettings || {}) },
-            branchTargets: { ...state.branchTargets, ...(parsed.branchTargets || {}) },
-            bonusSyncedMap: { ...(parsed.bonusSyncedMap || {}) },
-            payrollLockedMonths: { ...(parsed.payrollLockedMonths || {}) },
-        payrollCashRecordedMonths: { ...(parsed.payrollCashRecordedMonths || {}) },
-        org_settings: { ...createInitialState().org_settings, ...(state.org_settings || {}), ...(parsed.org_settings || {}) }
-      };
-        }
-      } catch (e) {
-        console.error(e);
-      }
+  try {
+    const raw = localStorage.getItem(getStorageKey());
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = mergeState(state, parsed);
     }
+  } catch (e) {
+    console.error(e);
+  }
+}
 
     // Serialize writes from this browser tab and keep the last snapshot if changes happen mid-save.
     let cloudSaveBusy = false;
