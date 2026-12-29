@@ -207,7 +207,6 @@ function getBranchMultiplier(branchName) {
         showToast("Бүртгэх цалингийн дүн 0 байна.");
         return;
       }
-          }
   if (
     window.AccountingEngine?.assertPeriodOpen &&
     !AccountingEngine.assertPeriodOpen(m, "цалингийн зарлага бүртгэх")
