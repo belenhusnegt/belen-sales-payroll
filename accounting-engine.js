@@ -1241,10 +1241,9 @@ function fmtAmt(n) {
     printSaleReceipt,
     setSubTab,
     renderAccountingTab,
-      showLedgerModal: showAccountLedgerModal,
-      hideLedgerModal: hideAccountLedgerModal
+    showLedgerModal: showAccountLedgerModal,
+    hideLedgerModal: hideAccountLedgerModal
     };
-  };
   global.renderAccountingTab = renderAccountingTab;
 })(window);
 const AP_STORAGE_KEY = 'belen_ap_items_v1';
