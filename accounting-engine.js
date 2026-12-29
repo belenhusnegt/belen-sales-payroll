@@ -432,6 +432,16 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
       balanced: debitTotal === creditTotal
     };
   }
+// Ерөнхий дэвтэр (General Ledger) — Нэг дансны задаргаа
+function buildLedgerForAccount(accountCode, monthPrefix = "") {
+  const entries = buildJournalEntries(monthPrefix);
+  const acc = String(accountCode || "").trim();
+  if (!acc) return [];
+
+  return entries
+    .filter(e => e.debitAcc === acc || e.creditAcc === acc)
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+}
 
   // Давхардсан гүйлгээ / баримт илрүүлэгч (Duplicate Guard)
   function detectDuplicates(monthPrefix = "") {
@@ -1145,34 +1155,36 @@ const cleanDesc = String(tx.desc || "Гүйлгээ").replace(/\s*\(№[^)]*\)\s
   }
 
   global.AccountingEngine = {
-    DEFAULT_ACCOUNT_MAP,
-    getOrgAccountingSettings,
-    setOrgAccountingSettings,
-    updateAccountCode,
-    isPeriodClosed,
-    toggleClosePeriod,
-    computeProductValuation,
-    buildJournalEntries,
-    buildTrialBalance,
-    detectDuplicates,
-    runPreCloseChecklist,
-    buildArAging,
-    buildVatReport,
-    buildPayrollTaxReports,
-    exportJournalCSV,
-    exportTrialBalanceCSV,
-    exportVatReportCSV,
-    exportPitReportCSV,
-    exportNdshReportCSV,
-    printCashVoucher,
-    printSaleReceipt,
-    setSubTab,
-    renderAccountingTab
-  };
-  global.renderAccountingTab = renderAccountingTab;
+  DEFAULT_ACCOUNT_MAP,
+  getOrgAccountingSettings,
+  setOrgAccountingSettings,
+  updateAccountCode,
+  isPeriodClosed,
+  toggleClosePeriod,
+  computeProductValuation,
+  buildJournalEntries,
+  buildTrialBalance,
+  buildLedgerForAccount,   // ← энд нэмнэ
+  detectDuplicates,
+  runPreCloseChecklist,
+  buildArAging,
+  buildVatReport,
+  buildPayrollTaxReports,
+  exportJournalCSV,
+  exportTrialBalanceCSV,
+  exportVatReportCSV,
+  exportPitReportCSV,
+  exportNdshReportCSV,
+  printCashVoucher,
+  printSaleReceipt,
+  setSubTab,
+  renderAccountingTab
+};
+global.renderAccountingTab = renderAccountingTab;
 })(window);
 const AP_STORAGE_KEY = 'belen_ap_items_v1';
 let apFilterMode = 'all';
+
 
 function loadApItems() {
   try {
