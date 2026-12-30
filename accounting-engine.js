@@ -398,9 +398,9 @@ if (c.type === "Орлого") {
 if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements === "function") {
       const invMoves = global.getActiveInventoryMovements().filter(m => m && inMonth(m.date));
       const invAcc = acc.inventory || "1501";
-      const apAcc = acc.accountsPayable || "2110";
-      const vatRecAcc = acc.vatReceivable || "2102";
-      const cogsAcc = acc.cogs || "5010";
+      const apAcc = acc.accountsPayable || "2101";
+      const vatRecAcc = acc.vatReceivable || "1405";
+      const cogsAcc = acc.cogs || "5001";
       const vatRate = cfg.vat_registered ? (Number(cfg.default_vat_rate) || 10) / 100 : 0;
 
       for (const m of invMoves) {
@@ -418,9 +418,15 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
           ? computeProductValuation(m.productId, m.branch || "")
           : null;
         const unitCost = Number(
-          m.unitPrice ?? m.unitCost ?? m.cost ?? m.purchasePrice ?? (val && val.avgCost) ?? 0
-        ) || 0;
-        const amt = Number(m.totalCost ?? m.total ?? (qty * unitCost)) || 0;
+      (isOpening || type === "IN")
+        ? (m.unitCost ?? m.cost ?? m.purchasePrice ?? m.unitPrice ?? (val && val.avgCost) ?? 0)
+        : (m.unitCost ?? m.cost ?? m.purchasePrice ?? (val && val.avgCost) ?? m.unitPrice ?? 0)
+    ) || 0;
+    const amt = Number(
+      (isOpening || type === "IN")
+        ? (m.totalCost ?? m.total ?? (qty * unitCost))
+        : (m.totalCost ?? (qty * unitCost))
+    ) || 0;
         if (amt <= 0) continue;
 
         const label = m.note || m.doc || m.sku || m.name || m.productId || "";
