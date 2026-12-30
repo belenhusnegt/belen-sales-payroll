@@ -1235,20 +1235,14 @@ function syncAcctOverviewVisibility() {
   const curSub = window.__activeAcctSubTab || "settings";
   const showPack = isAcct && curSub === "settings";
 
+  const healthBanner = document.getElementById("dataHealthBanner");
+  if (healthBanner) healthBanner.style.display = showPack ? "" : "none";
+
   const pack =
     document.getElementById("financialStatementsPack") ||
-    document.querySelector("[data-financial-statements-pack]") ||
-    Array.from(document.querySelectorAll("div, section, .card")).find(el =>
-      el.textContent &&
-      el.textContent.includes("Санхүүгийн нэгдсэн тайлан") &&
-      el.querySelectorAll(".card, [class*='grid']").length > 0
-    );
+    document.querySelector("[data-financial-statements-pack]");
   if (pack) pack.style.display = showPack ? "" : "none";
 
-  const alertBox = Array.from(document.querySelectorAll("div, section, .card")).find(el =>
-    el.textContent &&
-    el.textContent.includes("Хяналтын сануулга") &&
-    el.textContent.length < 260
-  );
-  if (alertBox) alertBox.style.display = showPack ? "" : "none";
+  const acctPanel = document.getElementById("tab-accounting");
+  if (acctPanel && isAcct) acctPanel.style.display = "";
 }
