@@ -95,7 +95,8 @@
 
     syncGroupButtons();
   }
-function applyGroupChrome(group) {
+
+  function applyGroupChrome(group) {
     const isAccounting = group === "accounting";
     const filterCard = document.getElementById("sharedFilterCard");
     if (filterCard) filterCard.style.display = isAccounting ? "none" : "";
@@ -125,16 +126,20 @@ function applyGroupChrome(group) {
       btn.classList.toggle("active", btn.dataset.group === group);
     });
   }
+
   window.switchGroupTab = function (group, session) {
     if (group === "accounting") {
-     activeGroup = "accounting";
+      activeGroup = "accounting";
       applyGroupChrome("accounting");
       if (typeof syncGroupButtons === "function") syncGroupButtons();
       const sub = document.getElementById("subTabsBar");
       if (sub) sub.innerHTML = "";
       if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
-      return;
+      if (typeof window.autoRenderFinancialStatementsPack === "function") {
+        setTimeout(window.autoRenderFinancialStatementsPack, 40);
       }
+      return;
+    }
 
     const catalog = getTabCatalog(session);
     const items = catalog.filter(t => t.group === group);
@@ -186,6 +191,7 @@ function applyGroupChrome(group) {
     renderNav();
   }
 })();
+
 function buildFinancialStatementsPack(monthYm = "") {
   const m = monthYm || document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
   const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
@@ -274,35 +280,59 @@ function buildFinancialStatementsPack(monthYm = "") {
   };
 }
 window.buildFinancialStatementsPack = buildFinancialStatementsPack;
+
+function findFinancialStatementsHostTarget() {
+  const mount = document.getElementById("financialStatementsPackMount");
+  if (mount) return mount;
+
+  const accPanel = document.getElementById("tab-accounting");
+  if (accPanel && accPanel.offsetParent !== null) return accPanel;
+
+  const policyAnchor = Array.from(document.querySelectorAll("section, div, form, main"))
+    .find(n =>
+      /Нягтлангийн бодлогын тохиргоо/i.test(n.textContent || "") &&
+      n.offsetParent !== null &&
+      n.getBoundingClientRect().width > 500
+    );
+  if (policyAnchor) return policyAnchor;
+
+  return null;
+}
+
 function renderFinancialStatementsPack(monthYm = "") {
   if (typeof buildFinancialStatementsPack !== "function") return null;
+  const target = findFinancialStatementsHostTarget();
+  if (!target) return null;
+
   const pack = buildFinancialStatementsPack(monthYm);
   const fmt = (n) =>
     typeof fmtMoney === "function"
       ? fmtMoney(n)
       : `${Math.round(Number(n) || 0).toLocaleString()} ₮`;
 
-  const activePanel =
-    document.getElementById("financialStatementsPackMount") ||
-    document.querySelector('[data-tab-panel="accounting-balance"]:not([hidden])') ||
-    document.querySelector("#tabAccountingBalance:not([hidden])") ||
-    Array.from(document.querySelectorAll('[id*="balance" i], [id*="acct" i], [class*="tab-content"], main'))
-      .find(el => el.offsetParent !== null && el.getBoundingClientRect().width > 400);
-
-  const target = activePanel || document.body;
-
   let host = document.getElementById("belenFinancialStatementsCard");
   if (!host) {
     host = document.createElement("section");
     host.id = "belenFinancialStatementsCard";
   }
+
+  host.style.position = "relative";
+  host.style.top = "0";
   host.style.marginTop = "16px";
+  host.style.marginBottom = "16px";
+  host.style.scrollMarginTop = "180px";
   host.style.width = "100%";
   host.style.maxWidth = "100%";
   host.style.boxSizing = "border-box";
+  host.style.background = "#ffffff";
+  host.style.border = "1px solid #e2e8f0";
+  host.style.borderRadius = "12px";
+  host.style.padding = "14px";
+
   if (host.parentElement !== target) {
     target.prepend(host);
   }
+
   const { pnl, cashFlow, balance, month } = pack;
   const checkColor = balance.isBalanced ? "#16a34a" : "#dc2626";
   const checkText = balance.isBalanced
@@ -373,23 +403,17 @@ function exportFinancialStatementsPrint(monthYm = "") {
   win.print();
 }
 
-window.renderFinancialStatementsPack = renderFinancialStatementsPack;
-window.exportFinancialStatementsPrint = exportFinancialStatementsPrint;
 function autoRenderFinancialStatementsPack() {
-  const host = document.getElementById("belenFinancialStatementsCard");
-  const acctVisible =
-    document.querySelector('[data-tab-panel="accounting-balance"]:not([hidden])') ||
-    document.querySelector("#tabAccountingBalance:not([hidden])") ||
-    Array.from(document.querySelectorAll("button, [role='tab']")).some(
-      el => /нягтлан\s*\/\s*баланс/i.test(el.textContent || "") && el.getAttribute("aria-selected") === "true"
-    );
-  if (!acctVisible && !host) return;
+  const target = findFinancialStatementsHostTarget();
+  if (!target) return;
   const monthInput = document.querySelector('input[type="month"]');
   const month = (monthInput && monthInput.value) || "2026-12";
-  if (typeof renderFinancialStatementsPack === "function") {
-    renderFinancialStatementsPack(month);
-  }
+  renderFinancialStatementsPack(month);
 }
+
+window.renderFinancialStatementsPack = renderFinancialStatementsPack;
+window.exportFinancialStatementsPrint = exportFinancialStatementsPrint;
+window.autoRenderFinancialStatementsPack = autoRenderFinancialStatementsPack;
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("button, [role='tab']")) {
