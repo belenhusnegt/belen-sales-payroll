@@ -484,8 +484,17 @@ function buildFinancialStatementsPack(monthYm = "") {
     return sum + qty * (Number(p.costPrice) || 0);
   }, 0);
 
+  const taxPaidThisMonth = monthCash
+    .filter(c => c && c.type === "Зарлага" && c.category === "tax_settlement")
+    .reduce((a, c) => a + (Number(c.amount) || 0), 0);
+
+  const openingVatReceivable = Number(state.openingBalances?.vatReceivable ?? 0);
+  const openingTaxPayable = Number(state.openingBalances?.taxPayable ?? 0);
+  const remainingTaxPayable = Math.max(0, openingTaxPayable - taxPaidThisMonth);
+  const unbackedTaxPayment = Math.max(0, taxPaidThisMonth - openingTaxPayable);
+
   const fixedAssetNbv = fixedAssetsSummary.totalNbv;
-  const totalAssets = netBal + receivables + inventoryAsset + fixedAssetNbv;
+  const totalAssets = netBal + receivables + inventoryAsset + fixedAssetNbv + openingVatReceivable;
 
   const unpaidPayrollLiability = (lockedPayroll && !state.payrollCashRecordedMonths?.[m])
     ? payrollRows.reduce((a, r) => a + (Number(r.net) || 0), 0)
@@ -495,7 +504,8 @@ function buildFinancialStatementsPack(monthYm = "") {
   const openingRetained = Number(state.openingBalances?.retainedEarnings ?? 0);
   const openingDebt = Number(state.openingBalances?.debt ?? 0);
   const retainedEarnings = openingRetained - priorAssetDep + netIncome;
-  const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingDebt + openingEquity + retainedEarnings;
+  const totalLiabilitiesAndEquity =
+    unpaidPayrollLiability + openingDebt + remainingTaxPayable + openingEquity + retainedEarnings;
   const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
 
   const balanceObj = {
@@ -506,6 +516,11 @@ function buildFinancialStatementsPack(monthYm = "") {
     fixedAssetCost: fixedAssetsSummary.totalCost,
     fixedAssetAccumDep: fixedAssetsSummary.totalAccumDep,
     fixedAssetNbv,
+    openingVatReceivable,
+    openingTaxPayable,
+    taxPaidThisMonth,
+    remainingTaxPayable,
+    unbackedTaxPayment,
     priorAssetDep,
     disposalGainLoss,
     totalAssets,
@@ -518,7 +533,6 @@ function buildFinancialStatementsPack(monthYm = "") {
     balanceDiff,
     isBalanced: Math.abs(balanceDiff) < 1
   };
-
   return {
     month: m,
     isPeriodLocked: isPeriodLocked(m),
@@ -619,6 +633,16 @@ function renderOpeningBalancesCard(pack, target) {
         <span style="white-space:nowrap;">Эхний өр төлбөр / Зээл (₮)</span>
         <input id="obDebtInput" type="number" step="1" value="${Math.round(balance.openingDebt || 0)}"
           style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+        <span style="white-space:nowrap;">Эхний НӨАТ-ын авлага (₮)</span>
+        <input id="obVatRecInput" type="number" step="1" value="${Math.round(balance.openingVatReceivable || 0)}"
+          style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+        <span style="white-space:nowrap;">Эхний татвар/НДШ-ийн өглөг (₮)</span>
+        <input id="obTaxPayInput" type="number" step="1" value="${Math.round(balance.openingTaxPayable || 0)}"
+          style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+      </label>
       </label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" onclick="saveOpeningBalancesFromForm('${month}')"
@@ -630,6 +654,11 @@ function renderOpeningBalancesCard(pack, target) {
           Зөрүүгээр тэнцүүлэх
         </button>
       </div>
+      ${balance.unbackedTaxPayment > 0 ? `
+      <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;color:#92400e;">
+        Татвар/НДШ-ийн төлөлт (tax_settlement) нь эхний өглөгөөс <b>${fmt(balance.unbackedTaxPayment)}</b> их байна — нээлтийн өглөг эсвэл гүйлгээгээ шалгана уу.
+      </div>
+    ` : ""}
     </div>
   `;
 }
@@ -977,6 +1006,8 @@ function saveOpeningBalancesFromForm(monthYm = "") {
   const eq = Number(document.getElementById("obEquityInput")?.value || 0) || 0;
   const ret = Number(document.getElementById("obRetainedInput")?.value || 0) || 0;
   const debt = Number(document.getElementById("obDebtInput")?.value || 0) || 0;
+  const vatRec = Number(document.getElementById("obVatRecInput")?.value || 0) || 0;
+  const taxPay = Number(document.getElementById("obTaxPayInput")?.value || 0) || 0;
 
   if (typeof state === "object" && state) {
     state.openingBalances = {
@@ -984,6 +1015,8 @@ function saveOpeningBalancesFromForm(monthYm = "") {
       equity: eq,
       retainedEarnings: ret,
       debt: debt,
+      vatReceivable: vatRec,
+      taxPayable: taxPay,
       updatedAt: new Date().toISOString()
     };
   }
