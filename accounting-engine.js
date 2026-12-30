@@ -481,14 +481,14 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
     }
   }
   const apSource = Array.from(apMap.values());
-  const apBills = apSource.filter(b => b && inMonth(b.dueDate || b.date || b.paidDate || ""));
+  const apBills = apSource.filter(b => b && inMonth(b.date || b.dueDate || b.paidDate || ""));
   const apAcc = acc.accountsPayable || acc.ap || "2101";
   const vatRecAcc = acc.vatReceivable || "1405";
   const defaultExpAcc = acc.adminExpense || acc.expense || "7209";
   const apVatRate = cfg.vat_registered ? (Number(cfg.default_vat_rate) || 10) / 100 : 0;
 
   for (const b of apBills) {
-    const total = Number(b.amount) || 0;
+    const total = Number(b.amount || b.originalAmount || b.paidAmount || 0);
     if (total <= 0) continue;
     const date = b.date || b.dueDate || "";
     const doc = b.doc || b.id || "AP";
