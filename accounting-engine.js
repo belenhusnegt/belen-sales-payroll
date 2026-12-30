@@ -1672,12 +1672,29 @@ function ensureApAgingCard() {
           <span style="font-size:12px;font-weight:500;color:#64748b;">Нээх / Хураах</span>
         </summary>
         <div style="margin-top:12px;">
-          <div class="grid-4" style="gap:10px;margin-bottom:10px;">
-            <div><label>Нийлүүлэгч</label><input type="text" id="apVendor" placeholder="Нийлүүлэгчийн нэр..." /></div>
-            <div><label>Баримт №</label><input type="text" id="apDoc" placeholder="AP-101" /></div>
-            <div><label>Үлдэгдэл дүн (₮)</label><input type="number" id="apAmount" min="0" step="any" placeholder="0" /></div>
-            <div><label>Төлөх огноо</label><input type="date" id="apDueDate" /></div>
-          </div>
+          <div class="grid-3" style="gap:10px;margin-bottom:10px;">
+        <div><label>Нийлүүлэгч</label><input type="text" id="apVendor" placeholder="Нийлүүлэгчийн нэр..."></div>
+        <div><label>Баримт №</label><input type="text" id="apDoc" placeholder="AP-101"></div>
+        <div><label>Үлдэгдэл дүн (₮)</label><input type="number" id="apAmount" min="0" step="any" placeholder="0"></div>
+      </div>
+      <div class="grid-3" style="gap:10px;margin-bottom:10px;align-items:end;">
+        <div><label>Төлөх огноо</label><input type="date" id="apDueDate"></div>
+        <div>
+          <label>Зардлын данс</label>
+          <select id="apExpenseAcc">
+            <option value="7209" selected>7209 — Бусад зардал</option>
+            <option value="7201">7201 — Цалингийн зардал</option>
+            <option value="7205">7205 — Түрээс / Ашиглалт</option>
+          </select>
+        </div>
+        <div style="padding-bottom:6px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+            <input type="checkbox" id="apHasVat">
+            <span>НӨАТ-тай (1405)</span>
+          </label>
+        </div>
+      </div>
+      <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
           <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
         </div>
       </details>
