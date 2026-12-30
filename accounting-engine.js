@@ -382,13 +382,15 @@ if (c.type === "Орлого") {
                   : isRent
                     ? (acc.rentExpense || acc.adminExpense || "7209")
                     : (acc.adminExpense || acc.expense || "7209"))));
-  const isApPayment =
-  c && (c.kind === "ap_payment" || String(c.id || "").startsWith("ap_pay_"));
-if (isApPayment) {
-  dr = c.accountDr || (acc && (acc.ap || acc.accountsPayable)) || "2101";
-  cr = c.accountCr || (acc && (acc.cash || acc.bank)) || "1001";
-}
-    pushLine(c.date, c.id, c.desc || c.note || "Зарлага", dr, cr, c.amount);
+ const isApPayment =
+        c && (c.kind === "ap_payment" || String(c.id || "").startsWith("ap_pay_"));
+      const finalDr = isApPayment
+        ? (c.accountDr || (acc && (acc.ap || acc.accountsPayable)) || "2101")
+        : dr;
+      const finalCr = isApPayment
+        ? (c.accountCr || (acc && (acc.cash || acc.bank)) || "1001")
+        : cr;
+      pushLine(c.date, c.id, c.desc || c.note || "Зарлага", finalDr, finalCr, c.amount);
   }
     }
 if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements === "function") {
