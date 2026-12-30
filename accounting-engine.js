@@ -1544,10 +1544,16 @@ window.payApItem = function payApItem(id) {
   const payAmount = target ? Number(target.paidAmount || target.amount) || 0 : 0;
 
   const items = current.map((x) =>
-    x.id === id
-      ? { ...x, paid: true, paidAmount: Number(x.paidAmount || x.amount) || 0, amount: 0, paidAt: new Date().toISOString().slice(0, 10) }
-      : x
-  );
+      x.id === id
+        ? {
+            ...x,
+            paid: true,
+            originalAmount: Number(x.originalAmount || x.amount || x.paidAmount) || 0,
+            paidAmount: Number(x.paidAmount || x.amount) || 0,
+            paidAt: new Date().toISOString().slice(0, 10)
+          }
+        : x
+    );
   saveApItems(items);
 
   if (typeof state === "object" && state) {
