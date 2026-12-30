@@ -446,10 +446,42 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
         }
       }
       }
-    const apSource = (typeof state === "object" && state && Array.isArray(state.apBills))
+    const fallbackExpAcc = acc.adminExpense || acc.expense || "7209";
+  const stateAp = (typeof state === "object" && state && Array.isArray(state.apBills))
     ? state.apBills
-    : (typeof loadApItems === "function" ? loadApItems() : []);
-  const apBills = apSource.filter(b => b && inMonth(b.dueDate || b.date || ""));
+    : [];
+  const localAp = (typeof loadApItems === "function") ? loadApItems() : [];
+  const apMap = new Map();
+  for (const item of [...localAp, ...stateAp]) {
+    if (!item) continue;
+    const key = item.id || `${item.doc || ""}_${item.dueDate || item.date || ""}_${item.amount || ""}`;
+    apMap.set(key, { ...(apMap.get(key) || {}), ...item });
+  }
+  const cashList = (typeof state === "object" && state && Array.isArray(state.cashTx))
+    ? state.cashTx
+    : [];
+  for (const tx of cashList) {
+    const txId = String(tx?.id || "");
+    if (!txId.startsWith("ap_pay_")) continue;
+    const baseId = txId.slice("ap_pay_".length);
+    const hasMatch = Array.from(apMap.values()).some(
+      b => b && (b.id === baseId || (tx.docNo && b.doc === tx.docNo && Number(b.amount) === Number(tx.amount)))
+    );
+    if (!hasMatch && Number(tx.amount) > 0) {
+      apMap.set(baseId || txId, {
+        id: baseId || txId,
+        vendor: (tx.desc || "").match(/^\[([^\]]+)\]/)?.[1] || "",
+        doc: tx.docNo || baseId,
+        amount: Number(tx.amount) || 0,
+        date: tx.date || "",
+        dueDate: tx.date || "",
+        paid: true,
+        expenseAcc: fallbackExpAcc
+      });
+    }
+  }
+  const apSource = Array.from(apMap.values());
+  const apBills = apSource.filter(b => b && inMonth(b.dueDate || b.date || b.paidDate || ""));
   const apAcc = acc.accountsPayable || acc.ap || "2101";
   const vatRecAcc = acc.vatReceivable || "1405";
   const defaultExpAcc = acc.adminExpense || acc.expense || "7209";
