@@ -1370,6 +1370,17 @@ window.addApItem = function addApItem() {
   const items = loadApItems();
   items.push({ id: 'ap_' + Date.now(), vendor, doc, amount, dueDate, paid: false });
   saveApItems(items);
+  if (typeof state === "object" && state) {
+    state.apBills = items;
+  }
+  if (typeof saveState === "function") {
+    saveState();
+  }
+  if (typeof syncStateToCloud === "function") {
+    syncStateToCloud();
+  } else if (typeof pushCloudState === "function") {
+    pushCloudState();
+  }
 
   document.getElementById('apVendor').value = '';
   document.getElementById('apDoc').value = '';
