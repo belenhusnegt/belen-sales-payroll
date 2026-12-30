@@ -1394,7 +1394,9 @@ window.getApJournalEntries = function getApJournalEntries() {
   const bills = loadApItems();
   const entries = [];
   for (const b of bills) {
-    const amount = Number(b.amount || 0);
+    const amount = Number(
+      b.amount || b.originalAmount || b.total || b.balance || 0
+    );
     if (!amount) continue;
     const hasVat = Boolean(b.hasVat);
     const expenseAcc = String(b.expenseAcc || '7209');
