@@ -130,12 +130,32 @@
       activeGroup = "accounting";
       applyGroupChrome("accounting");
       if (typeof syncGroupButtons === "function") syncGroupButtons();
-      const sub = document.getElementById("subTabsBar");
-      if (sub) sub.innerHTML = "";
-      if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
-      if (typeof window.autoRenderFinancialStatementsPack === "function") {
-        setTimeout(window.autoRenderFinancialStatementsPack, 40);
+     const sub = document.getElementById("subTabsBar");
+if (sub) {
+  const curSub = (window.AccountingEngine && window.AccountingEngine.getSubTab)
+    ? window.AccountingEngine.getSubTab()
+    : "settings";
+  const tabs = [
+    ["settings", "1. Тохиргоо & Хаалт"],
+    ["journal", "2. Журнал & Баланс"],
+    ["aging", "3. Авлага (AR Aging)"],
+    ["tax", "4. Татвар, НДШ & Ордер"]
+  ];
+  sub.innerHTML = tabs.map(([key, label]) =>
+    `<button type="button" class="${curSub === key ? "btn-primary" : "btn-light"} btn-sm" data-acct-subtab="${key}">${label}</button>`
+  ).join("");
+  sub.querySelectorAll("[data-acct-subtab]").forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.getAttribute("data-acct-subtab");
+      if (window.AccountingEngine && typeof window.AccountingEngine.setSubTab === "function") {
+        window.AccountingEngine.setSubTab(key);
       }
+      if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
+      window.switchGroupTab("accounting", window.__currentSession);
+    };
+  });
+}
+if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
       setTimeout(injectExtraExpenseCategories, 80);
       return;
     }
