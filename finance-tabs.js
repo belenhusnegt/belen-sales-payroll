@@ -1242,16 +1242,19 @@ function syncAcctOverviewVisibility() {
   }
 
   const curSub = window.__activeAcctSubTab;
-  const showPack = isAcct && curSub === "settings";
+  const showSettingsCards = isAcct && curSub === "settings";
 
-  const healthBanner = document.getElementById("dataHealthBanner");
-  if (healthBanner) healthBanner.style.display = showPack ? "" : "none";
+  const targets = [
+    "dataHealthBanner",
+    "belenFinancialStatementsCard",
+    "belenOpeningBalancesCard",
+    "belenFixedAssetsCard"
+  ];
 
-  const pack =
-    document.getElementById("belenFinancialStatementsCard") ||
-    document.getElementById("financialStatementsPack") ||
-    document.querySelector("[data-financial-statements-pack]");
-  if (pack) pack.style.display = showPack ? "" : "none";
+  targets.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = showSettingsCards ? "" : "none";
+  });
 
   if (acctPanel && isAcct) acctPanel.style.display = "";
 }
