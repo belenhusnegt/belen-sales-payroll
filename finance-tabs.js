@@ -256,8 +256,10 @@ function buildFinancialStatementsPack(monthYm = "") {
     : 0;
 
   const openingEquity = Number(state.openingBalances?.equity ?? state.org_settings?.opening_equity ?? 0);
-  const retainedEarnings = Number(state.openingBalances?.retainedEarnings ?? 0) + netIncome;
-  const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingEquity + retainedEarnings;
+  const openingRetained = Number(state.openingBalances?.retainedEarnings ?? 0);
+  const openingDebt = Number(state.openingBalances?.debt ?? 0);
+  const retainedEarnings = openingRetained + netIncome;
+  const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingDebt + openingEquity + retainedEarnings;
   const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
 
   return {
@@ -271,7 +273,9 @@ function buildFinancialStatementsPack(monthYm = "") {
       inventoryAsset,
       totalAssets,
       unpaidPayrollLiability,
+      openingDebt,
       openingEquity,
+      openingRetained,
       retainedEarnings,
       totalLiabilitiesAndEquity,
       balanceDiff,
@@ -299,6 +303,117 @@ function findFinancialStatementsHostTarget() {
   return null;
 }
 
+function renderOpeningBalancesCard(pack, target) {
+  if (!target || !pack) return;
+  const fmt = (n) =>
+    typeof fmtMoney === "function"
+      ? fmtMoney(n)
+      : `${Math.round(Number(n) || 0).toLocaleString()} ₮`;
+
+  let obCard = document.getElementById("belenOpeningBalancesCard");
+  if (!obCard) {
+    obCard = document.createElement("section");
+    obCard.id = "belenOpeningBalancesCard";
+  }
+
+  obCard.style.position = "relative";
+  obCard.style.marginTop = "12px";
+  obCard.style.marginBottom = "16px";
+  obCard.style.width = "100%";
+  obCard.style.boxSizing = "border-box";
+  obCard.style.background = "#f8fafc";
+  obCard.style.border = "1px solid #cbd5e1";
+  obCard.style.borderRadius = "12px";
+  obCard.style.padding = "14px";
+
+  const statementsCard = document.getElementById("belenFinancialStatementsCard");
+  if (statementsCard && statementsCard.parentElement === target) {
+    statementsCard.after(obCard);
+  } else if (obCard.parentElement !== target) {
+    target.prepend(obCard);
+  }
+
+  const { balance, month } = pack;
+  const badgeColor = balance.isBalanced ? "#16a34a" : "#dc2626";
+  const badgeText = balance.isBalanced
+    ? "ТЭНЦСЭН"
+    : `ЗӨРҮҮ: ${fmt(balance.balanceDiff)}`;
+
+  obCard.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <div>
+        <strong style="font-size:15px;">Эхний үлдэгдэл &amp; Эзний өмч (Opening Balances)</strong>
+        <div style="font-size:12px;color:#64748b;">Баланс тэнцүүлэх суурь тохиргоо • Хадгалмагц тайлан шууд шинэчлэгдэнэ</div>
+      </div>
+      <span id="obBalanceStatusBadge" style="padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;color:#fff;background:${badgeColor};">${badgeText}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+        <span>Эхний капитал (₮)</span>
+        <input id="obEquityInput" type="number" step="1" value="${Math.round(balance.openingEquity || 0)}"
+          style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+        <span>Өмнөх оны хуримтлагдсан ашиг/алдагдал (₮)</span>
+        <input id="obRetainedInput" type="number" step="1" value="${Math.round(balance.openingRetained || 0)}"
+          style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+        <span>Эхний өр төлбөр / Зээл (₮)</span>
+        <input id="obDebtInput" type="number" step="1" value="${Math.round(balance.openingDebt || 0)}"
+          style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" onclick="saveOpeningBalancesFromForm('${month}')"
+          style="padding:8px 14px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">
+          Хадгалах
+        </button>
+        <button type="button" onclick="autoFillOpeningEquityGap('${month}')"
+          style="padding:8px 12px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font-weight:500;cursor:pointer;">
+          Зөрүүгээр тэнцүүлэх
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function saveOpeningBalancesFromForm(monthYm = "") {
+  const eq = Number(document.getElementById("obEquityInput")?.value || 0) || 0;
+  const ret = Number(document.getElementById("obRetainedInput")?.value || 0) || 0;
+  const debt = Number(document.getElementById("obDebtInput")?.value || 0) || 0;
+
+  if (typeof state === "object" && state) {
+    state.openingBalances = {
+      ...(state.openingBalances || {}),
+      equity: eq,
+      retainedEarnings: ret,
+      debt: debt,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  if (typeof saveState === "function") saveState();
+  else if (typeof persistState === "function") persistState();
+
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  renderFinancialStatementsPack(month);
+}
+
+function autoFillOpeningEquityGap(monthYm = "") {
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  const pack = buildFinancialStatementsPack(month);
+  const currentEq = Number(document.getElementById("obEquityInput")?.value || 0) || 0;
+  const suggestedEq = Math.round(currentEq + pack.balance.balanceDiff);
+  const eqInput = document.getElementById("obEquityInput");
+  if (eqInput) {
+    eqInput.value = suggestedEq;
+  }
+  saveOpeningBalancesFromForm(month);
+}
+
+window.saveOpeningBalancesFromForm = saveOpeningBalancesFromForm;
+window.autoFillOpeningEquityGap = autoFillOpeningEquityGap;
+
 function renderFinancialStatementsPack(monthYm = "") {
   if (typeof buildFinancialStatementsPack !== "function") return null;
   const target = findFinancialStatementsHostTarget();
@@ -319,7 +434,7 @@ function renderFinancialStatementsPack(monthYm = "") {
   host.style.position = "relative";
   host.style.top = "0";
   host.style.marginTop = "16px";
-  host.style.marginBottom = "16px";
+  host.style.marginBottom = "12px";
   host.style.scrollMarginTop = "180px";
   host.style.width = "100%";
   host.style.maxWidth = "100%";
@@ -375,12 +490,15 @@ function renderFinancialStatementsPack(monthYm = "") {
         <strong>Балансын товч (Balance Sheet)</strong>
         <div>Хөрөнгө (Касс+Банк+Авлага+Бараа): <b>${fmt(balance.totalAssets)}</b></div>
         <div>Цалингийн өглөг: ${fmt(balance.unpaidPayrollLiability)}</div>
+        <div>Эхний өр төлбөр / Зээл: ${fmt(balance.openingDebt)}</div>
         <div>Эхний капитал: ${fmt(balance.openingEquity)}</div>
         <div>Хуримтлагдсан ашиг: ${fmt(balance.retainedEarnings)}</div>
         <div>Өр төлбөр + Өмч: <b>${fmt(balance.totalLiabilitiesAndEquity)}</b></div>
       </div>
     </div>
   `;
+
+  renderOpeningBalancesCard(pack, target);
   return pack;
 }
 
