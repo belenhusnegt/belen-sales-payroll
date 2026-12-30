@@ -1695,7 +1695,6 @@ function ensureApAgingCard() {
         </div>
       </div>
       <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
-          <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
         </div>
       </details>
       <div style="overflow-x:auto;">
