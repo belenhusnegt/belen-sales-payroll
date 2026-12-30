@@ -1410,7 +1410,21 @@ function ensureApAgingCard() {
             <div><label>Үлдэгдэл дүн (₮)</label><input type="number" id="apAmount" min="0" step="any" placeholder="0" /></div>
             <div><label>Төлөх огноо</label><input type="date" id="apDueDate" /></div>
           </div>
-          <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+            <label style="display:flex;gap:6px;align-items:center;margin:0;">
+              <span>Зардлын данс</span>
+              <select id="apExpenseAcc">
+                <option value="7209">7209 — Бусад зардал</option>
+                <option value="7201">7201 — Шатахуун / Тээвэр</option>
+                <option value="7205">7205 — Оффис / Ашиглалт</option>
+              </select>
+            </label>
+            <label style="display:flex;gap:6px;align-items:center;margin:0;">
+              <input type="checkbox" id="apHasVat" />
+              <span>НӨАТ-тай (1405)</span>
+            </label>
+            <button type="button" class="btn-primary btn-sm" onclick="window.addApItem()">+ Өглөг нэмэх</button>
+          </div>
         </div>
       </details>
 
@@ -1439,12 +1453,22 @@ window.addApItem = function addApItem() {
   const vendor = (document.getElementById('apVendor')?.value || '').trim();
   const doc = (document.getElementById('apDoc')?.value || '').trim() || 'AP-NEW';
   const amount = Number(document.getElementById('apAmount')?.value || 0);
-  const dueDate = document.getElementById('apDueDate')?.value || new Date().toISOString().slice(0, 10);
+ const dueDate = document.getElementById('apDueDate')?.value || new Date().toISOString().slice(0, 10);
+  const hasVat = Boolean(document.getElementById('apHasVat')?.checked);
+  const expenseAcc = (document.getElementById('apExpenseAcc')?.value || '').trim() || '7209';
   if (!vendor || amount <= 0) return;
 
   const items = loadApItems();
-  items.push({ id: 'ap_' + Date.now(), vendor, doc, amount, dueDate, paid: false });
-  saveApItems(items);
+  items.push({
+    id: 'ap_' + Date.now(),
+    vendor,
+    doc,
+    amount,
+    dueDate,
+    hasVat,
+    expenseAcc,
+    paid: false
+  });
   if (typeof state === "object" && state) {
     state.apBills = items;
   }
