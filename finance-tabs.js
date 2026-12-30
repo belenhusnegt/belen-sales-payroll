@@ -200,6 +200,7 @@ function computeFixedAssetsSummary(monthYm) {
   let totalCost = 0;
   let totalAccumDep = 0;
   let totalMonthlyDep = 0;
+  let totalPriorAccumDep = 0;
   const rows = [];
 
   list.forEach((asset, idx) => {
@@ -217,11 +218,13 @@ function computeFixedAssetsSummary(monthYm) {
     const elapsedMonths = Math.max(0, Math.min(lifeMonths, elapsedMonthsRaw));
     const accumDep = Math.min(depBase, elapsedMonths * monthlyDep);
     const currentMonthDep = elapsedMonthsRaw >= 1 && elapsedMonthsRaw <= lifeMonths ? monthlyDep : 0;
+    const priorAccumDep = Math.max(0, accumDep - currentMonthDep);
     const nbv = Math.max(salvage, cost - accumDep);
 
     totalCost += cost;
     totalAccumDep += accumDep;
     totalMonthlyDep += currentMonthDep;
+    totalPriorAccumDep += priorAccumDep;
 
     rows.push({
       id: asset.id || `fa_${idx}`,
@@ -231,6 +234,7 @@ function computeFixedAssetsSummary(monthYm) {
       salvage,
       usefulLifeMonths: lifeMonths,
       monthlyDep: currentMonthDep,
+      priorAccumDep,
       accumDep,
       nbv
     });
@@ -241,6 +245,7 @@ function computeFixedAssetsSummary(monthYm) {
     totalCost,
     totalAccumDep,
     totalMonthlyDep,
+    totalPriorAccumDep,
     totalNbv: Math.max(0, totalCost - totalAccumDep)
   };
 }
@@ -281,6 +286,7 @@ function buildFinancialStatementsPack(monthYm = "") {
 
   const fixedAssetsSummary = computeFixedAssetsSummary(m);
   const depreciationExpense = fixedAssetsSummary.totalMonthlyDep;
+  const priorAssetDep = fixedAssetsSummary.totalPriorAccumDep;
 
   const netIncome = grossProfit - opex - payrollExpense - depreciationExpense;
 
@@ -315,7 +321,8 @@ function buildFinancialStatementsPack(monthYm = "") {
   const openingEquity = Number(state.openingBalances?.equity ?? state.org_settings?.opening_equity ?? 0);
   const openingRetained = Number(state.openingBalances?.retainedEarnings ?? 0);
   const openingDebt = Number(state.openingBalances?.debt ?? 0);
-  const retainedEarnings = openingRetained + netIncome;
+  // Өмнөх үеийн хуримтлагдсан элэгдлийг тухайн сарын элэгдэлтэй холихгүйгээр тусад нь хасна
+  const retainedEarnings = openingRetained - priorAssetDep + netIncome;
   const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingDebt + openingEquity + retainedEarnings;
   const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
 
@@ -342,6 +349,7 @@ function buildFinancialStatementsPack(monthYm = "") {
       fixedAssetCost: fixedAssetsSummary.totalCost,
       fixedAssetAccumDep: fixedAssetsSummary.totalAccumDep,
       fixedAssetNbv,
+      priorAssetDep,
       totalAssets,
       unpaidPayrollLiability,
       openingDebt,
@@ -414,7 +422,7 @@ function renderOpeningBalancesCard(pack, target) {
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
       <div>
         <strong style="font-size:15px;">Эхний үлдэгдэл &amp; Эзний өмч (Opening Balances)</strong>
-        <div style="font-size:12px;color:#64748b;">Баланс тэнцүүлэх суурь тохиргоо • Хадгалмагц тайлан шууд шинэчлэгдэнэ</div>
+        <div style="font-size:12px;color:#64748b;">Баланс тэнцүүлэх суурь тохиргоо • Өмнөх үеийн хөрөнгийн элэгдлийн тохируулга: <b>-${fmt(balance.priorAssetDep)}</b></div>
       </div>
       <span id="obBalanceStatusBadge" style="padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;color:#fff;background:${badgeColor};">${badgeText}</span>
     </div>
@@ -506,7 +514,7 @@ function renderFixedAssetsCard(pack, target) {
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
       <div>
         <strong style="font-size:15px;">Үндсэн хөрөнгө &amp; Хуримтлагдсан элэгдэл (Fixed Assets)</strong>
-        <div style="font-size:12px;color:#64748b;">Шулуун шугамын арга • Сарын элэгдэл P&amp;L-д зардал, Балансад сөрөг тохируулах дансаар тусгагдана</div>
+        <div style="font-size:12px;color:#64748b;">Шулуун шугамын арга • Сарын элэгдэл P&amp;L-д зардал, Өмнөх үеийн элэгдэл Хуримтлагдсан ашигт тохируулагдана</div>
       </div>
       <div style="font-size:12px;color:#0f172a;background:#f1f5f9;padding:4px 10px;border-radius:8px;">
         Анхны өртөг: <b>${fmt(fixedAssets.totalCost)}</b> • Хур. элэгдэл: <b>${fmt(fixedAssets.totalAccumDep)}</b> • Үлдэгдэл (NBV): <b>${fmt(fixedAssets.totalNbv)}</b>
@@ -729,6 +737,7 @@ function renderFinancialStatementsPack(monthYm = "") {
         <div>Цалингийн өглөг: ${fmt(balance.unpaidPayrollLiability)}</div>
         <div>Эхний өр төлбөр / Зээл: ${fmt(balance.openingDebt)}</div>
         <div>Эхний капитал: ${fmt(balance.openingEquity)}</div>
+        <div>Өмнөх үеийн элэгдлийн тохируулга: -${fmt(balance.priorAssetDep)}</div>
         <div>Хуримтлагдсан ашиг: ${fmt(balance.retainedEarnings)}</div>
         <div>Өр төлбөр + Өмч: <b>${fmt(balance.totalLiabilitiesAndEquity)}</b></div>
       </div>
