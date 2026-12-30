@@ -192,6 +192,59 @@
   }
 })();
 
+// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо (Шулуун шугамын арга) ---
+function computeFixedAssetsSummary(monthYm) {
+  const list = Array.isArray(state.fixedAssets) ? state.fixedAssets : [];
+  const [targetY, targetM] = String(monthYm || "2026-12").split("-").map(Number);
+
+  let totalCost = 0;
+  let totalAccumDep = 0;
+  let totalMonthlyDep = 0;
+  const rows = [];
+
+  list.forEach((asset, idx) => {
+    const cost = Math.max(0, Number(asset.cost) || 0);
+    const salvage = Math.max(0, Number(asset.salvage) || 0);
+    const lifeMonths = Math.max(1, Number(asset.usefulLifeMonths) || 60);
+    const depBase = Math.max(0, cost - salvage);
+    const monthlyDep = depBase / lifeMonths;
+
+    const acqParts = String(asset.acquiredDate || monthYm || "2026-12").split("-").map(Number);
+    const acqY = acqParts[0] || targetY;
+    const acqM = acqParts[1] || targetM;
+
+    const elapsedMonthsRaw = (targetY - acqY) * 12 + (targetM - acqM) + 1;
+    const elapsedMonths = Math.max(0, Math.min(lifeMonths, elapsedMonthsRaw));
+    const accumDep = Math.min(depBase, elapsedMonths * monthlyDep);
+    const currentMonthDep = elapsedMonthsRaw >= 1 && elapsedMonthsRaw <= lifeMonths ? monthlyDep : 0;
+    const nbv = Math.max(salvage, cost - accumDep);
+
+    totalCost += cost;
+    totalAccumDep += accumDep;
+    totalMonthlyDep += currentMonthDep;
+
+    rows.push({
+      id: asset.id || `fa_${idx}`,
+      name: asset.name || "Үндсэн хөрөнгө",
+      acquiredDate: asset.acquiredDate || monthYm,
+      cost,
+      salvage,
+      usefulLifeMonths: lifeMonths,
+      monthlyDep: currentMonthDep,
+      accumDep,
+      nbv
+    });
+  });
+
+  return {
+    rows,
+    totalCost,
+    totalAccumDep,
+    totalMonthlyDep,
+    totalNbv: Math.max(0, totalCost - totalAccumDep)
+  };
+}
+
 function buildFinancialStatementsPack(monthYm = "") {
   const m = monthYm || document.getElementById("fltMonth")?.value || new Date().toISOString().slice(0, 7);
   const activeSales = typeof getActiveSalesTx === "function" ? getActiveSalesTx() : (state.salesTx || []);
@@ -226,7 +279,10 @@ function buildFinancialStatementsPack(monthYm = "") {
   const payrollRows = lockedPayroll ? Object.values(lockedPayroll.rows || {}) : [];
   const payrollExpense = payrollRows.reduce((a, r) => a + (Number(r.grossWithOt ?? r.gross) || 0), 0);
 
-  const netIncome = grossProfit - opex - payrollExpense;
+  const fixedAssetsSummary = computeFixedAssetsSummary(m);
+  const depreciationExpense = fixedAssetsSummary.totalMonthlyDep;
+
+  const netIncome = grossProfit - opex - payrollExpense - depreciationExpense;
 
   const { cashBal, bankBal, netBal } = typeof getAccountBalances === "function"
     ? getAccountBalances()
@@ -249,7 +305,8 @@ function buildFinancialStatementsPack(monthYm = "") {
     return sum + qty * (Number(p.costPrice) || 0);
   }, 0);
 
-  const totalAssets = netBal + receivables + inventoryAsset;
+  const fixedAssetNbv = fixedAssetsSummary.totalNbv;
+  const totalAssets = netBal + receivables + inventoryAsset + fixedAssetNbv;
 
   const unpaidPayrollLiability = (lockedPayroll && !state.payrollCashRecordedMonths?.[m])
     ? payrollRows.reduce((a, r) => a + (Number(r.net) || 0), 0)
@@ -264,13 +321,27 @@ function buildFinancialStatementsPack(monthYm = "") {
 
   return {
     month: m,
-    pnl: { salesGross, salesNet, salesVat, cogs, grossProfit, opex, payrollExpense, netIncome },
+    fixedAssets: fixedAssetsSummary,
+    pnl: {
+      salesGross,
+      salesNet,
+      salesVat,
+      cogs,
+      grossProfit,
+      opex,
+      payrollExpense,
+      depreciationExpense,
+      netIncome
+    },
     cashFlow: { cashIn, cashOut, netCashFlow: cashIn - cashOut, cashBal, bankBal, endingCashBank: netBal },
     balance: {
       cashBal,
       bankBal,
       receivables,
       inventoryAsset,
+      fixedAssetCost: fixedAssetsSummary.totalCost,
+      fixedAssetAccumDep: fixedAssetsSummary.totalAccumDep,
+      fixedAssetNbv,
       totalAssets,
       unpaidPayrollLiability,
       openingDebt,
@@ -318,7 +389,7 @@ function renderOpeningBalancesCard(pack, target) {
 
   obCard.style.position = "relative";
   obCard.style.marginTop = "12px";
-  obCard.style.marginBottom = "16px";
+  obCard.style.marginBottom = "12px";
   obCard.style.width = "100%";
   obCard.style.boxSizing = "border-box";
   obCard.style.background = "#f8fafc";
@@ -377,6 +448,165 @@ function renderOpeningBalancesCard(pack, target) {
   `;
 }
 
+function renderFixedAssetsCard(pack, target) {
+  if (!target || !pack) return;
+  const fmt = (n) =>
+    typeof fmtMoney === "function"
+      ? fmtMoney(n)
+      : `${Math.round(Number(n) || 0).toLocaleString()} ₮`;
+
+  let faCard = document.getElementById("belenFixedAssetsCard");
+  if (!faCard) {
+    faCard = document.createElement("section");
+    faCard.id = "belenFixedAssetsCard";
+  }
+
+  faCard.style.position = "relative";
+  faCard.style.marginTop = "12px";
+  faCard.style.marginBottom = "16px";
+  faCard.style.width = "100%";
+  faCard.style.boxSizing = "border-box";
+  faCard.style.background = "#ffffff";
+  faCard.style.border = "1px solid #cbd5e1";
+  faCard.style.borderRadius = "12px";
+  faCard.style.padding = "14px";
+
+  const obCard = document.getElementById("belenOpeningBalancesCard");
+  const stCard = document.getElementById("belenFinancialStatementsCard");
+  if (obCard && obCard.parentElement === target) {
+    obCard.after(faCard);
+  } else if (stCard && stCard.parentElement === target) {
+    stCard.after(faCard);
+  } else if (faCard.parentElement !== target) {
+    target.prepend(faCard);
+  }
+
+  const { fixedAssets, month } = pack;
+  const rowsHtml = fixedAssets.rows.length
+    ? fixedAssets.rows.map(r => `
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${r.name}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${r.acquiredDate}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.cost)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${r.usefulLifeMonths} сар</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.monthlyDep)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.accumDep)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;"><b>${fmt(r.nbv)}</b></td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center;">
+            <button type="button" onclick="deleteFixedAsset('${r.id}','${month}')"
+              style="padding:3px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;color:#b91c1c;cursor:pointer;font-size:12px;">
+              Устгах
+            </button>
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="8" style="padding:10px;text-align:center;color:#64748b;">Одоогоор үндсэн хөрөнгө бүртгээгүй байна.</td></tr>`;
+
+  faCard.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <div>
+        <strong style="font-size:15px;">Үндсэн хөрөнгө &amp; Хуримтлагдсан элэгдэл (Fixed Assets)</strong>
+        <div style="font-size:12px;color:#64748b;">Шулуун шугамын арга • Сарын элэгдэл P&amp;L-д зардал, Балансад сөрөг тохируулах дансаар тусгагдана</div>
+      </div>
+      <div style="font-size:12px;color:#0f172a;background:#f1f5f9;padding:4px 10px;border-radius:8px;">
+        Анхны өртөг: <b>${fmt(fixedAssets.totalCost)}</b> • Хур. элэгдэл: <b>${fmt(fixedAssets.totalAccumDep)}</b> • Үлдэгдэл (NBV): <b>${fmt(fixedAssets.totalNbv)}</b>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-bottom:12px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Хөрөнгийн нэр</span>
+        <input id="faNameInput" type="text" placeholder="Жишээ: Компьютер, Машин"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Авсан огноо (сар)</span>
+        <input id="faDateInput" type="month" value="${month}"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Анхны өртөг (₮)</span>
+        <input id="faCostInput" type="number" step="1" placeholder="5000000"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Ашиглах хугацаа (сар)</span>
+        <input id="faLifeInput" type="number" step="1" value="60"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Үлдэх өртөг (₮)</span>
+        <input id="faSalvageInput" type="number" step="1" value="0"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
+      </label>
+      <button type="button" onclick="addFixedAssetFromForm('${month}')"
+        style="padding:7px 12px;border:none;border-radius:6px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer;">
+        + Нэмэх
+      </button>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#f1f5f9;text-align:left;">
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Нэр</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Авсан сар</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Анхны өртөг</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Хугацаа</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Сарын элэгдэл</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Хур. элэгдэл</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Үлдэгдэл өртөг</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:center;">Үйлдэл</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function addFixedAssetFromForm(monthYm = "") {
+  const name = String(document.getElementById("faNameInput")?.value || "").trim();
+  const acquiredDate = String(document.getElementById("faDateInput")?.value || monthYm || "2026-12").trim();
+  const cost = Number(document.getElementById("faCostInput")?.value || 0) || 0;
+  const usefulLifeMonths = Math.max(1, Number(document.getElementById("faLifeInput")?.value || 60) || 60);
+  const salvage = Math.max(0, Number(document.getElementById("faSalvageInput")?.value || 0) || 0);
+
+  if (!name || cost <= 0) {
+    alert("Хөрөнгийн нэр болон анхны өртгөө зөв оруулна уу.");
+    return;
+  }
+
+  if (typeof state === "object" && state) {
+    if (!Array.isArray(state.fixedAssets)) state.fixedAssets = [];
+    state.fixedAssets.push({
+      id: `fa_${Date.now()}`,
+      name,
+      acquiredDate,
+      cost,
+      usefulLifeMonths,
+      salvage
+    });
+  }
+
+  if (typeof saveState === "function") saveState();
+  else if (typeof persistState === "function") persistState();
+
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  renderFinancialStatementsPack(month);
+}
+
+function deleteFixedAsset(id, monthYm = "") {
+  if (typeof state === "object" && state && Array.isArray(state.fixedAssets)) {
+    state.fixedAssets = state.fixedAssets.filter(a => a.id !== id);
+  }
+  if (typeof saveState === "function") saveState();
+  else if (typeof persistState === "function") persistState();
+
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  renderFinancialStatementsPack(month);
+}
+
 function saveOpeningBalancesFromForm(monthYm = "") {
   const eq = Number(document.getElementById("obEquityInput")?.value || 0) || 0;
   const ret = Number(document.getElementById("obRetainedInput")?.value || 0) || 0;
@@ -413,6 +643,8 @@ function autoFillOpeningEquityGap(monthYm = "") {
 
 window.saveOpeningBalancesFromForm = saveOpeningBalancesFromForm;
 window.autoFillOpeningEquityGap = autoFillOpeningEquityGap;
+window.addFixedAssetFromForm = addFixedAssetFromForm;
+window.deleteFixedAsset = deleteFixedAsset;
 
 function renderFinancialStatementsPack(monthYm = "") {
   if (typeof buildFinancialStatementsPack !== "function") return null;
@@ -475,6 +707,7 @@ function renderFinancialStatementsPack(monthYm = "") {
         <div>Нийт ашиг: <b>${fmt(pnl.grossProfit)}</b></div>
         <div>Үйл ажиллагааны зардал: ${fmt(pnl.opex)}</div>
         <div>Цалингийн зардал: ${fmt(pnl.payrollExpense)}</div>
+        <div>Элэгдлийн зардал: ${fmt(pnl.depreciationExpense)}</div>
         <div>Цэвэр ашиг: <b>${fmt(pnl.netIncome)}</b></div>
       </div>
       <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
@@ -488,7 +721,11 @@ function renderFinancialStatementsPack(monthYm = "") {
       </div>
       <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
         <strong>Балансын товч (Balance Sheet)</strong>
-        <div>Хөрөнгө (Касс+Банк+Авлага+Бараа): <b>${fmt(balance.totalAssets)}</b></div>
+        <div>Эргэлтийн хөрөнгө (Касс+Банк+Авлага+Бараа): ${fmt(balance.cashBal + balance.bankBal + balance.receivables + balance.inventoryAsset)}</div>
+        <div>Үндсэн хөрөнгө (Анхны өртөг): ${fmt(balance.fixedAssetCost)}</div>
+        <div>Хуримтлагдсан элэгдэл: -${fmt(balance.fixedAssetAccumDep)}</div>
+        <div>Үндсэн хөрөнгө (Үлдэгдэл/NBV): ${fmt(balance.fixedAssetNbv)}</div>
+        <div>Нийт хөрөнгө: <b>${fmt(balance.totalAssets)}</b></div>
         <div>Цалингийн өглөг: ${fmt(balance.unpaidPayrollLiability)}</div>
         <div>Эхний өр төлбөр / Зээл: ${fmt(balance.openingDebt)}</div>
         <div>Эхний капитал: ${fmt(balance.openingEquity)}</div>
@@ -499,6 +736,7 @@ function renderFinancialStatementsPack(monthYm = "") {
   `;
 
   renderOpeningBalancesCard(pack, target);
+  renderFixedAssetsCard(pack, target);
   return pack;
 }
 
