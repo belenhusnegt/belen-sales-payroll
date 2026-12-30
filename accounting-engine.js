@@ -446,6 +446,33 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
         }
       }
       }
+    const apSource = (typeof state === "object" && state && Array.isArray(state.apBills))
+    ? state.apBills
+    : (typeof loadApItems === "function" ? loadApItems() : []);
+  const apBills = apSource.filter(b => b && inMonth(b.dueDate || b.date || ""));
+  const apAcc = acc.accountsPayable || acc.ap || "2101";
+  const vatRecAcc = acc.vatReceivable || "1405";
+  const defaultExpAcc = acc.adminExpense || acc.expense || "7209";
+  const apVatRate = cfg.vat_registered ? (Number(cfg.default_vat_rate) || 10) / 100 : 0;
+
+  for (const b of apBills) {
+    const total = Number(b.amount) || 0;
+    if (total <= 0) continue;
+    const date = b.date || b.dueDate || "";
+    const doc = b.doc || b.id || "AP";
+    const desc = `Өглөг: ${b.vendor || ""} ${doc}`.trim();
+    const expAcc = b.expenseAcc || defaultExpAcc;
+    const hasVat = apVatRate > 0 && b.hasVat === true;
+
+    if (hasVat) {
+      const net = Math.round(total / (1 + apVatRate));
+      const vat = Math.max(0, total - net);
+      if (net > 0) pushLine(date, doc, `${desc} (цэвэр)`, expAcc, apAcc, net);
+      if (vat > 0) pushLine(date, doc, `${desc} (НӨАТ)`, vatRecAcc, apAcc, vat);
+    } else {
+      pushLine(date, doc, desc, expAcc, apAcc, total);
+    }
+  }
     return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }
 
