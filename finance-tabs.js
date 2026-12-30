@@ -158,6 +158,8 @@
           }
           if (window.AccountingEngine && typeof window.AccountingEngine.renderAccountingTab === "function") {
             window.AccountingEngine.renderAccountingTab();
+            setTimeout(syncAcctOverviewVisibility, 60);
+          setTimeout(syncAcctOverviewVisibility, 220);
           }
         };
       });
@@ -172,6 +174,8 @@
     if (typeof injectExtraExpenseCategories === "function") {
       setTimeout(injectExtraExpenseCategories, 80);
     }
+    setTimeout(syncAcctOverviewVisibility, 60);
+    setTimeout(syncAcctOverviewVisibility, 220);
     return;
   }
 
@@ -1226,3 +1230,25 @@ window.addEventListener("load", () => {
   setTimeout(autoRenderFinancialStatementsPack, 150);
   setTimeout(injectExtraExpenseCategories, 200);
 });
+function syncAcctOverviewVisibility() {
+  const isAcct = typeof activeGroup !== "undefined" && activeGroup === "accounting";
+  const curSub = window.__activeAcctSubTab || "settings";
+  const showPack = isAcct && curSub === "settings";
+
+  const pack =
+    document.getElementById("financialStatementsPack") ||
+    document.querySelector("[data-financial-statements-pack]") ||
+    Array.from(document.querySelectorAll("div, section, .card")).find(el =>
+      el.textContent &&
+      el.textContent.includes("Санхүүгийн нэгдсэн тайлан") &&
+      el.querySelectorAll(".card, [class*='grid']").length > 0
+    );
+  if (pack) pack.style.display = showPack ? "" : "none";
+
+  const alertBox = Array.from(document.querySelectorAll("div, section, .card")).find(el =>
+    el.textContent &&
+    el.textContent.includes("Хяналтын сануулга") &&
+    el.textContent.length < 260
+  );
+  if (alertBox) alertBox.style.display = showPack ? "" : "none";
+}
