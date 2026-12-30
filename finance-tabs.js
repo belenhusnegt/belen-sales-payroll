@@ -492,6 +492,7 @@ function buildFinancialStatementsPack(monthYm = "") {
   const openingTaxPayable = Number(state.openingBalances?.taxPayable ?? 0);
   const remainingTaxPayable = Math.max(0, openingTaxPayable - taxPaidThisMonth);
   const unbackedTaxPayment = Math.max(0, taxPaidThisMonth - openingTaxPayable);
+  const outputVatPayable = Math.max(0, salesVat);
 
   const fixedAssetNbv = fixedAssetsSummary.totalNbv;
   const totalAssets = netBal + receivables + inventoryAsset + fixedAssetNbv + openingVatReceivable;
@@ -505,7 +506,7 @@ function buildFinancialStatementsPack(monthYm = "") {
   const openingDebt = Number(state.openingBalances?.debt ?? 0);
   const retainedEarnings = openingRetained - priorAssetDep + netIncome;
   const totalLiabilitiesAndEquity =
-    unpaidPayrollLiability + openingDebt + remainingTaxPayable + openingEquity + retainedEarnings;
+    unpaidPayrollLiability + openingDebt + remainingTaxPayable + outputVatPayable + openingEquity + retainedEarnings;
   const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
 
   const balanceObj = {
@@ -521,6 +522,7 @@ function buildFinancialStatementsPack(monthYm = "") {
     taxPaidThisMonth,
     remainingTaxPayable,
     unbackedTaxPayment,
+    outputVatPayable,
     priorAssetDep,
     disposalGainLoss,
     totalAssets,
