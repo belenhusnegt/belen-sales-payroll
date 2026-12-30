@@ -375,3 +375,25 @@ function exportFinancialStatementsPrint(monthYm = "") {
 
 window.renderFinancialStatementsPack = renderFinancialStatementsPack;
 window.exportFinancialStatementsPrint = exportFinancialStatementsPrint;
+function autoRenderFinancialStatementsPack() {
+  const host = document.getElementById("belenFinancialStatementsCard");
+  const acctVisible =
+    document.querySelector('[data-tab-panel="accounting-balance"]:not([hidden])') ||
+    document.querySelector("#tabAccountingBalance:not([hidden])") ||
+    Array.from(document.querySelectorAll("button, [role='tab']")).some(
+      el => /нягтлан\s*\/\s*баланс/i.test(el.textContent || "") && el.getAttribute("aria-selected") === "true"
+    );
+  if (!acctVisible && !host) return;
+  const monthInput = document.querySelector('input[type="month"]');
+  const month = (monthInput && monthInput.value) || "2026-12";
+  if (typeof renderFinancialStatementsPack === "function") {
+    renderFinancialStatementsPack(month);
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button, [role='tab']")) {
+    setTimeout(autoRenderFinancialStatementsPack, 60);
+  }
+});
+window.addEventListener("load", () => setTimeout(autoRenderFinancialStatementsPack, 150));
