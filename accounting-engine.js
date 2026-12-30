@@ -1389,9 +1389,47 @@ window.addApItem = function addApItem() {
 };
 
 window.payApItem = function payApItem(id) {
-  const items = loadApItems().map((x) => (x.id === id ? { ...x, paid: true, amount: 0 } : x));
+  const current = loadApItems();
+  const target = current.find((x) => x.id === id);
+  const payAmount = target ? Number(target.paidAmount || target.amount) || 0 : 0;
+
+  const items = current.map((x) =>
+    x.id === id
+      ? { ...x, paid: true, paidAmount: Number(x.paidAmount || x.amount) || 0, amount: 0, paidAt: new Date().toISOString().slice(0, 10) }
+      : x
+  );
   saveApItems(items);
-  window.renderApAging();
+
+  if (typeof state === "object" && state) {
+    state.apBills = items;
+    if (target && payAmount > 0) {
+      if (!Array.isArray(state.cashTx)) state.cashTx = [];
+      const txId = "ap_pay_" + id;
+      if (!state.cashTx.some((tx) => tx && tx.id === txId)) {
+        state.cashTx.push({
+          id: txId,
+          date: new Date().toISOString().slice(0, 10),
+          desc: `[${target.vendor || ""}] ${target.doc || id} • Өглөг төлөлт`,
+          type: "Зарлага",
+          docNo: target.doc || "",
+          amount: payAmount
+        });
+      }
+    }
+  }
+
+  if (typeof saveState === "function") {
+    saveState();
+  }
+  if (typeof syncStateToCloud === "function") {
+    syncStateToCloud();
+  } else if (typeof pushCloudState === "function") {
+    pushCloudState();
+  }
+
+  if (typeof window.renderApAging === "function") {
+    window.renderApAging();
+  }
 };
 
 window.setApFilter = function setApFilter(mode) {
