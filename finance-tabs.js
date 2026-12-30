@@ -126,32 +126,54 @@
   }
 
   window.switchGroupTab = function (group, session) {
-    if (group === "accounting") {
-      activeGroup = "accounting";
-      applyGroupChrome("accounting");
-      if (typeof syncGroupButtons === "function") syncGroupButtons();
-     const sub = document.getElementById("subTabsBar");
-sub.querySelectorAll("[data-acct-subtab]").forEach(btn => {
-    btn.onclick = () => {
-      const key = btn.getAttribute("data-acct-subtab");
-      window.__activeAcctSubTab = key;
-      sub.querySelectorAll("[data-acct-subtab]").forEach(b => {
-        const active = b.getAttribute("data-acct-subtab") === key;
-        b.classList.toggle("btn-primary", active);
-        b.classList.toggle("btn-light", !active);
+  if (group === "accounting") {
+    activeGroup = "accounting";
+    if (typeof applyGroupChrome === "function") applyGroupChrome("accounting");
+    if (typeof syncGroupButtons === "function") syncGroupButtons();
+
+    const sub = document.getElementById("subTabsBar");
+    if (sub) {
+      const curSub = window.__activeAcctSubTab || "settings";
+      const tabs = [
+        ["settings", "1. Тохиргоо & Хаалт"],
+        ["journal", "2. Журнал & Баланс"],
+        ["aging", "3. Авлага (AR Aging)"],
+        ["tax", "4. Татвар, НДШ & Ордер"]
+      ];
+      sub.innerHTML = tabs.map(([key, label]) =>
+        `<button type="button" class="${curSub === key ? "btn-primary" : "btn-light"} btn-sm" data-acct-subtab="${key}">${label}</button>`
+      ).join("");
+
+      sub.querySelectorAll("[data-acct-subtab]").forEach(btn => {
+        btn.onclick = () => {
+          const key = btn.getAttribute("data-acct-subtab");
+          window.__activeAcctSubTab = key;
+          sub.querySelectorAll("[data-acct-subtab]").forEach(b => {
+            const active = b.getAttribute("data-acct-subtab") === key;
+            b.classList.toggle("btn-primary", active);
+            b.classList.toggle("btn-light", !active);
+          });
+          if (window.AccountingEngine && typeof window.AccountingEngine.setSubTab === "function") {
+            window.AccountingEngine.setSubTab(key);
+          }
+          if (window.AccountingEngine && typeof window.AccountingEngine.renderAccountingTab === "function") {
+            window.AccountingEngine.renderAccountingTab();
+          }
+        };
       });
-      if (window.AccountingEngine && typeof window.AccountingEngine.setSubTab === "function") {
-        window.AccountingEngine.setSubTab(key);
-      }
-      if (window.AccountingEngine && typeof window.AccountingEngine.renderAccountingTab === "function") {
-        window.AccountingEngine.renderAccountingTab();
-      }
-    };
-  });
-if (typeof window.renderAccountingTab === "function") window.renderAccountingTab();
-      setTimeout(injectExtraExpenseCategories, 80);
-      return;
     }
+
+    if (window.AccountingEngine && typeof window.AccountingEngine.renderAccountingTab === "function") {
+      window.AccountingEngine.renderAccountingTab();
+    }
+    if (typeof window.autoRenderFinancialStatementsPack === "function") {
+      setTimeout(window.autoRenderFinancialStatementsPack, 40);
+    }
+    if (typeof injectExtraExpenseCategories === "function") {
+      setTimeout(injectExtraExpenseCategories, 80);
+    }
+    return;
+  }
 
     const catalog = getTabCatalog(session);
     const items = catalog.filter(t => t.group === group);
