@@ -29,6 +29,13 @@
     bankFee: "6001",        // Банкны шимтгэл / зардал
     payrollExp: "6002",     // Цалингийн зардал
     ndshExp: "6003",        // Ажил олгогчийн НДШ-ийн зардал
+    fixedAsset: "1601",        // Үндсэн хөрөнгө
+    loanPrincipal: "2106",     // Зээлийн үндсэн өр
+    loanInterest: "7301",      // Зээлийн хүү / Санхүүгийн зардал
+    taxSettlement: "2401",     // Татвар, НДШ-ийн тооцоо
+    depositAdvance: "1401",    // Урьдчилгаа төлбөр / Барьцаа
+    dividendDraw: "3301",      // Ногдол ашиг / Эзний татан авалт
+    staffAdvance: "1405",      // Ажилчдын урьдчилгаа
     fxDiff: "6009"          // Валютын ханшийн зөрүү
   };
 
@@ -348,24 +355,34 @@ if (c.type === "Орлого") {
       payroll: acc.payrollExp || "7101",
       bankFee: acc.bankFee || "7209",
       inventory: acc.inventory || "1501",
-      admin: acc.adminExpense || "7209"
+      admin: acc.adminExpense || "7209",
+      fixed_asset: acc.fixedAsset || "1601",
+      loan_principal: acc.loanPrincipal || "2106",
+      loan_interest: acc.loanInterest || "7301",
+      tax_settlement: acc.taxSettlement || "2401",
+      deposit_advance: acc.depositAdvance || "1401",
+      dividend_draw: acc.dividendDraw || "3301",
+      staff_advance: acc.staffAdvance || "1405"
     };
+    const labelText = String(c.desc || c.note || c.categoryLabel || "");
     const dr = (c.category && catToAcc[c.category])
       ? catToAcc[c.category]
-      : (c.debitAccount
-        ? c.debitAccount
-        : (isFee
-          ? acc.bankFee
-          : isPayroll
-            ? acc.payrollExp
-            : isFx
-              ? acc.fxDiff
-              : isFuel
-                ? (acc.fuelExpense || acc.adminExpense || "7209")
-                : isRent
-                  ? (acc.rentExpense || acc.adminExpense || "7209")
-                  : (acc.adminExpense || acc.expense || "7209")));
-    pushLine(c.date, c.id, c.desc || "Зарлага", dr, cr, c.amount);
+      : (/үндсэн\s*хөрөнгө|1601/i.test(labelText)
+        ? (acc.fixedAsset || "1601")
+        : (c.debitAccount
+          ? c.debitAccount
+          : (isFee
+            ? acc.bankFee
+            : isPayroll
+              ? acc.payrollExp
+              : isFx
+                ? acc.fxDiff
+                : isFuel
+                  ? (acc.fuelExpense || acc.adminExpense || "7209")
+                  : isRent
+                    ? (acc.rentExpense || acc.adminExpense || "7209")
+                    : (acc.adminExpense || acc.expense || "7209"))));
+    pushLine(c.date, c.id, c.desc || c.note || "Зарлага", dr, cr, c.amount);
   }
     }
 if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements === "function") {
