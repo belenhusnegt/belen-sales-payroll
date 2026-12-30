@@ -1168,7 +1168,7 @@ const navHTML = hasExternalAcctSubTabs ? "" : `
       `;
     }
 
-    host.innerHTML = navHtml + bodyHtml;
+    host.innerHTML = (typeof navHTML === "string" ? navHTML : "") + bodyHtml;
   }
 function fmtAmt(n) {
     if (typeof global.fmtMoney === "function") return global.fmtMoney(n);
