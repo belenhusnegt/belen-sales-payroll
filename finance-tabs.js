@@ -1239,6 +1239,7 @@ function syncAcctOverviewVisibility() {
   if (healthBanner) healthBanner.style.display = showPack ? "" : "none";
 
   const pack =
+    document.getElementById("belenFinancialStatementsCard") ||
     document.getElementById("financialStatementsPack") ||
     document.querySelector("[data-financial-statements-pack]");
   if (pack) pack.style.display = showPack ? "" : "none";
