@@ -49,13 +49,11 @@
 
   function getTabCatalog(session) {
     const tabs = [
-      // Борлуулалт бүлэг (одоогийн 4 таб хэвээр)
       { id: "dashboard", group: "sales", label: "1. Хяналтын самбар & Борлуулалт" },
       { id: "kpi",       group: "sales", label: "3. KPI & Урамшуулал" },
       { id: "reports",   group: "sales", label: "4. Бүтээгдэхүүн & Харилцагч" },
       { id: "inventory", group: "sales", label: "7. Бараа материал & Үлдэгдэл" },
 
-      // Санхүү & Хаалт бүлэг (одоогийн табууд хэвээр)
       { id: "reconcile", group: "finance", label: "2. Дансны хуулга тулгалт" },
       { id: "payroll",   group: "finance", label: "5. Цалин & Баг" },
       { id: "cash",      group: "finance", label: "6. Касс & Банк" },
@@ -138,6 +136,7 @@
       if (typeof window.autoRenderFinancialStatementsPack === "function") {
         setTimeout(window.autoRenderFinancialStatementsPack, 40);
       }
+      setTimeout(injectExtraExpenseCategories, 80);
       return;
     }
 
@@ -176,6 +175,7 @@
       const btn = document.querySelector(`#subTabsBar [data-tab="${target.id}"]`);
       window.switchTab(target.id, btn || null);
     }
+    setTimeout(injectExtraExpenseCategories, 80);
   };
 
   window.BelenFinanceTabs = {
@@ -185,11 +185,62 @@
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => renderNav());
+    document.addEventListener("DOMContentLoaded", () => {
+      renderNav();
+      injectExtraExpenseCategories();
+    });
   } else {
     renderNav();
+    injectExtraExpenseCategories();
   }
 })();
+
+// --- Зарлагын нэмэлт 7 ангилал & OPEX шүүлтүүр ---
+const EXPENSE_CATEGORIES_EXTRA = [
+  { value: "fixed_asset",     label: "Үндсэн хөрөнгө худалдан авалт (1601)", nonOpex: true },
+  { value: "loan_principal",  label: "Зээлийн төлбөр / Үндсэн өр (2101)",     nonOpex: true },
+  { value: "loan_interest",   label: "Зээлийн хүү / Санхүүгийн зардал (7301)", nonOpex: false },
+  { value: "tax_settlement",  label: "Татвар, НДШ-ийн тооцоо (2401)",         nonOpex: true },
+  { value: "deposit_advance", label: "Урьдчилгаа төлбөр / Барьцаа (1401)",   nonOpex: true },
+  { value: "dividend_draw",   label: "Ногдол ашиг / Эзний татан авалт (3301)", nonOpex: true },
+  { value: "staff_advance",   label: "Ажилчдын урьдчилгаа (1405)",           nonOpex: true }
+];
+
+const NON_OPEX_EXPENSE_CATEGORIES = new Set(
+  EXPENSE_CATEGORIES_EXTRA.filter(c => c.nonOpex).map(c => c.value)
+);
+
+function injectExtraExpenseCategories() {
+  const selects = Array.from(document.querySelectorAll("select")).filter(sel => {
+    const txt = sel.textContent || "";
+    return /7209|1501|Ерөнхий \/ Бусад зардал/.test(txt);
+  });
+
+  selects.forEach(sel => {
+    const existingValues = new Set(Array.from(sel.options).map(o => o.value));
+    const existingLabels = new Set(Array.from(sel.options).map(o => (o.textContent || "").trim()));
+
+    EXPENSE_CATEGORIES_EXTRA.forEach(cat => {
+      if (existingValues.has(cat.value) || existingLabels.has(cat.label)) return;
+      const opt = document.createElement("option");
+      opt.value = cat.value;
+      opt.textContent = cat.label;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+function isOpexCashExpense(c) {
+  if (!c || c.type !== "Зарлага") return false;
+  if (c.category === "inventory" || c.linkedPayrollMonth) return false;
+  if (NON_OPEX_EXPENSE_CATEGORIES.has(String(c.category || ""))) return false;
+
+  const text = String(c.note || c.description || c.desc || c.categoryLabel || "");
+  if (/үндсэн\s*хөрөнгө|fixed.?asset|1601|2101|3301|1401|1405/i.test(text)) {
+    return false;
+  }
+  return true;
+}
 
 // --- Үндсэн хөрөнгийн ангилал (СТОУС/НББОУС жишиг) ---
 const FIXED_ASSET_CATEGORIES = {
@@ -217,7 +268,7 @@ function isPeriodLocked(monthYm) {
   return false;
 }
 
-// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо (Шулуун шугамын арга + Сар түгжих snapshot + Хассаны ашиг/алдагдал) ---
+// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо ---
 function computeFixedAssetsSummary(monthYm) {
   const m = String(monthYm || "2026-12");
   const lockedSnapshot = state.fixedAssetLocks?.[m];
@@ -399,9 +450,7 @@ function buildFinancialStatementsPack(monthYm = "") {
 
   const cashIn = monthCash.filter(c => c.type === "Орлого").reduce((a, c) => a + (Number(c.amount) || 0), 0);
   const cashOut = monthCash.filter(c => c.type === "Зарлага").reduce((a, c) => a + (Number(c.amount) || 0), 0);
-  const opex = monthCash
-    .filter(c => c.type === "Зарлага" && c.category !== "inventory" && !c.linkedPayrollMonth)
-    .reduce((a, c) => a + (Number(c.amount) || 0), 0);
+  const opex = monthCash.filter(isOpexCashExpense).reduce((a, c) => a + (Number(c.amount) || 0), 0);
 
   const lockedPayroll = state.payrollLockedMonths?.[m];
   const payrollRows = lockedPayroll ? Object.values(lockedPayroll.rows || {}) : [];
@@ -1097,6 +1146,10 @@ window.autoRenderFinancialStatementsPack = autoRenderFinancialStatementsPack;
 document.addEventListener("click", (e) => {
   if (e.target.closest("button, [role='tab']")) {
     setTimeout(autoRenderFinancialStatementsPack, 60);
+    setTimeout(injectExtraExpenseCategories, 90);
   }
 });
-window.addEventListener("load", () => setTimeout(autoRenderFinancialStatementsPack, 150));
+window.addEventListener("load", () => {
+  setTimeout(autoRenderFinancialStatementsPack, 150);
+  setTimeout(injectExtraExpenseCategories, 200);
+});
