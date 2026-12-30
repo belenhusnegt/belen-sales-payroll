@@ -207,7 +207,17 @@ function persistFinanceState() {
   else if (typeof persistState === "function") persistState();
 }
 
-// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо (Шулуун шугамын арга + Сар түгжих snapshot) ---
+function isPeriodLocked(monthYm) {
+  const m = String(monthYm || "");
+  if (!m) return false;
+  if (state.fixedAssetLocks && state.fixedAssetLocks[m]) return true;
+  if (state.lockedMonths && state.lockedMonths[m]) return true;
+  if (state.closedMonths && state.closedMonths[m]) return true;
+  if (Array.isArray(state.periodLocks) && state.periodLocks.includes(m)) return true;
+  return false;
+}
+
+// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо (Шулуун шугамын арга + Сар түгжих snapshot + Хассаны ашиг/алдагдал) ---
 function computeFixedAssetsSummary(monthYm) {
   const m = String(monthYm || "2026-12");
   const lockedSnapshot = state.fixedAssetLocks?.[m];
@@ -220,6 +230,7 @@ function computeFixedAssetsSummary(monthYm) {
       totalMonthlyDep: Number(lockedSnapshot.totalMonthlyDep) || 0,
       totalPriorAccumDep: Number(lockedSnapshot.totalPriorAccumDep) || 0,
       totalOpeningAccumDiff: Number(lockedSnapshot.totalOpeningAccumDiff) || 0,
+      totalDisposalGainLoss: Number(lockedSnapshot.totalDisposalGainLoss) || 0,
       totalNbv: Number(lockedSnapshot.totalNbv) || 0
     };
   }
@@ -232,6 +243,7 @@ function computeFixedAssetsSummary(monthYm) {
   let totalMonthlyDep = 0;
   let totalPriorAccumDep = 0;
   let totalOpeningAccumDiff = 0;
+  let totalDisposalGainLoss = 0;
   const rows = [];
 
   list.forEach((asset, idx) => {
@@ -254,20 +266,30 @@ function computeFixedAssetsSummary(monthYm) {
     const openingAccumDep = hasOpeningAccum ? Math.max(0, Number(asset.openingAccumDep) || 0) : null;
     const accumDep = hasOpeningAccum ? Math.min(depBase, openingAccumDep) : straightAccumDep;
 
-    const isDisposed = status === "disposed" && asset.disposedMonth && String(asset.disposedMonth) <= m;
-    const currentMonthDep = (!isDisposed && elapsedMonthsRaw >= 1 && elapsedMonthsRaw <= lifeMonths) ? monthlyDep : 0;
+    const isDisposedInOrBeforeMonth = status === "disposed" && asset.disposedMonth && String(asset.disposedMonth) <= m;
+    const isDisposedThisMonth = status === "disposed" && String(asset.disposedMonth) === m;
+
+    const currentMonthDep = (!isDisposedInOrBeforeMonth && elapsedMonthsRaw >= 1 && elapsedMonthsRaw <= lifeMonths) ? monthlyDep : 0;
     const priorAccumDep = Math.max(0, accumDep - currentMonthDep);
     const openingAccumDiff = hasOpeningAccum ? (accumDep - straightAccumDep) : 0;
-    const nbv = isDisposed ? 0 : Math.max(salvage, cost - accumDep);
+
+    const nbvAtDisposal = Math.max(salvage, cost - accumDep);
+    const disposalProceeds = Math.max(0, Number(asset.disposalProceeds) || 0);
+    const disposalGainLoss = isDisposedThisMonth ? (disposalProceeds - nbvAtDisposal) : 0;
+
+    const nbv = isDisposedInOrBeforeMonth ? 0 : Math.max(salvage, cost - accumDep);
 
     const catKey = asset.category || "equipment";
     const catLabel = FIXED_ASSET_CATEGORIES[catKey]?.label || "Тоног төхөөрөмж";
 
-    totalCost += isDisposed ? 0 : cost;
-    totalAccumDep += isDisposed ? 0 : accumDep;
+    if (!isDisposedInOrBeforeMonth) {
+      totalCost += cost;
+      totalAccumDep += accumDep;
+      totalPriorAccumDep += priorAccumDep;
+      totalOpeningAccumDiff += openingAccumDiff;
+    }
     totalMonthlyDep += currentMonthDep;
-    totalPriorAccumDep += isDisposed ? 0 : priorAccumDep;
-    totalOpeningAccumDiff += isDisposed ? 0 : openingAccumDiff;
+    totalDisposalGainLoss += disposalGainLoss;
 
     rows.push({
       id: asset.id || `fa_${idx}`,
@@ -285,6 +307,9 @@ function computeFixedAssetsSummary(monthYm) {
       openingAccumDiff,
       status,
       disposedMonth: asset.disposedMonth || "",
+      disposalProceeds,
+      disposalGainLoss,
+      isDisposedThisMonth,
       nbv
     });
   });
@@ -297,8 +322,55 @@ function computeFixedAssetsSummary(monthYm) {
     totalMonthlyDep,
     totalPriorAccumDep,
     totalOpeningAccumDiff,
+    totalDisposalGainLoss,
     totalNbv: Math.max(0, totalCost - totalAccumDep)
   };
+}
+
+function buildAssetAuditChecks(fixedAssetsSummary, balance, monthYm) {
+  const checks = [];
+  const fmt = (n) =>
+    typeof fmtMoney === "function"
+      ? fmtMoney(n)
+      : `${Math.round(Number(n) || 0).toLocaleString()} ₮`;
+
+  (fixedAssetsSummary.rows || []).forEach(r => {
+    if (r.accumDep > r.cost + 1) {
+      checks.push({
+        level: "error",
+        text: `${r.name}: Хуримтлагдсан элэгдэл (${fmt(r.accumDep)}) анхны өртгөөс (${fmt(r.cost)}) хэтэрсэн байна.`
+      });
+    }
+    const catCfg = FIXED_ASSET_CATEGORIES[r.category];
+    if (catCfg && Math.abs(r.usefulLifeMonths - catCfg.defaultLifeMonths) >= 24) {
+      checks.push({
+        level: "warn",
+        text: `${r.name}: Хугацаа (${r.usefulLifeMonths} сар) нь ${catCfg.label}-ийн жишиг (${catCfg.defaultLifeMonths} сар)-ээс хол зөрүүтэй байна.`
+      });
+    }
+    if (r.openingAccumDiff && Math.abs(r.openingAccumDiff) >= 1) {
+      checks.push({
+        level: "warn",
+        text: `${r.name}: Эхний хур. элэгдлийн зөрүү ${r.openingAccumDiff > 0 ? "+" : ""}${fmt(r.openingAccumDiff)} байна.`
+      });
+    }
+  });
+
+  if (Math.abs(fixedAssetsSummary.totalDisposalGainLoss) >= 1) {
+    checks.push({
+      level: "info",
+      text: `${monthYm} сард данснаас хассан хөрөнгийн ашиг/алдагдал: ${fixedAssetsSummary.totalDisposalGainLoss > 0 ? "+" : ""}${fmt(fixedAssetsSummary.totalDisposalGainLoss)}.`
+    });
+  }
+
+  if (balance && !balance.isBalanced) {
+    checks.push({
+      level: "error",
+      text: `Баланс тэнцээгүй байна (Зөрүү: ${fmt(balance.balanceDiff)}). Эхний үлдэгдэл эсвэл сарын гүйлгээг шалгана уу.`
+    });
+  }
+
+  return checks;
 }
 
 function buildFinancialStatementsPack(monthYm = "") {
@@ -338,8 +410,9 @@ function buildFinancialStatementsPack(monthYm = "") {
   const fixedAssetsSummary = computeFixedAssetsSummary(m);
   const depreciationExpense = fixedAssetsSummary.totalMonthlyDep;
   const priorAssetDep = fixedAssetsSummary.totalPriorAccumDep;
+  const disposalGainLoss = fixedAssetsSummary.totalDisposalGainLoss || 0;
 
-  const netIncome = grossProfit - opex - payrollExpense - depreciationExpense;
+  const netIncome = grossProfit - opex - payrollExpense - depreciationExpense + disposalGainLoss;
 
   const { cashBal, bankBal, netBal } = typeof getAccountBalances === "function"
     ? getAccountBalances()
@@ -376,9 +449,32 @@ function buildFinancialStatementsPack(monthYm = "") {
   const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingDebt + openingEquity + retainedEarnings;
   const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
 
+  const balanceObj = {
+    cashBal,
+    bankBal,
+    receivables,
+    inventoryAsset,
+    fixedAssetCost: fixedAssetsSummary.totalCost,
+    fixedAssetAccumDep: fixedAssetsSummary.totalAccumDep,
+    fixedAssetNbv,
+    priorAssetDep,
+    disposalGainLoss,
+    totalAssets,
+    unpaidPayrollLiability,
+    openingDebt,
+    openingEquity,
+    openingRetained,
+    retainedEarnings,
+    totalLiabilitiesAndEquity,
+    balanceDiff,
+    isBalanced: Math.abs(balanceDiff) < 1
+  };
+
   return {
     month: m,
+    isPeriodLocked: isPeriodLocked(m),
     fixedAssets: fixedAssetsSummary,
+    auditChecks: buildAssetAuditChecks(fixedAssetsSummary, balanceObj, m),
     pnl: {
       salesGross,
       salesNet,
@@ -388,28 +484,11 @@ function buildFinancialStatementsPack(monthYm = "") {
       opex,
       payrollExpense,
       depreciationExpense,
+      disposalGainLoss,
       netIncome
     },
     cashFlow: { cashIn, cashOut, netCashFlow: cashIn - cashOut, cashBal, bankBal, endingCashBank: netBal },
-    balance: {
-      cashBal,
-      bankBal,
-      receivables,
-      inventoryAsset,
-      fixedAssetCost: fixedAssetsSummary.totalCost,
-      fixedAssetAccumDep: fixedAssetsSummary.totalAccumDep,
-      fixedAssetNbv,
-      priorAssetDep,
-      totalAssets,
-      unpaidPayrollLiability,
-      openingDebt,
-      openingEquity,
-      openingRetained,
-      retainedEarnings,
-      totalLiabilitiesAndEquity,
-      balanceDiff,
-      isBalanced: Math.abs(balanceDiff) < 1
-    }
+    balance: balanceObj
   };
 }
 window.buildFinancialStatementsPack = buildFinancialStatementsPack;
@@ -539,7 +618,7 @@ function renderFixedAssetsCard(pack, target) {
     target.prepend(faCard);
   }
 
-  const { fixedAssets, month } = pack;
+  const { fixedAssets, month, isPeriodLocked: periodLocked, auditChecks } = pack;
   const editingAsset = editingFixedAssetId
     ? (state.fixedAssets || []).find(a => a.id === editingFixedAssetId)
     : null;
@@ -557,12 +636,16 @@ function renderFixedAssetsCard(pack, target) {
         const diffNote = r.openingAccumDiff
           ? `<div style="font-size:11px;color:#b45309;">Зөрүү: ${r.openingAccumDiff > 0 ? "+" : ""}${fmt(r.openingAccumDiff)}</div>`
           : "";
+        const gainLossNote = r.isDisposedThisMonth
+          ? `<div style="font-size:11px;color:${r.disposalGainLoss >= 0 ? "#15803d" : "#b91c1c"};">Ашиг/алдагдал: ${r.disposalGainLoss >= 0 ? "+" : ""}${fmt(r.disposalGainLoss)}</div>`
+          : "";
 
         return `
-          <tr style="${isDisposed ? "opacity:0.65;" : ""}">
+          <tr style="${isDisposed ? "opacity:0.7;" : ""}">
             <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">
               <div><b>${r.name}</b></div>
               <div style="font-size:11px;color:#64748b;">${r.categoryLabel} • ${statusBadge}</div>
+              ${gainLossNote}
             </td>
             <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${r.acquiredDate}</td>
             <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.cost)}</td>
@@ -590,8 +673,17 @@ function renderFixedAssetsCard(pack, target) {
     : `<tr><td colspan="8" style="padding:10px;text-align:center;color:#64748b;">Одоогоор үндсэн хөрөнгө бүртгээгүй байна.</td></tr>`;
 
   const lockLabel = fixedAssets.isLocked ? "Түгжээ тайлах" : "Сарын элэгдэл түгжих";
-  const lockBadge = fixedAssets.isLocked
+  const lockBadge = (fixedAssets.isLocked || periodLocked)
     ? `<span style="padding:3px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;">Түгжигдсэн (${month})</span>`
+    : "";
+
+  const auditHtml = (auditChecks && auditChecks.length)
+    ? `<div style="margin-bottom:12px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;color:#78350f;">
+        <b>Хяналтын шалгуур (Rule Check):</b>
+        <ul style="margin:4px 0 0 18px;padding:0;">
+          ${auditChecks.map(c => `<li>${c.text}</li>`).join("")}
+        </ul>
+      </div>`
     : "";
 
   faCard.innerHTML = `
@@ -614,6 +706,8 @@ function renderFixedAssetsCard(pack, target) {
         </button>
       </div>
     </div>
+
+    ${auditHtml}
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:end;margin-bottom:12px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
@@ -705,8 +799,8 @@ function cancelEditFixedAsset(monthYm = "") {
 
 function saveFixedAssetFromForm(monthYm = "") {
   const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
-  if (state.fixedAssetLocks?.[month]) {
-    alert(`${month} сарын элэгдэл түгжигдсэн байна. Эхлээд түгжээг тайлна уу.`);
+  if (isPeriodLocked(month)) {
+    alert(`${month} сар түгжигдсэн байна. Эхлээд түгжээг тайлна уу.`);
     return;
   }
 
@@ -757,13 +851,17 @@ function saveFixedAssetFromForm(monthYm = "") {
 
 function disposeFixedAsset(id, monthYm = "") {
   const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
-  if (state.fixedAssetLocks?.[month]) {
-    alert(`${month} сарын элэгдэл түгжигдсэн байна.`);
+  if (isPeriodLocked(month)) {
+    alert(`${month} сар түгжигдсэн байна.`);
     return;
   }
+  const proceedsRaw = prompt("Данснаас хассан / борлуулсан үнэ (₮) оруулна уу (хоосон бол 0):", "0");
+  if (proceedsRaw === null) return;
+  const proceeds = Math.max(0, Number(proceedsRaw) || 0);
+
   if (typeof state === "object" && state && Array.isArray(state.fixedAssets)) {
     state.fixedAssets = state.fixedAssets.map(a =>
-      a.id === id ? { ...a, status: "disposed", disposedMonth: month } : a
+      a.id === id ? { ...a, status: "disposed", disposedMonth: month, disposalProceeds: proceeds } : a
     );
   }
   persistFinanceState();
@@ -772,8 +870,8 @@ function disposeFixedAsset(id, monthYm = "") {
 
 function deleteFixedAsset(id, monthYm = "") {
   const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
-  if (state.fixedAssetLocks?.[month]) {
-    alert(`${month} сарын элэгдэл түгжигдсэн байна.`);
+  if (isPeriodLocked(month)) {
+    alert(`${month} сар түгжигдсэн байна.`);
     return;
   }
   if (typeof state === "object" && state && Array.isArray(state.fixedAssets)) {
@@ -802,7 +900,7 @@ function toggleLockFixedAssetsMonth(monthYm = "") {
 function exportFixedAssetsCsv(monthYm = "") {
   const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
   const summary = computeFixedAssetsSummary(month);
-  const header = ["Нэр", "Ангилал", "Авсан сар", "Төлөв", "Анхны өртөг", "Хугацаа (сар)", "Сарын элэгдэл", "Хур. элэгдэл", "Үлдэгдэл өртөг"];
+  const header = ["Нэр", "Ангилал", "Авсан сар", "Төлөв", "Анхны өртөг", "Хугацаа (сар)", "Сарын элэгдэл", "Хур. элэгдэл", "Үлдэгдэл өртөг", "Хассаны ашиг/алдагдал"];
   const lines = [header.join(",")].concat(
     summary.rows.map(r => [
       `"${String(r.name).replace(/"/g, '""')}"`,
@@ -813,7 +911,8 @@ function exportFixedAssetsCsv(monthYm = "") {
       r.usefulLifeMonths,
       Math.round(r.monthlyDep),
       Math.round(r.accumDep),
-      Math.round(r.nbv)
+      Math.round(r.nbv),
+      Math.round(r.disposalGainLoss || 0)
     ].join(","))
   );
   const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -930,6 +1029,7 @@ function renderFinancialStatementsPack(monthYm = "") {
         <div>Үйл ажиллагааны зардал: ${fmt(pnl.opex)}</div>
         <div>Цалингийн зардал: ${fmt(pnl.payrollExpense)}</div>
         <div>Элэгдлийн зардал: ${fmt(pnl.depreciationExpense)}</div>
+        <div>Хөрөнгө хассаны ашиг/алдагдал: ${pnl.disposalGainLoss >= 0 ? "+" : ""}${fmt(pnl.disposalGainLoss)}</div>
         <div>Цэвэр ашиг: <b>${fmt(pnl.netIncome)}</b></div>
       </div>
       <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
