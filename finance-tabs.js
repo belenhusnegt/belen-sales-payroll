@@ -1137,6 +1137,9 @@ function renderFinancialStatementsPack(monthYm = "") {
         <div>Эхний капитал: ${fmt(balance.openingEquity)}</div>
         <div>Өмнөх үеийн элэгдлийн тохируулга: -${fmt(balance.priorAssetDep)}</div>
         <div>Хуримтлагдсан ашиг: ${fmt(balance.retainedEarnings)}</div>
+        ${(balance.openingVatReceivable || 0) > 0 ? `<div>Эхний НӨАТ-ын авлага: ${fmt(balance.openingVatReceivable)}</div>` : ""}
+        ${(balance.remainingTaxPayable || 0) > 0 ? `<div>Татвар/НДШ-ийн үлдэгдэл өглөг: ${fmt(balance.remainingTaxPayable)}</div>` : ""}
+        <div>НӨАТ-ын өглөг (энэ сар): ${fmt(balance.outputVatPayable || 0)}</div>
         <div>Өр төлбөр + Өмч: <b>${fmt(balance.totalLiabilitiesAndEquity)}</b></div>
       </div>
     </div>
