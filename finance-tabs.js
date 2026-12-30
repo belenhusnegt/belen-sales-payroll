@@ -157,7 +157,6 @@
     const catalog = getTabCatalog(session);
     const target = catalog.find(t => t.id === tabId);
 
-    // Зөвшөөрөлгүй эсвэл beta-д ороогүй таб руу хандвал блоклоод үндсэн таб руу буцаана
     if (!target) {
       activeGroup = "sales";
       activeTabId = "dashboard";
@@ -192,60 +191,112 @@
   }
 })();
 
-// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо (Шулуун шугамын арга) ---
+// --- Үндсэн хөрөнгийн ангилал (СТОУС/НББОУС жишиг) ---
+const FIXED_ASSET_CATEGORIES = {
+  it:        { label: "Компьютер / IT", defaultLifeMonths: 36 },
+  vehicle:   { label: "Тээврийн хэрэгсэл", defaultLifeMonths: 60 },
+  equipment: { label: "Тоног төхөөрөмж", defaultLifeMonths: 60 },
+  furniture: { label: "Тавилга / Оффис", defaultLifeMonths: 84 },
+  building:  { label: "Барилга / Байгууламж", defaultLifeMonths: 240 }
+};
+
+let editingFixedAssetId = null;
+
+function persistFinanceState() {
+  if (typeof saveState === "function") saveState();
+  else if (typeof persistState === "function") persistState();
+}
+
+// --- Үндсэн хөрөнгө & Элэгдлийн тооцоо (Шулуун шугамын арга + Сар түгжих snapshot) ---
 function computeFixedAssetsSummary(monthYm) {
+  const m = String(monthYm || "2026-12");
+  const lockedSnapshot = state.fixedAssetLocks?.[m];
+  if (lockedSnapshot && Array.isArray(lockedSnapshot.rows)) {
+    return {
+      isLocked: true,
+      rows: lockedSnapshot.rows,
+      totalCost: Number(lockedSnapshot.totalCost) || 0,
+      totalAccumDep: Number(lockedSnapshot.totalAccumDep) || 0,
+      totalMonthlyDep: Number(lockedSnapshot.totalMonthlyDep) || 0,
+      totalPriorAccumDep: Number(lockedSnapshot.totalPriorAccumDep) || 0,
+      totalOpeningAccumDiff: Number(lockedSnapshot.totalOpeningAccumDiff) || 0,
+      totalNbv: Number(lockedSnapshot.totalNbv) || 0
+    };
+  }
+
   const list = Array.isArray(state.fixedAssets) ? state.fixedAssets : [];
-  const [targetY, targetM] = String(monthYm || "2026-12").split("-").map(Number);
+  const [targetY, targetM] = m.split("-").map(Number);
 
   let totalCost = 0;
   let totalAccumDep = 0;
   let totalMonthlyDep = 0;
   let totalPriorAccumDep = 0;
+  let totalOpeningAccumDiff = 0;
   const rows = [];
 
   list.forEach((asset, idx) => {
+    const status = asset.status || "active";
     const cost = Math.max(0, Number(asset.cost) || 0);
     const salvage = Math.max(0, Number(asset.salvage) || 0);
     const lifeMonths = Math.max(1, Number(asset.usefulLifeMonths) || 60);
     const depBase = Math.max(0, cost - salvage);
     const monthlyDep = depBase / lifeMonths;
 
-    const acqParts = String(asset.acquiredDate || monthYm || "2026-12").split("-").map(Number);
+    const acqParts = String(asset.acquiredDate || m).split("-").map(Number);
     const acqY = acqParts[0] || targetY;
     const acqM = acqParts[1] || targetM;
 
     const elapsedMonthsRaw = (targetY - acqY) * 12 + (targetM - acqM) + 1;
     const elapsedMonths = Math.max(0, Math.min(lifeMonths, elapsedMonthsRaw));
-    const accumDep = Math.min(depBase, elapsedMonths * monthlyDep);
-    const currentMonthDep = elapsedMonthsRaw >= 1 && elapsedMonthsRaw <= lifeMonths ? monthlyDep : 0;
-    const priorAccumDep = Math.max(0, accumDep - currentMonthDep);
-    const nbv = Math.max(salvage, cost - accumDep);
+    const straightAccumDep = Math.min(depBase, elapsedMonths * monthlyDep);
 
-    totalCost += cost;
-    totalAccumDep += accumDep;
+    const hasOpeningAccum = asset.openingAccumDep !== undefined && asset.openingAccumDep !== null && asset.openingAccumDep !== "";
+    const openingAccumDep = hasOpeningAccum ? Math.max(0, Number(asset.openingAccumDep) || 0) : null;
+    const accumDep = hasOpeningAccum ? Math.min(depBase, openingAccumDep) : straightAccumDep;
+
+    const isDisposed = status === "disposed" && asset.disposedMonth && String(asset.disposedMonth) <= m;
+    const currentMonthDep = (!isDisposed && elapsedMonthsRaw >= 1 && elapsedMonthsRaw <= lifeMonths) ? monthlyDep : 0;
+    const priorAccumDep = Math.max(0, accumDep - currentMonthDep);
+    const openingAccumDiff = hasOpeningAccum ? (accumDep - straightAccumDep) : 0;
+    const nbv = isDisposed ? 0 : Math.max(salvage, cost - accumDep);
+
+    const catKey = asset.category || "equipment";
+    const catLabel = FIXED_ASSET_CATEGORIES[catKey]?.label || "Тоног төхөөрөмж";
+
+    totalCost += isDisposed ? 0 : cost;
+    totalAccumDep += isDisposed ? 0 : accumDep;
     totalMonthlyDep += currentMonthDep;
-    totalPriorAccumDep += priorAccumDep;
+    totalPriorAccumDep += isDisposed ? 0 : priorAccumDep;
+    totalOpeningAccumDiff += isDisposed ? 0 : openingAccumDiff;
 
     rows.push({
       id: asset.id || `fa_${idx}`,
       name: asset.name || "Үндсэн хөрөнгө",
-      acquiredDate: asset.acquiredDate || monthYm,
+      category: catKey,
+      categoryLabel: catLabel,
+      acquiredDate: asset.acquiredDate || m,
       cost,
       salvage,
       usefulLifeMonths: lifeMonths,
       monthlyDep: currentMonthDep,
       priorAccumDep,
       accumDep,
+      openingAccumDep,
+      openingAccumDiff,
+      status,
+      disposedMonth: asset.disposedMonth || "",
       nbv
     });
   });
 
   return {
+    isLocked: false,
     rows,
     totalCost,
     totalAccumDep,
     totalMonthlyDep,
     totalPriorAccumDep,
+    totalOpeningAccumDiff,
     totalNbv: Math.max(0, totalCost - totalAccumDep)
   };
 }
@@ -321,7 +372,6 @@ function buildFinancialStatementsPack(monthYm = "") {
   const openingEquity = Number(state.openingBalances?.equity ?? state.org_settings?.opening_equity ?? 0);
   const openingRetained = Number(state.openingBalances?.retainedEarnings ?? 0);
   const openingDebt = Number(state.openingBalances?.debt ?? 0);
-  // Өмнөх үеийн хуримтлагдсан элэгдлийг тухайн сарын элэгдэлтэй холихгүйгээр тусад нь хасна
   const retainedEarnings = openingRetained - priorAssetDep + netIncome;
   const totalLiabilitiesAndEquity = unpaidPayrollLiability + openingDebt + openingEquity + retainedEarnings;
   const balanceDiff = totalAssets - totalLiabilitiesAndEquity;
@@ -422,23 +472,23 @@ function renderOpeningBalancesCard(pack, target) {
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
       <div>
         <strong style="font-size:15px;">Эхний үлдэгдэл &amp; Эзний өмч (Opening Balances)</strong>
-        <div style="font-size:12px;color:#64748b;">Баланс тэнцүүлэх суурь тохиргоо • Өмнөх үеийн хөрөнгийн элэгдлийн тохируулга: <b>-${fmt(balance.priorAssetDep)}</b></div>
+        <div style="font-size:12px;color:#64748b;">Өмнөх үеийн элэгдлийн тохируулга: <b>-${fmt(balance.priorAssetDep)}</b></div>
       </div>
       <span id="obBalanceStatusBadge" style="padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;color:#fff;background:${badgeColor};">${badgeText}</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
-        <span>Эхний капитал (₮)</span>
+        <span style="white-space:nowrap;">Эхний капитал (₮)</span>
         <input id="obEquityInput" type="number" step="1" value="${Math.round(balance.openingEquity || 0)}"
           style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
-        <span>Өмнөх оны хуримтлагдсан ашиг/алдагдал (₮)</span>
+        <span style="white-space:nowrap;">Өмнөх оны ашиг/алдагдал (₮)</span>
         <input id="obRetainedInput" type="number" step="1" value="${Math.round(balance.openingRetained || 0)}"
           style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
-        <span>Эхний өр төлбөр / Зээл (₮)</span>
+        <span style="white-space:nowrap;">Эхний өр төлбөр / Зээл (₮)</span>
         <input id="obDebtInput" type="number" step="1" value="${Math.round(balance.openingDebt || 0)}"
           style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
       </label>
@@ -490,80 +540,142 @@ function renderFixedAssetsCard(pack, target) {
   }
 
   const { fixedAssets, month } = pack;
+  const editingAsset = editingFixedAssetId
+    ? (state.fixedAssets || []).find(a => a.id === editingFixedAssetId)
+    : null;
+
+  const catOptions = Object.entries(FIXED_ASSET_CATEGORIES)
+    .map(([k, cfg]) => `<option value="${k}" ${(editingAsset?.category || "it") === k ? "selected" : ""}>${cfg.label}</option>`)
+    .join("");
+
   const rowsHtml = fixedAssets.rows.length
-    ? fixedAssets.rows.map(r => `
-        <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${r.name}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${r.acquiredDate}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.cost)}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${r.usefulLifeMonths} сар</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.monthlyDep)}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.accumDep)}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;"><b>${fmt(r.nbv)}</b></td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center;">
-            <button type="button" onclick="deleteFixedAsset('${r.id}','${month}')"
-              style="padding:3px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;color:#b91c1c;cursor:pointer;font-size:12px;">
-              Устгах
-            </button>
-          </td>
-        </tr>
-      `).join("")
+    ? fixedAssets.rows.map(r => {
+        const isDisposed = r.status === "disposed" && r.disposedMonth && String(r.disposedMonth) <= month;
+        const statusBadge = isDisposed
+          ? `<span style="padding:2px 6px;border-radius:6px;background:#fee2e2;color:#991b1b;font-size:11px;">Хассан (${r.disposedMonth})</span>`
+          : `<span style="padding:2px 6px;border-radius:6px;background:#dcfce7;color:#166534;font-size:11px;">Идэвхтэй</span>`;
+        const diffNote = r.openingAccumDiff
+          ? `<div style="font-size:11px;color:#b45309;">Зөрүү: ${r.openingAccumDiff > 0 ? "+" : ""}${fmt(r.openingAccumDiff)}</div>`
+          : "";
+
+        return `
+          <tr style="${isDisposed ? "opacity:0.65;" : ""}">
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">
+              <div><b>${r.name}</b></div>
+              <div style="font-size:11px;color:#64748b;">${r.categoryLabel} • ${statusBadge}</div>
+            </td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${r.acquiredDate}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.cost)}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${r.usefulLifeMonths} сар</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.monthlyDep)}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(r.accumDep)}${diffNote}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;"><b>${fmt(r.nbv)}</b></td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;">
+              <button type="button" onclick="startEditFixedAsset('${r.id}','${month}')"
+                style="padding:3px 7px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:11px;margin-right:4px;">
+                Засах
+              </button>
+              ${!isDisposed ? `<button type="button" onclick="disposeFixedAsset('${r.id}','${month}')"
+                style="padding:3px 7px;border:1px solid #fcd34d;border-radius:6px;background:#fffbeb;color:#b45309;cursor:pointer;font-size:11px;margin-right:4px;">
+                Хасах
+              </button>` : ""}
+              <button type="button" onclick="deleteFixedAsset('${r.id}','${month}')"
+                style="padding:3px 7px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;color:#b91c1c;cursor:pointer;font-size:11px;">
+                Устгах
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("")
     : `<tr><td colspan="8" style="padding:10px;text-align:center;color:#64748b;">Одоогоор үндсэн хөрөнгө бүртгээгүй байна.</td></tr>`;
+
+  const lockLabel = fixedAssets.isLocked ? "Түгжээ тайлах" : "Сарын элэгдэл түгжих";
+  const lockBadge = fixedAssets.isLocked
+    ? `<span style="padding:3px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;">Түгжигдсэн (${month})</span>`
+    : "";
 
   faCard.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-      <div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
         <strong style="font-size:15px;">Үндсэн хөрөнгө &amp; Хуримтлагдсан элэгдэл (Fixed Assets)</strong>
-        <div style="font-size:12px;color:#64748b;">Шулуун шугамын арга • Сарын элэгдэл P&amp;L-д зардал, Өмнөх үеийн элэгдэл Хуримтлагдсан ашигт тохируулагдана</div>
+        ${lockBadge}
       </div>
-      <div style="font-size:12px;color:#0f172a;background:#f1f5f9;padding:4px 10px;border-radius:8px;">
-        Анхны өртөг: <b>${fmt(fixedAssets.totalCost)}</b> • Хур. элэгдэл: <b>${fmt(fixedAssets.totalAccumDep)}</b> • Үлдэгдэл (NBV): <b>${fmt(fixedAssets.totalNbv)}</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <span style="font-size:12px;color:#0f172a;background:#f1f5f9;padding:4px 10px;border-radius:8px;">
+          Анхны өртөг: <b>${fmt(fixedAssets.totalCost)}</b> • Хур. элэгдэл: <b>${fmt(fixedAssets.totalAccumDep)}</b> • Үлдэгдэл: <b>${fmt(fixedAssets.totalNbv)}</b>
+        </span>
+        <button type="button" onclick="toggleLockFixedAssetsMonth('${month}')"
+          style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f172a;cursor:pointer;font-size:12px;font-weight:600;">
+          ${lockLabel}
+        </button>
+        <button type="button" onclick="exportFixedAssetsCsv('${month}')"
+          style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f172a;cursor:pointer;font-size:12px;">
+          CSV татах
+        </button>
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-bottom:12px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:end;margin-bottom:12px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Ангилал</span>
+        <select id="faCategoryInput" onchange="onFixedAssetCategoryChange()"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
+          ${catOptions}
+        </select>
+      </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Хөрөнгийн нэр</span>
-        <input id="faNameInput" type="text" placeholder="Жишээ: Компьютер, Машин"
+        <input id="faNameInput" type="text" placeholder="Компьютер, Машин" value="${editingAsset ? editingAsset.name : ""}"
           style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-        <span>Авсан огноо (сар)</span>
-        <input id="faDateInput" type="month" value="${month}"
+        <span>Авсан сар</span>
+        <input id="faDateInput" type="month" value="${editingAsset ? editingAsset.acquiredDate : month}"
           style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Анхны өртөг (₮)</span>
-        <input id="faCostInput" type="number" step="1" placeholder="5000000"
+        <input id="faCostInput" type="number" step="1" placeholder="5000000" value="${editingAsset ? editingAsset.cost : ""}"
           style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-        <span>Ашиглах хугацаа (сар)</span>
-        <input id="faLifeInput" type="number" step="1" value="60"
+        <span>Хугацаа (сар)</span>
+        <input id="faLifeInput" type="number" step="1" value="${editingAsset ? editingAsset.usefulLifeMonths : (FIXED_ASSET_CATEGORIES[editingAsset?.category || "it"]?.defaultLifeMonths || 36)}"
+          style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Эхний хур. элэгдэл (заавал биш)</span>
+        <input id="faOpeningAccumInput" type="number" step="1" placeholder="Автомат" value="${editingAsset && editingAsset.openingAccumDep !== undefined ? editingAsset.openingAccumDep : ""}"
           style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Үлдэх өртөг (₮)</span>
-        <input id="faSalvageInput" type="number" step="1" value="0"
+        <input id="faSalvageInput" type="number" step="1" value="${editingAsset ? (editingAsset.salvage || 0) : 0}"
           style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;" />
       </label>
-      <button type="button" onclick="addFixedAssetFromForm('${month}')"
-        style="padding:7px 12px;border:none;border-radius:6px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer;">
-        + Нэмэх
-      </button>
+      <div style="display:flex;gap:6px;">
+        <button type="button" onclick="saveFixedAssetFromForm('${month}')"
+          style="flex:1;padding:7px 10px;border:none;border-radius:6px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer;">
+          ${editingAsset ? "Хадгалах" : "+ Нэмэх"}
+        </button>
+        ${editingAsset ? `<button type="button" onclick="cancelEditFixedAsset('${month}')"
+          style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0f172a;cursor:pointer;font-size:12px;">
+          Болих
+        </button>` : ""}
+      </div>
     </div>
 
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <thead>
           <tr style="background:#f1f5f9;text-align:left;">
-            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Нэр</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Хөрөнгө</th>
             <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Авсан сар</th>
             <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Анхны өртөг</th>
             <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Хугацаа</th>
             <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Сарын элэгдэл</th>
             <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Хур. элэгдэл</th>
-            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Үлдэгдэл өртөг</th>
+            <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;">Үлдэгдэл</th>
             <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:center;">Үйлдэл</th>
           </tr>
         </thead>
@@ -573,11 +685,37 @@ function renderFixedAssetsCard(pack, target) {
   `;
 }
 
-function addFixedAssetFromForm(monthYm = "") {
+function onFixedAssetCategoryChange() {
+  const cat = document.getElementById("faCategoryInput")?.value || "it";
+  const lifeEl = document.getElementById("faLifeInput");
+  if (lifeEl && !editingFixedAssetId && FIXED_ASSET_CATEGORIES[cat]) {
+    lifeEl.value = FIXED_ASSET_CATEGORIES[cat].defaultLifeMonths;
+  }
+}
+
+function startEditFixedAsset(id, monthYm = "") {
+  editingFixedAssetId = id;
+  renderFinancialStatementsPack(monthYm);
+}
+
+function cancelEditFixedAsset(monthYm = "") {
+  editingFixedAssetId = null;
+  renderFinancialStatementsPack(monthYm);
+}
+
+function saveFixedAssetFromForm(monthYm = "") {
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  if (state.fixedAssetLocks?.[month]) {
+    alert(`${month} сарын элэгдэл түгжигдсэн байна. Эхлээд түгжээг тайлна уу.`);
+    return;
+  }
+
+  const category = String(document.getElementById("faCategoryInput")?.value || "it");
   const name = String(document.getElementById("faNameInput")?.value || "").trim();
-  const acquiredDate = String(document.getElementById("faDateInput")?.value || monthYm || "2026-12").trim();
+  const acquiredDate = String(document.getElementById("faDateInput")?.value || month).trim();
   const cost = Number(document.getElementById("faCostInput")?.value || 0) || 0;
-  const usefulLifeMonths = Math.max(1, Number(document.getElementById("faLifeInput")?.value || 60) || 60);
+  const usefulLifeMonths = Math.max(1, Number(document.getElementById("faLifeInput")?.value || 36) || 36);
+  const rawOpeningAccum = String(document.getElementById("faOpeningAccumInput")?.value ?? "").trim();
   const salvage = Math.max(0, Number(document.getElementById("faSalvageInput")?.value || 0) || 0);
 
   if (!name || cost <= 0) {
@@ -587,32 +725,104 @@ function addFixedAssetFromForm(monthYm = "") {
 
   if (typeof state === "object" && state) {
     if (!Array.isArray(state.fixedAssets)) state.fixedAssets = [];
-    state.fixedAssets.push({
-      id: `fa_${Date.now()}`,
+    const payload = {
+      category,
       name,
       acquiredDate,
       cost,
       usefulLifeMonths,
       salvage
-    });
+    };
+    if (rawOpeningAccum !== "") {
+      payload.openingAccumDep = Math.max(0, Number(rawOpeningAccum) || 0);
+    }
+
+    if (editingFixedAssetId) {
+      state.fixedAssets = state.fixedAssets.map(a =>
+        a.id === editingFixedAssetId ? { ...a, ...payload, openingAccumDep: rawOpeningAccum === "" ? undefined : payload.openingAccumDep } : a
+      );
+      editingFixedAssetId = null;
+    } else {
+      state.fixedAssets.push({
+        id: `fa_${Date.now()}`,
+        status: "active",
+        ...payload
+      });
+    }
   }
 
-  if (typeof saveState === "function") saveState();
-  else if (typeof persistState === "function") persistState();
+  persistFinanceState();
+  renderFinancialStatementsPack(month);
+}
 
+function disposeFixedAsset(id, monthYm = "") {
   const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  if (state.fixedAssetLocks?.[month]) {
+    alert(`${month} сарын элэгдэл түгжигдсэн байна.`);
+    return;
+  }
+  if (typeof state === "object" && state && Array.isArray(state.fixedAssets)) {
+    state.fixedAssets = state.fixedAssets.map(a =>
+      a.id === id ? { ...a, status: "disposed", disposedMonth: month } : a
+    );
+  }
+  persistFinanceState();
   renderFinancialStatementsPack(month);
 }
 
 function deleteFixedAsset(id, monthYm = "") {
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  if (state.fixedAssetLocks?.[month]) {
+    alert(`${month} сарын элэгдэл түгжигдсэн байна.`);
+    return;
+  }
   if (typeof state === "object" && state && Array.isArray(state.fixedAssets)) {
     state.fixedAssets = state.fixedAssets.filter(a => a.id !== id);
   }
-  if (typeof saveState === "function") saveState();
-  else if (typeof persistState === "function") persistState();
-
-  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  if (editingFixedAssetId === id) editingFixedAssetId = null;
+  persistFinanceState();
   renderFinancialStatementsPack(month);
+}
+
+function toggleLockFixedAssetsMonth(monthYm = "") {
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  if (!state.fixedAssetLocks) state.fixedAssetLocks = {};
+  if (state.fixedAssetLocks[month]) {
+    delete state.fixedAssetLocks[month];
+  } else {
+    const prev = state.fixedAssetLocks;
+    state.fixedAssetLocks = {};
+    const summary = computeFixedAssetsSummary(month);
+    state.fixedAssetLocks = { ...prev, [month]: { ...summary, lockedAt: new Date().toISOString() } };
+  }
+  persistFinanceState();
+  renderFinancialStatementsPack(month);
+}
+
+function exportFixedAssetsCsv(monthYm = "") {
+  const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
+  const summary = computeFixedAssetsSummary(month);
+  const header = ["Нэр", "Ангилал", "Авсан сар", "Төлөв", "Анхны өртөг", "Хугацаа (сар)", "Сарын элэгдэл", "Хур. элэгдэл", "Үлдэгдэл өртөг"];
+  const lines = [header.join(",")].concat(
+    summary.rows.map(r => [
+      `"${String(r.name).replace(/"/g, '""')}"`,
+      `"${r.categoryLabel}"`,
+      r.acquiredDate,
+      r.status,
+      Math.round(r.cost),
+      r.usefulLifeMonths,
+      Math.round(r.monthlyDep),
+      Math.round(r.accumDep),
+      Math.round(r.nbv)
+    ].join(","))
+  );
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `fixed-assets-${month}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function saveOpeningBalancesFromForm(monthYm = "") {
@@ -630,9 +840,7 @@ function saveOpeningBalancesFromForm(monthYm = "") {
     };
   }
 
-  if (typeof saveState === "function") saveState();
-  else if (typeof persistState === "function") persistState();
-
+  persistFinanceState();
   const month = monthYm || document.querySelector('input[type="month"]')?.value || "2026-12";
   renderFinancialStatementsPack(month);
 }
@@ -651,8 +859,14 @@ function autoFillOpeningEquityGap(monthYm = "") {
 
 window.saveOpeningBalancesFromForm = saveOpeningBalancesFromForm;
 window.autoFillOpeningEquityGap = autoFillOpeningEquityGap;
-window.addFixedAssetFromForm = addFixedAssetFromForm;
+window.onFixedAssetCategoryChange = onFixedAssetCategoryChange;
+window.startEditFixedAsset = startEditFixedAsset;
+window.cancelEditFixedAsset = cancelEditFixedAsset;
+window.saveFixedAssetFromForm = saveFixedAssetFromForm;
+window.disposeFixedAsset = disposeFixedAsset;
 window.deleteFixedAsset = deleteFixedAsset;
+window.toggleLockFixedAssetsMonth = toggleLockFixedAssetsMonth;
+window.exportFixedAssetsCsv = exportFixedAssetsCsv;
 
 function renderFinancialStatementsPack(monthYm = "") {
   if (typeof buildFinancialStatementsPack !== "function") return null;
