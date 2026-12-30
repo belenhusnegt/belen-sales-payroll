@@ -128,6 +128,7 @@
   window.switchGroupTab = function (group, session) {
   if (group === "accounting") {
     activeGroup = "accounting";
+    window.__activeAcctSubTab = window.__activeAcctSubTab || "settings";
     if (typeof applyGroupChrome === "function") applyGroupChrome("accounting");
     if (typeof syncGroupButtons === "function") syncGroupButtons();
 
@@ -1231,8 +1232,16 @@ window.addEventListener("load", () => {
   setTimeout(injectExtraExpenseCategories, 200);
 });
 function syncAcctOverviewVisibility() {
-  const isAcct = typeof activeGroup !== "undefined" && activeGroup === "accounting";
-  const curSub = window.__activeAcctSubTab || "settings";
+  const acctPanel = document.getElementById("tab-accounting");
+  const isAcct =
+    (typeof activeGroup !== "undefined" && activeGroup === "accounting") ||
+    Boolean(acctPanel && acctPanel.classList.contains("active"));
+
+  if (!window.__activeAcctSubTab) {
+    window.__activeAcctSubTab = "settings";
+  }
+
+  const curSub = window.__activeAcctSubTab;
   const showPack = isAcct && curSub === "settings";
 
   const healthBanner = document.getElementById("dataHealthBanner");
@@ -1244,6 +1253,5 @@ function syncAcctOverviewVisibility() {
     document.querySelector("[data-financial-statements-pack]");
   if (pack) pack.style.display = showPack ? "" : "none";
 
-  const acctPanel = document.getElementById("tab-accounting");
   if (acctPanel && isAcct) acctPanel.style.display = "";
 }
