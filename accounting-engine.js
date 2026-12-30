@@ -1352,20 +1352,69 @@ function fmtAmt(n) {
 const AP_STORAGE_KEY = 'belen_ap_items_v1';
 let apFilterMode = 'all';
 
-function loadApItems() {
+function getApStateKey() {
   try {
-    const raw = localStorage.getItem(AP_STORAGE_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
+    const orgCode = localStorage.getItem('belen_active_org_code_v1') || 'org_default_v1';
+    return `belen_sales_payroll_v13_${orgCode}`;
+  } catch (_) {
+    return 'belen_sales_payroll_v13_org_default_v1';
   }
 }
 
-function saveApItems(items) {
-  localStorage.setItem(AP_STORAGE_KEY, JSON.stringify(items));
+function loadApItems() {
+  try {
+    if (typeof state === 'object' && state && Array.isArray(state.apBills)) {
+      return state.apBills;
+    }
+    const rawState = localStorage.getItem(getApStateKey());
+    if (rawState) {
+      const parsed = JSON.parse(rawState);
+      if (Array.isArray(parsed.apBills)) return parsed.apBills;
+    }
+  } catch (_) {}
+  return [];
 }
 
+function saveApItems(items) {
+  const arr = Array.isArray(items) ? items : [];
+  try {
+    if (typeof state === 'object' && state) {
+      state.apBills = arr;
+    }
+    const key = getApStateKey();
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      parsed.apBills = arr;
+      localStorage.setItem(key, JSON.stringify(parsed));
+    }
+  } catch (_) {}
+}
+window.getApJournalEntries = function getApJournalEntries() {
+  const bills = loadApItems();
+  const entries = [];
+  for (const b of bills) {
+    const amount = Number(b.amount || 0);
+    if (!amount) continue;
+    const hasVat = Boolean(b.hasVat);
+    const expenseAcc = String(b.expenseAcc || '7209');
+    const vatAmt = hasVat ? Math.round(amount - amount / 1.1) : 0;
+    const netAmt = amount - vatAmt;
+    const base = {
+      id: b.id,
+      date: b.dueDate || '',
+      doc: b.doc || '',
+      vendor: b.vendor || '',
+      paid: Boolean(b.paid)
+    };
+    if (vatAmt > 0) {
+      entries.push({ ...base, account: '1405', debit: vatAmt, credit: 0 });
+    }
+    entries.push({ ...base, account: expenseAcc, debit: netAmt, credit: 0 });
+    entries.push({ ...base, account: '2101', debit: 0, credit: amount });
+  }
+  return entries;
+};
 function ensureApAgingCard() {
   if (document.getElementById('apAgingCard')) return;
   const arHeading = Array.from(document.querySelectorAll('h2, h3, div'))
