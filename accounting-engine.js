@@ -2081,4 +2081,3 @@ function ensureApAgingCard() {
   `;
   mount.appendChild(wrap.firstElementChild);
 }
-с
