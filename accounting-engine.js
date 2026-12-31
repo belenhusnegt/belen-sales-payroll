@@ -231,10 +231,40 @@ function assertPeriodOpen(dateOrMonth, actionLabel = "бичилт хийх") {
       );
     }
   }
-function getClosingEntries(monthKey) {
+  function getClosingStorageKey() {
     const st = getStateRef();
-    const map = st.closingEntries && typeof st.closingEntries === "object" ? st.closingEntries : {};
-    return Array.isArray(map[monthKey]) ? map[monthKey] : [];
+    const orgId =
+      st.currentOrgId ||
+      (typeof global.getStorageKey === "function"
+        ? String(global.getStorageKey()).replace(/^belen_sales_payroll_v13_/, "")
+        : "") ||
+      localStorage.getItem("belen_active_org_code_v1") ||
+      "org_default_v1";
+    return `belen_closing_entries_${orgId}`;
+  }
+
+  function saveClosingEntriesMap(mapObj) {
+    const st = getStateRef();
+    st.closingEntries = mapObj;
+    try {
+      localStorage.setItem(getClosingStorageKey(), JSON.stringify(mapObj));
+    } catch (_) {}
+  }
+function getClosingEntries(monthKey) {
+    const m = String(monthKey || "").slice(0, 7);
+    if (!m) return [];
+    const st = getStateRef();
+    if (st.closingEntries && Array.isArray(st.closingEntries[m])) {
+      return st.closingEntries[m];
+    }
+    try {
+      const raw = localStorage.getItem(getClosingStorageKey());
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed?.[m]) ? parsed[m] : [];
+    } catch (_) {
+      return [];
+    }
   }
 
   function generateClosingEntries(monthKey) {
@@ -314,8 +344,16 @@ function getClosingEntries(monthKey) {
       });
     }
 
-    if (!st.closingEntries || typeof st.closingEntries !== "object") st.closingEntries = {};
-    st.closingEntries[m] = lines;
+   let mapObj = {};
+    try {
+      const raw = localStorage.getItem(getClosingStorageKey());
+      if (raw) mapObj = JSON.parse(raw) || {};
+    } catch (_) {}
+    if (st.closingEntries && typeof st.closingEntries === "object") {
+      mapObj = { ...mapObj, ...st.closingEntries };
+    }
+    mapObj[m] = lines;
+    saveClosingEntriesMap(mapObj);
 
     if (typeof global.saveState === "function") global.saveState();
     if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
