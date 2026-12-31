@@ -38,10 +38,13 @@
     depositAdvance: "1409",    // Урьдчилгаа төлбөр / Барьцаа (1401-ээс тусад нь)
     dividendDraw: "3301",      // Ногдол ашиг / Эзний татан авалт
     staffAdvance: "1406",      // Ажилчдын урьдчилгаа (1405-аас тусад нь)
-    fxDiff: "6009"             // Валютын ханшийн зөрүү
+    fxDiff: "6009",             // Валютын ханшийн зөрүү
+   incomeSummary: "3401",     // Орлого, зарлагын нэгдсэн данс
+    retainedEarnings: "3402"   // Хуримтлагдсан ашиг / алдагдал
   };
 
   let activeSubTab = "settings"; // settings | journal | aging | tax
+  let showClosingEntries = false; // Журнал & Баланс дээр 3401 хаалтыг харуулах эсэх
 
   function getStateRef() {
     return global.state && typeof global.state === "object" ? global.state : {};
@@ -228,7 +231,118 @@ function assertPeriodOpen(dateOrMonth, actionLabel = "бичилт хийх") {
       );
     }
   }
+function getClosingEntries(monthKey) {
+    const st = getStateRef();
+    const map = st.closingEntries && typeof st.closingEntries === "object" ? st.closingEntries : {};
+    return Array.isArray(map[monthKey]) ? map[monthKey] : [];
+  }
 
+  function generateClosingEntries(monthKey) {
+    const m = String(monthKey || getCurrentMonthKey()).slice(0, 7);
+    if (!m) return;
+    const st = getStateRef();
+    const cfg = getOrgAccountingSettings();
+    const acc = cfg.accountMap;
+    const sumAcc = acc.incomeSummary || "3401";
+    const reAcc = acc.retainedEarnings || "3402";
+
+    // Хаалтын бичилтгүйгээр тухайн сарын цэвэр гүйлгээг бодно
+    const prevShow = showClosingEntries;
+    showClosingEntries = false;
+    const tb = buildTrialBalance(m);
+    showClosingEntries = prevShow;
+
+    const closeDate = `${m}-28`;
+    const lines = [];
+    let totalRev = 0;
+    let totalExp = 0;
+
+    for (const r of tb.rows) {
+      const code = String(r.account || "");
+      const netCr = r.credit - r.debit;
+      const netDr = r.debit - r.credit;
+
+      // Орлогын данс (4xxx): Дт 4xxx / Кт 3401
+      if (code.startsWith("4") && netCr > 0) {
+        lines.push({
+          date: closeDate,
+          doc: `CLOSE-${m}`,
+          desc: `Орлого хаах (${code} → ${sumAcc})`,
+          debitAcc: code,
+          creditAcc: sumAcc,
+          amount: netCr,
+          isClosing: true
+        });
+        totalRev += netCr;
+      }
+
+      // Зардлын данс (5xxx, 6xxx, 7xxx): Дт 3401 / Кт 5/6/7xxx
+      if (/^[567]/.test(code) && netDr > 0) {
+        lines.push({
+          date: closeDate,
+          doc: `CLOSE-${m}`,
+          desc: `Зардал хаах (${code} → ${sumAcc})`,
+          debitAcc: sumAcc,
+          creditAcc: code,
+          amount: netDr,
+          isClosing: true
+        });
+        totalExp += netDr;
+      }
+    }
+
+    const netProfit = totalRev - totalExp;
+    if (netProfit > 0) {
+      lines.push({
+        date: closeDate,
+        doc: `CLOSE-${m}`,
+        desc: `Цэвэр ашиг хаах (${sumAcc} → ${reAcc})`,
+        debitAcc: sumAcc,
+        creditAcc: reAcc,
+        amount: netProfit,
+        isClosing: true
+      });
+    } else if (netProfit < 0) {
+      lines.push({
+        date: closeDate,
+        doc: `CLOSE-${m}`,
+        desc: `Цэвэр алдагдал хаах (${reAcc} → ${sumAcc})`,
+        debitAcc: reAcc,
+        creditAcc: sumAcc,
+        amount: Math.abs(netProfit),
+        isClosing: true
+      });
+    }
+
+    if (!st.closingEntries || typeof st.closingEntries !== "object") st.closingEntries = {};
+    st.closingEntries[m] = lines;
+
+    if (typeof global.saveState === "function") global.saveState();
+    if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+    showClosingEntries = true;
+    renderAccountingTab();
+
+    if (typeof global.showToast === "function") {
+      global.showToast(`${m} сарын хаалтын бичилт (${sumAcc}→${reAcc}) үүслээ. (${lines.length} мөр)`);
+    }
+  }
+
+  function clearClosingEntries(monthKey) {
+    const m = String(monthKey || getCurrentMonthKey()).slice(0, 7);
+    const st = getStateRef();
+    if (st.closingEntries && st.closingEntries[m]) {
+      delete st.closingEntries[m];
+      if (typeof global.saveState === "function") global.saveState();
+      if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+    }
+    showClosingEntries = false;
+    renderAccountingTab();
+  }
+
+  function toggleShowClosingEntries(val) {
+    showClosingEntries = Boolean(val);
+    renderAccountingTab();
+  }
   // Өртөг ба ББӨ (COGS) тооцоолол: Дундаж өртөг / FIFO
   function computeProductValuation(productId, branchFilter = "", method = null) {
     const st = getStateRef();
@@ -505,6 +619,12 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
       pushLine(date, doc, desc, expAcc, apAcc, total);
     }
   }
+    if (showClosingEntries && monthPrefix) {
+      const closing = getClosingEntries(monthPrefix);
+      for (const cl of closing) {
+        entries.push({ ...cl });
+      }
+    }
     return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }
 
@@ -1075,9 +1195,13 @@ const navHTML = hasExternalAcctSubTabs ? "" : `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <b>Нягтлангийн бодлогын тохиргоо & Сар хаалт (${esc(m)})</b>
-            <button type="button" class="${closed ? "btn-warn" : "btn-primary"} btn-sm" onclick="AccountingEngine.toggleClosePeriod('${esc(m)}')">
-              ${closed ? "🔓 Сар нээх" : "🔒 Сар түгжих"}
-            </button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.generateClosingEntries('${esc(m)}')">🧾 Хаалтын бичилт (3401)</button>
+              <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.clearClosingEntries('${esc(m)}')">↩ Хаалт буцаах</button>
+              <button type="button" class="${closed ? "btn-warn" : "btn-primary"} btn-sm" onclick="AccountingEngine.toggleClosePeriod('${esc(m)}')">
+                ${closed ? "🔓 Сар нээх" : "🔒 Сар түгжих"}
+              </button>
+            </div>
           </div>
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:12px;">
             <label>Байгууллагын нэр<br><input type="text" value="${esc(cfg.org_name)}" onchange="AccountingEngine.setOrgAccountingSettings({ org_name: this.value })" style="width:100%;" /></label>
@@ -1141,6 +1265,9 @@ const navHTML = hasExternalAcctSubTabs ? "" : `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <b>Гүйлгээ баланс (${esc(m)}) — <span style="color:${tb.balanced ? "var(--success)" : "var(--danger)"};">${tb.balanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ"}</span></b>
             <div style="display:flex; gap:6px;">
+            <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
+                <input type="checkbox" ${showClosingEntries ? "checked" : ""} onchange="AccountingEngine.toggleShowClosingEntries(this.checked)" /> Хаалтын дараах (3401)
+              </label>
               <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportTrialBalanceCSV('${esc(m)}')">Баланс CSV</button>
               <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportJournalCSV('${esc(m)}')">Журнал CSV</button>
             </div>
@@ -1345,7 +1472,10 @@ function fmtAmt(n) {
     renderAccountingTab,
     showLedgerModal: showAccountLedgerModal,
     hideLedgerModal: hideAccountLedgerModal,
-    assertPeriodOpen
+    assertPeriodOpen,
+    generateClosingEntries,
+    clearClosingEntries,
+    toggleShowClosingEntries
     };
   global.renderAccountingTab = renderAccountingTab;
 })(window);
