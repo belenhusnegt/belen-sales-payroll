@@ -3,7 +3,7 @@
 //  1. Тохиргоо (НӨАТ-тэй/гүй, Өртгийн арга: Дундаж өртөг / FIFO, Байгууллагын НДШ хувь, Дансны төлөвлөгөө)
 //  2. Сар хаалтын түгжээ (Period Lock) ба Хаалтын түүх (Close Logs)
 //  3. Өртөг болон ББӨ (COGS) тооцоолол (WEIGHTED_AVG / FIFO)
-//  4. Автомат журнал бичилт (Дт/Кт) ба Гүйлгээ баланс (Trial Balance)
+//  4. Автомат журнал бичилт (Дт/Кт) ба Гүйлгээ баланс (Trial Balance) + Үлдэгдэл дансны горим
 //  5. Хаалтын өмнөх чек (Pre-close checklist) + Давхардсан гүйлгээ илрүүлэгч (Duplicate Guard)
 //  6. Авлага насжилт (AR Aging: 0-30, 31-60, 61-90, 90+)
 //  7. Татварын ба НДШ-ийн тайлангийн бэлтгэл + CSV экспорт (НӨАТ TT-03a, ХХОАТ TT-11, НДШ НД-8)
@@ -45,6 +45,8 @@
 
   let activeSubTab = "settings"; // settings | journal | aging | tax
   let showClosingEntries = false; // Журнал & Баланс дээр 3401 хаалтыг харуулах эсэх
+  let trialBalanceMode = "gross"; // gross | closing | balances
+  let showZeroBalances = false; // Үлдэгдэл дансны горимд 0 үлдэгдэлтэй данс харуулах эсэх
 
   function getStateRef() {
     return global.state && typeof global.state === "object" ? global.state : {};
@@ -278,9 +280,12 @@ function getClosingEntries(monthKey) {
 
     // Хаалтын бичилтгүйгээр тухайн сарын цэвэр гүйлгээг бодно
     const prevShow = showClosingEntries;
+    const prevMode = trialBalanceMode;
     showClosingEntries = false;
+    trialBalanceMode = "gross";
     const tb = buildTrialBalance(m);
     showClosingEntries = prevShow;
+    trialBalanceMode = prevMode;
 
     const closeDate = `${m}-28`;
     const lines = [];
@@ -358,6 +363,7 @@ function getClosingEntries(monthKey) {
     if (typeof global.saveState === "function") global.saveState();
     if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
     showClosingEntries = true;
+    trialBalanceMode = "closing";
     renderAccountingTab();
 
     if (typeof global.showToast === "function") {
@@ -368,17 +374,38 @@ function getClosingEntries(monthKey) {
   function clearClosingEntries(monthKey) {
     const m = String(monthKey || getCurrentMonthKey()).slice(0, 7);
     const st = getStateRef();
-    if (st.closingEntries && st.closingEntries[m]) {
-      delete st.closingEntries[m];
-      if (typeof global.saveState === "function") global.saveState();
-      if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
+    let mapObj = {};
+    try {
+      const raw = localStorage.getItem(getClosingStorageKey());
+      if (raw) mapObj = JSON.parse(raw) || {};
+    } catch (_) {}
+    if (st.closingEntries && typeof st.closingEntries === "object") {
+      mapObj = { ...mapObj, ...st.closingEntries };
     }
+    delete mapObj[m];
+    saveClosingEntriesMap(mapObj);
+    if (typeof global.saveState === "function") global.saveState();
+    if (typeof global.scheduleCloudSave === "function") global.scheduleCloudSave();
     showClosingEntries = false;
+    trialBalanceMode = "gross";
     renderAccountingTab();
   }
 
   function toggleShowClosingEntries(val) {
     showClosingEntries = Boolean(val);
+    trialBalanceMode = showClosingEntries ? "closing" : "gross";
+    renderAccountingTab();
+  }
+
+  function setTrialBalanceMode(mode) {
+    const allowed = ["gross", "closing", "balances"];
+    trialBalanceMode = allowed.includes(mode) ? mode : "gross";
+    showClosingEntries = trialBalanceMode !== "gross";
+    renderAccountingTab();
+  }
+
+  function toggleShowZeroBalances(val) {
+    showZeroBalances = Boolean(val);
     renderAccountingTab();
   }
   // Өртөг ба ББӨ (COGS) тооцоолол: Дундаж өртөг / FIFO
@@ -692,6 +719,63 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
     };
   }
 
+  // Үлдэгдэл дансны баланс (Ending Balance Accounts: 1xxx, 2xxx, 3xxx + цэвэр үлдэгдэл)
+  function buildEndingBalanceReport(monthPrefix = "", includeZero = false) {
+    const m = String(monthPrefix || getCurrentMonthKey()).slice(0, 7);
+    const closingLines = getClosingEntries(m);
+    const hasClosing = closingLines.length > 0;
+
+    // Хаалтын бичилтийг оролцуулан тухайн сарын нийт эргэлтээс данс бүрийн цэвэр үлдэгдлийг авна
+    const prevShow = showClosingEntries;
+    showClosingEntries = true;
+    const tb = buildTrialBalance(m);
+    showClosingEntries = prevShow;
+
+    let assetTotal = 0;
+    let liabilityEquityTotal = 0;
+    const rawRows = [];
+
+    for (const r of tb.rows) {
+      const code = String(r.account || "");
+      const net = r.debit - r.credit; // (+) Дебет үлдэгдэл, (-) Кредит үлдэгдэл
+      const drBal = net > 0 ? net : 0;
+      const crBal = net < 0 ? Math.abs(net) : 0;
+      const isBalanceAccount = /^[123]/.test(code);
+
+      if (code.startsWith("1")) assetTotal += drBal - crBal;
+      if (/^[23]/.test(code)) liabilityEquityTotal += crBal - drBal;
+
+      if (!isBalanceAccount && !includeZero) continue;
+      if (net === 0 && !includeZero) continue;
+
+      rawRows.push({
+        account: code,
+        debit: r.debit,
+        credit: r.credit,
+        net,
+        debitBalance: drBal,
+        creditBalance: crBal,
+        isBalanceAccount
+      });
+    }
+
+    const rows = rawRows.sort((a, b) => a.account.localeCompare(b.account));
+    const debitTotal = rows.reduce((s, r) => s + r.debitBalance, 0);
+    const creditTotal = rows.reduce((s, r) => s + r.creditBalance, 0);
+
+    return {
+      month: m,
+      hasClosing,
+      rows,
+      debitTotal,
+      creditTotal,
+      assetTotal,
+      liabilityEquityTotal,
+      diff: debitTotal - creditTotal,
+      balanced: debitTotal === creditTotal
+    };
+  }
+
   // Давхардсан гүйлгээ / баримт илрүүлэгч (Duplicate Guard)
   function detectDuplicates(monthPrefix = "") {
     const inMonth = (d) => !monthPrefix || String(d || "").startsWith(monthPrefix);
@@ -938,6 +1022,14 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
 
   function exportTrialBalanceCSV(monthPrefix) {
     const m = monthPrefix || getCurrentMonthKey();
+    if (trialBalanceMode === "balances") {
+      const rep = buildEndingBalanceReport(m, showZeroBalances);
+      const lines = ["Данс,Дебет үлдэгдэл,Кредит үлдэгдэл,Цэвэр зөрүү"];
+      rep.rows.forEach(r => lines.push([r.account, r.debitBalance, r.creditBalance, r.net].join(",")));
+      lines.push(`НИЙТ,${rep.debitTotal},${rep.creditTotal},${rep.diff}`);
+      downloadCsv(`ending_balances_${m}.csv`, lines);
+      return;
+    }
     const tb = buildTrialBalance(m);
     const lines = ["Данс,Дебет,Кредит"];
     tb.rows.forEach(r => lines.push([r.account, r.debit, r.credit].join(",")));
@@ -1298,27 +1390,76 @@ const navHTML = hasExternalAcctSubTabs ? "" : `
       `;
     } else if (activeSubTab === "journal") {
       const entries = buildJournalEntries(m);
+      const isBalancesMode = trialBalanceMode === "balances";
+      const balRep = isBalancesMode ? buildEndingBalanceReport(m, showZeroBalances) : null;
+      const modeTitle = isBalancesMode
+        ? `Үлдэгдэл дансны баланс (${esc(m)})`
+        : (trialBalanceMode === "closing"
+          ? `Хаалтын дараах гүйлгээ баланс (${esc(m)})`
+          : `Гүйлгээ баланс (${esc(m)})`);
+      const activeBalanced = isBalancesMode ? balRep.balanced : tb.balanced;
+
       bodyHtml = `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <b>Гүйлгээ баланс (${esc(m)}) — <span style="color:${tb.balanced ? "var(--success)" : "var(--danger)"};">${tb.balanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ"}</span></b>
-            <div style="display:flex; gap:6px;">
-            <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
-                <input type="checkbox" ${showClosingEntries ? "checked" : ""} onchange="AccountingEngine.toggleShowClosingEntries(this.checked)" /> Хаалтын дараах (3401)
-              </label>
+            <b>${modeTitle} — <span style="color:${activeBalanced ? "var(--success)" : "var(--danger)"};">${activeBalanced ? "ТЭНЦСЭН" : "ЗӨРҮҮТЭЙ"}</span></b>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <div style="display:inline-flex; border:1px solid var(--border, #cbd5e1); border-radius:6px; overflow:hidden;">
+                <button type="button" class="${trialBalanceMode === "gross" ? "btn-primary" : "btn-light"} btn-sm" style="border-radius:0;border:0;" onclick="AccountingEngine.setTrialBalanceMode('gross')">Эргэлт</button>
+                <button type="button" class="${trialBalanceMode === "closing" ? "btn-primary" : "btn-light"} btn-sm" style="border-radius:0;border:0;" onclick="AccountingEngine.setTrialBalanceMode('closing')">Хаалттай (3401)</button>
+                <button type="button" class="${trialBalanceMode === "balances" ? "btn-primary" : "btn-light"} btn-sm" style="border-radius:0;border:0;" onclick="AccountingEngine.setTrialBalanceMode('balances')">Үлдэгдэл данс</button>
+              </div>
+              ${isBalancesMode ? `
+                <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer; white-space:nowrap;">
+                  <input type="checkbox" ${showZeroBalances ? "checked" : ""} onchange="AccountingEngine.toggleShowZeroBalances(this.checked)" /> 0 үлдэгдэлтэйг харуулах
+                </label>
+              ` : `
+                <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; white-space:nowrap;">
+                  <input type="checkbox" ${showClosingEntries ? "checked" : ""} onchange="AccountingEngine.toggleShowClosingEntries(this.checked)" /> Хаалтын дараах (3401)
+                </label>
+              `}
               <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportTrialBalanceCSV('${esc(m)}')">Баланс CSV</button>
               <button type="button" class="btn-light btn-sm" onclick="AccountingEngine.exportJournalCSV('${esc(m)}')">Журнал CSV</button>
             </div>
           </div>
-          <table>
-            <thead><tr><th>Данс</th><th class="right">Дебет</th><th class="right">Кредит</th></tr></thead>
-            <tbody>
-              ${tb.rows.length === 0
-                ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
-                : tb.rows.map(r => `<tr><td><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">${esc(r.account)}</button></td><td class="right">${fmtMoney(r.debit)}</td><td class="right">${fmtMoney(r.credit)}</td></tr>`).join("") +
-                  `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
-            </tbody>
-          </table>
+          ${isBalancesMode ? `
+            ${!balRep.hasClosing ? `
+              <div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fffbeb;border:1px solid #f59e0b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;">
+                <span><b>Анхаар:</b> ${esc(m)} сарын хаалтын бичилт (3401) үүсээгүй тул зөвхөн 1xxx–3xxx дансуудыг үлдэгдлээр харуулж байна.</span>
+                <button type="button" class="btn-primary btn-sm" onclick="AccountingEngine.generateClosingEntries('${esc(m)}')">🧾 Хаалтын бичилт (3401)</button>
+              </div>
+            ` : ""}
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:10px;">
+              <div class="kpi"><div class="muted">Нийт Актив (1xxx)</div><b>${fmtMoney(balRep.assetTotal)}</b></div>
+              <div class="kpi"><div class="muted">Пассив + Өмч (2xxx–3xxx)</div><b>${fmtMoney(balRep.liabilityEquityTotal)}</b></div>
+              <div class="kpi"><div class="muted">Тэнцлийн зөрүү</div><b style="color:${balRep.diff === 0 ? "var(--success)" : "var(--danger)"};">${fmtMoney(balRep.diff)}</b></div>
+            </div>
+            <table>
+              <thead><tr><th>Данс</th><th class="right">Дебет үлдэгдэл</th><th class="right">Кредит үлдэгдэл</th><th class="right">Цэвэр зөрүү</th></tr></thead>
+              <tbody>
+                ${balRep.rows.length === 0
+                  ? '<tr><td colspan="4" class="muted">Үлдэгдэлтэй данс алга.</td></tr>'
+                  : balRep.rows.map(r => `
+                    <tr>
+                      <td><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">${esc(r.account)}</button></td>
+                      <td class="right">${r.debitBalance ? fmtMoney(r.debitBalance) : "—"}</td>
+                      <td class="right">${r.creditBalance ? fmtMoney(r.creditBalance) : "—"}</td>
+                      <td class="right">${r.net >= 0 ? fmtMoney(r.net) : "-" + fmtMoney(Math.abs(r.net))}</td>
+                    </tr>`).join("") +
+                    `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(balRep.debitTotal)}</td><td class="right">${fmtMoney(balRep.creditTotal)}</td><td class="right">${fmtMoney(balRep.diff)}</td></tr>`}
+              </tbody>
+            </table>
+          ` : `
+            <table>
+              <thead><tr><th>Данс</th><th class="right">Дебет</th><th class="right">Кредит</th></tr></thead>
+              <tbody>
+                ${tb.rows.length === 0
+                  ? '<tr><td colspan="3" class="muted">Сонгосон сард гүйлгээ алга.</td></tr>'
+                  : tb.rows.map(r => `<tr><td><button type="button" class="btn-light btn-sm" onclick="AccountingEngine.showLedgerModal('${esc(r.account)}')">${esc(r.account)}</button></td><td class="right">${fmtMoney(r.debit)}</td><td class="right">${fmtMoney(r.credit)}</td></tr>`).join("") +
+                    `<tr class="total-row"><td>НИЙТ</td><td class="right">${fmtMoney(tb.debitTotal)}</td><td class="right">${fmtMoney(tb.creditTotal)}</td></tr>`}
+              </tbody>
+            </table>
+          `}
         </div>
         <div class="card">
           <b>Автомат журнал бичилт (${entries.length} мөр)</b>
@@ -1494,6 +1635,7 @@ function fmtAmt(n) {
     computeProductValuation,
     buildJournalEntries,
     buildTrialBalance,
+    buildEndingBalanceReport,
     detectDuplicates,
     runPreCloseChecklist,
     buildArAging,
@@ -1513,7 +1655,9 @@ function fmtAmt(n) {
     assertPeriodOpen,
     generateClosingEntries,
     clearClosingEntries,
-    toggleShowClosingEntries
+    toggleShowClosingEntries,
+    setTrialBalanceMode,
+    toggleShowZeroBalances
     };
   global.renderAccountingTab = renderAccountingTab;
 })(window);
@@ -1937,3 +2081,4 @@ function ensureApAgingCard() {
   `;
   mount.appendChild(wrap.firstElementChild);
 }
+с
