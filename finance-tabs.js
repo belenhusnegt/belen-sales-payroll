@@ -138,7 +138,7 @@
       const tabs = [
         ["settings", "1. Тохиргоо & Хаалт"],
         ["journal", "2. Журнал & Баланс"],
-        ["aging", "3. Авлага (AR Aging)"],
+        ["aging", "3. Авлага ба өглөг"],
         ["tax", "4. Татвар, НДШ & Ордер"]
       ];
       sub.innerHTML = tabs.map(([key, label]) =>
