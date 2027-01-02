@@ -305,14 +305,17 @@ function markNewSaleCard() {
     markNewSaleCard();
     bindEmptyProductSelectGuards();
   }
- if (document.body) {
-  new MutationObserver(runUiGuards).observe(document.body, {
-    childList: true,
-    subtree: true,
-  });
-}
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", runUiGuards);
-} else {
-  runUiGuards();
-}
+
+  if (document.body) {
+    new MutationObserver(runUiGuards).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runUiGuards);
+  } else {
+    runUiGuards();
+  }
+})();
