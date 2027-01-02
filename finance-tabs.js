@@ -48,19 +48,19 @@
   }
 
   function getTabCatalog(session) {
-    const tabs = [
-     const tabs = [
-      { id: "dashboard", group: "sales",   label: "1. Хяналтын самбар & Борлуулалт" },
-      { id: "kpi",       group: "sales",   label: "2. KPI & Урамшуулал" },
-      { id: "reports",   group: "sales",   label: "3. Бүтээгдэхүүн & Харилцагч" },
-      { id: "inventory", group: "sales",   label: "4. Бараа материал & Үлдэгдэл" },
+  const tabs = [
+    { id: "dashboard", group: "sales",   label: "1. Хяналтын самбар & Борлуулалт" },
+    { id: "kpi",       group: "sales",   label: "2. KPI & Урамшуулал" },
+    { id: "reports",   group: "sales",   label: "3. Бүтээгдэхүүн & Харилцагч" },
+    { id: "inventory", group: "sales",   label: "4. Бараа материал & Үлдэгдэл" },
 
-      { id: "reconcile", group: "finance", label: "1. Дансны хуулга тулгалт" },
-      { id: "payroll",   group: "finance", label: "2. Цалин & Баг" },
-      { id: "cash",      group: "finance", label: "3. Касс & Банк" },
-      { id: "admin",     group: "finance", label: "4. Эрх & Салбар (Админ)" }
-    ];
-
+    { id: "reconcile", group: "finance", label: "1. Дансны хуулга тулгалт" },
+    { id: "payroll",   group: "finance", label: "2. Цалин & Баг" },
+    { id: "cash",      group: "finance", label: "3. Касс & Банк" },
+    { id: "admin",     group: "finance", label: "4. Эрх & Салбар (Админ)" }
+  ];
+  return tabs;
+}
     if (canAccessFinanceClosing(session)) {
       tabs.push({
         id: "finance-closing",
