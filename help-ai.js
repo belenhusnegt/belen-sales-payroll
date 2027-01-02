@@ -2,7 +2,7 @@
   if (document.getElementById("mardoAiBtn")) return;
 
   // Дараа нь Supabase Edge Function хаягаа энд тавина
-  const MARDO_AI_ENDPOINT = "";
+  const MARDO_AI_ENDPOINT = "https://nuqpdgcjxufwvajqfdsm.supabase.co/functions/v1/mardo-assistant";
 
   // 1. Хөвөгч товч ба чат цонхны загвар (CSS)
   const style = document.createElement("style");
