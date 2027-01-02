@@ -1350,7 +1350,7 @@ const navHTML = hasExternalAcctSubTabs ? "" : `
   <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
     <button type="button" class="${activeSubTab === "settings" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('settings')">1. Тохиргоо & Хаалт</button>
     <button type="button" class="${activeSubTab === "journal" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('journal')">2. Журнал & Баланс</button>
-    <button type="button" class="${activeSubTab === "aging" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('aging')">3. Авлага (AR Aging)</button>
+    === "aging" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('aging')">3. Авлага ба өглөг</button>
     <button type="button" class="${activeSubTab === "tax" ? "btn-primary" : "btn-light"} btn-sm" onclick="AccountingEngine.setSubTab('tax')">4. Татвар, НДШ & Ордер</button>
   </div>
 `;
