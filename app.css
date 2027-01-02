@@ -465,3 +465,17 @@
 .sales-table-clean td:last-child {
   white-space: nowrap;
 }
+/* + Шинэ борлуулалт бүртгэх хэсгийг ялгах */
+.new-sale-card,
+[data-section="new-sale"] {
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 76px);
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #1d4ed8;
+  box-shadow: 0 6px 18px rgba(29, 78, 216, 0.08);
+}
+
+.new-sale-card input,
+.new-sale-card select,
+.new-sale-card textarea {
+  background-color: #ffffff;
+}
