@@ -59,8 +59,7 @@
     { id: "cash",      group: "finance", label: "3. Касс & Банк" },
     { id: "admin",     group: "finance", label: "4. Эрх & Салбар (Админ)" }
   ];
-  return tabs;
-}
+
     if (canAccessFinanceClosing(session)) {
       tabs.push({
         id: "finance-closing",
