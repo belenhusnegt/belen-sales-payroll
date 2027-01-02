@@ -292,10 +292,21 @@ window.applyPulledCloudState = applyPulledCloudState;
       });
     });
   }
+function markNewSaleCard() {
+    document.querySelectorAll(".card").forEach((card) => {
+      const text = (card.textContent || "").trim();
+      if (/Шинэ борлуулалт бүртгэх/.test(text.slice(0, 160))) {
+        card.classList.add("new-sale-card");
+      }
+    });
+  }
 
-  bindEmptyProductSelectGuards();
+  function runUiGuards() {
+    markNewSaleCard();
+    bindEmptyProductSelectGuards();
+  }
   if (document.body) {
-    new MutationObserver(bindEmptyProductSelectGuards).observe(document.body, {
+    new MutationObserver(runUiGuards)
       childList: true,
       subtree: true,
     });
