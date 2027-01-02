@@ -287,7 +287,6 @@ window.applyPulledCloudState = applyPulledCloudState;
             window.openMardoAssistantWithPrompt(
                 "Эхлээд бараа материалаа бүртгэнэ үү. **Борлуулалт → 4. Бараа материал & Үлдэгдэл** таб руу орж бараагаа нэмнэ үү."
              );
-            );
           }
         }
       });
