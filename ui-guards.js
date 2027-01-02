@@ -311,3 +311,8 @@ function markNewSaleCard() {
     subtree: true,
   });
 }
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", runUiGuards);
+} else {
+  runUiGuards();
+}
