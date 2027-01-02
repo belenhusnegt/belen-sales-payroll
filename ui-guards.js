@@ -285,7 +285,8 @@ window.applyPulledCloudState = applyPulledCloudState;
           selectEl.blur();
           if (typeof window.openMardoAssistantWithPrompt === "function") {
             window.openMardoAssistantWithPrompt(
-              "Эхлээд бараа материалаа бүртгэнэ үү. **Борлуулалт → 3. Бүтээгдэхүүн & Харилцагч** эсвэл **4. Бараа материал & Үлдэгдэл** таб руу орж бараагаа нэмнэ үү."
+                "Эхлээд бараа материалаа бүртгэнэ үү. **Борлуулалт → 4. Бараа материал & Үлдэгдэл** таб руу орж бараагаа нэмнэ үү."
+             );
             );
           }
         }
