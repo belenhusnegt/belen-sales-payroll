@@ -65,18 +65,23 @@
       </div>
     </div>
     <div class="top-actions">
-      <span class="user-chip" id="currentUserChip">Хэрэглэгч: —</span>
-      <span id="dbStatus" class="badge b-warn">Холбогдож байна...</span>
-      <button class="btn-light btn-sm no-print" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
-      <button class="btn-light btn-sm no-print" onclick="manualCloudPull()">Үүлнээс татах</button>
-      <button class="btn-light btn-sm no-print" onclick="exportAllJSON()">JSON нөөцлөх</button>
-      <label class="btn-light btn-sm no-print" style="margin:0; cursor:pointer;">
-        JSON сэргээх <input type="file" accept=".json" style="display:none;" onchange="importAllJSON(event)" />
-      </label>
-      <button class="btn-light btn-sm no-print" type="button" id="btnOrgMeta" onclick="openOrgMetaModal()">Реквизит</button>
-      <button class="btn-light btn-sm no-print" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
-      <button class="btn-danger btn-sm no-print" onclick="handleAuthLogout()">Гарах</button>
-    </div>
+        <span class="user-chip" id="currentUserChip">Хэрэглэгч: -</span>
+        <span id="dbStatus" class="badge b-warn">Холбогдож байна...</span>
+        <button class="btn-light btn-sm no-print" id="btnGuardToggle" onclick="toggleGuardMode()">Хяналтын горим: Нээлттэй</button>
+        <button class="btn-light btn-sm no-print" type="button" id="btnOrgMeta" onclick="openOrgMetaModal()">Байгууллагын мэдээлэл</button>
+        <button class="btn-light btn-sm no-print" onclick="prepareAndPrint()">Хэвлэх / PDF</button>
+        <details class="no-print" style="position:relative; display:inline-block;">
+          <summary class="btn-light btn-sm" style="list-style:none; cursor:pointer;">Өгөгдөл / JSON</summary>
+          <div style="position:absolute; right:0; top:110%; z-index:50; background:#fff; border:1px solid #d1d5db; border-radius:8px; padding:6px; display:flex; flex-direction:column; gap:4px; min-width:155px; box-shadow:0 8px 20px rgba(0,0,0,.18);">
+            <button class="btn-light btn-sm" onclick="manualCloudPull()">Үүлнээс татах</button>
+            <button class="btn-light btn-sm" onclick="exportAllJSON()">JSON нөөцлөх</button>
+            <label class="btn-light btn-sm" style="margin:0; cursor:pointer; text-align:center;">
+              JSON сэргээх<input type="file" accept=".json" style="display:none;" onchange="importAllJSON(event)" />
+            </label>
+          </div>
+        </details>
+        <button class="btn-danger btn-sm no-print" onclick="handleAuthLogout()">Гарах</button>
+      </div>
   </div>
 
   <div class="nav-groups no-print">
