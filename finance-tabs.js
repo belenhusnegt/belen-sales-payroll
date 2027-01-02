@@ -60,14 +60,6 @@
     { id: "admin",     group: "finance", label: "4. Эрх & Салбар (Админ)" }
   ];
 
-    if (canAccessFinanceClosing(session)) {
-      tabs.push({
-        id: "finance-closing",
-        group: "finance",
-        label: "9. Хаалт & Тайлан (Beta)"
-      });
-    }
-
     return tabs;
   }
 
