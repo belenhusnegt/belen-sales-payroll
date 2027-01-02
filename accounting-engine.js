@@ -1172,17 +1172,27 @@ const drAcc = isIncome ? cfg.accountMap.cash : expenseDr;
 const crAcc = isIncome ? (cfg.accountMap.receivable || cfg.accountMap.ar || "1201") : cfg.accountMap.cash;
 const docDisplay = tx.docNo || tx.id;
   const txAmount = Number(tx.amount) || 0;
-  const vatRate = Number(cfg.vat_rate) || 0.1;
- const hasVatFlag = Boolean(
+  const apId = String(tx.id || "").startsWith("ap_pay_")
+  ? String(tx.id).replace(/^ap_pay_/, "")
+  : (tx.apId || "");
+const stRef = (typeof getStateRef === "function") ? getStateRef() : null;
+const apList = Array.isArray(stRef?.apBills) && stRef.apBills.length
+  ? stRef.apBills
+  : ((typeof state !== "undefined" && Array.isArray(state?.apBills)) ? state.apBills : []);
+const linkedBill = apList.find(b => b && String(b.id) === String(apId));
+
+const vatRate = Number(cfg.vat_rate) || ((Number(cfg.default_vat_rate) || 10) / 100);
+const rawVat = Number(tx.vatAmount ?? tx.vat_amount ?? tx.vat ?? 0) || 0;
+const hasVatFlag = Boolean(
   tx.vatIncluded ||
   tx.vat_included ||
   tx.hasVat ||
-  Number(tx.vatAmount ?? tx.vat_amount ?? 0) > 0
+  rawVat > 0 ||
+  (cfg.vat_registered && linkedBill && (linkedBill.hasVat === true || linkedBill.vatIncluded === true))
 );
-const rawVat = Number(tx.vatAmount ?? tx.vat_amount ?? 0);
 const txVat = hasVatFlag
   ? (Number.isFinite(rawVat) && rawVat > 0
-      ? rawVat
+      ? Math.round(rawVat)
       : Math.round(txAmount - txAmount / (1 + vatRate)))
   : 0;
 const txNet = hasVatFlag
