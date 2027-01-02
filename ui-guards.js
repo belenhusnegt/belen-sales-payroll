@@ -305,10 +305,9 @@ function markNewSaleCard() {
     markNewSaleCard();
     bindEmptyProductSelectGuards();
   }
-  if (document.body) {
-    new MutationObserver(runUiGuards)
-      childList: true,
-      subtree: true,
-    });
-  }
-  })();
+ if (document.body) {
+  new MutationObserver(runUiGuards).observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
+}
