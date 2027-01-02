@@ -931,14 +931,24 @@ if (cfg.include_inventory_journal && typeof global.getActiveInventoryMovements =
     if (Number.isFinite(v) && v > 0) return s + v;
     return s + (cfg.vat_registered ? amt - amt / (1 + vatRate) : 0);
   }, 0);
-    const apBillsList = Array.isArray(st?.apBills) ? st.apBills : [];
+   const fallbackState = (typeof state !== "undefined" && state)
+  ? state
+  : ((typeof globalThis !== "undefined" && globalThis.state) || {});
+const apBillsList = Array.isArray(st?.apBills) && st.apBills.length
+  ? st.apBills
+  : (Array.isArray(fallbackState?.apBills) ? fallbackState.apBills : []);
+
 const apPurchaseVat = apBillsList
-  .filter(b => b && !b.deletedAt && !b.is_deleted && String(b.dueDate || b.date || "").startsWith(monthPrefix))
+  .filter(b => {
+    if (!b || b.deletedAt || b.is_deleted) return false;
+    const d = String(b.dueDate || b.date || b.paidAt || "");
+    return !monthPrefix || d.startsWith(monthPrefix);
+  })
   .reduce((sum, b) => {
     const directVat = Number(b.vatAmount ?? b.vat ?? b.taxAmount);
     if (Number.isFinite(directVat) && directVat > 0) return sum + directVat;
     if (b.hasVat === true || b.vatIncluded === true) {
-      const total = Number(b.amount ?? b.total ?? 0) || 0;
+      const total = Number(b.amount ?? b.originalAmount ?? b.total ?? 0) || 0;
       const net = Number(b.netAmount ?? b.net ?? 0);
       if (net > 0 && total > net) return sum + (total - net);
       return sum + (cfg.vat_registered ? total - total / (1 + vatRate) : 0);
