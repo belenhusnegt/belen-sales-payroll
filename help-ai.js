@@ -181,4 +181,22 @@ function addMsg(text, who) {
   panel.querySelectorAll(".mardo-ai-quick button").forEach((b) => {
     b.addEventListener("click", () => ask(b.dataset.q));
   });
+  window.openMardoAssistantWithPrompt = function (presetMessage) {
+    if (panel) {
+      panel.style.display = "flex";
+    }
+    const msg =
+      presetMessage ||
+      "Эхлээд бараа материалаа бүртгэнэ үү. Борлуулалт → 3. Бүтээгдэхүүн & Харилцагч эсвэл 4. Бараа материал & Үлдэгдэл таб руу орж бараагаа нэмнэ үү.";
+    const lastBot = msgs && msgs.lastElementChild;
+    if (
+      lastBot &&
+      lastBot.classList.contains("mardo-msg") &&
+      lastBot.classList.contains("bot") &&
+      lastBot.textContent === msg
+    ) {
+      return;
+    }
+    addMsg(msg, "bot");
+  };
 })();
