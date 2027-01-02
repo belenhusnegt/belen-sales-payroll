@@ -127,13 +127,27 @@
     return "Одоогоор би дараах сэдвээр шууд заавар өгч чадна:\n• Бараа / бүтээгдэхүүн бүртгэх\n• Салбар нэмэх\n• Касс/банк хасах гарсан шалтгаан\n• Тулгаагүй гүйлгээ шалгах\n• Өгөгдөл / JSON сэргээх";
   }
 
-  function addMsg(text, who) {
-    const div = document.createElement("div");
-    div.className = `mardo-msg ${who}`;
+  function formatAiHtml(text) {
+  const escaped = String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return escaped
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+function addMsg(text, who) {
+  const div = document.createElement("div");
+  div.className = `mardo-msg ${who}`;
+  if (who === "bot") {
+    div.innerHTML = formatAiHtml(text);
+  } else {
     div.textContent = text;
-    msgs.appendChild(div);
-    msgs.scrollTop = msgs.scrollHeight;
   }
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
 
   async function ask(text) {
     const q = text.trim();
