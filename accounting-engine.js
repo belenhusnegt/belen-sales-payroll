@@ -949,7 +949,6 @@ const apPurchaseVat = apBillsList
 const purchaseVat = cfg.vat_registered
   ? Math.round(vatBase + cashPurchaseVatBase + apPurchaseVat)
   : 0;
-    const purchaseVat = cfg.vat_registered ? Math.round(vatBase + cashPurchaseVatBase) : 0;
 
     return {
       month: monthPrefix,
