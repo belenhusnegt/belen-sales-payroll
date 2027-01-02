@@ -265,4 +265,39 @@ window.applyPulledCloudState = applyPulledCloudState;
     } else {
       wrapManualCloudPullForPinRpc();
     }
+    function bindEmptyProductSelectGuards() {
+    const selects = document.querySelectorAll("select");
+    selects.forEach((selectEl) => {
+      const firstText = selectEl.options?.[0]?.textContent || "";
+      const isProductSelect =
+        /product|item|goods|бараа/i.test(selectEl.id || selectEl.name || "") ||
+        /бараа сонгох/i.test(firstText);
+
+      if (!isProductSelect || selectEl.dataset.aiGuardBound === "1") return;
+      selectEl.dataset.aiGuardBound = "1";
+
+      selectEl.addEventListener("mousedown", (e) => {
+        const hasRealProduct = Array.from(selectEl.options).some(
+          (opt) => opt.value && opt.value.trim() !== ""
+        );
+        if (selectEl.disabled || !hasRealProduct) {
+          e.preventDefault();
+          selectEl.blur();
+          if (typeof window.openMardoAssistantWithPrompt === "function") {
+            window.openMardoAssistantWithPrompt(
+              "Эхлээд бараа материалаа бүртгэнэ үү. **Борлуулалт → 3. Бүтээгдэхүүн & Харилцагч** эсвэл **4. Бараа материал & Үлдэгдэл** таб руу орж бараагаа нэмнэ үү."
+            );
+          }
+        }
+      });
+    });
+  }
+
+  bindEmptyProductSelectGuards();
+  if (document.body) {
+    new MutationObserver(bindEmptyProductSelectGuards).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
   })();
